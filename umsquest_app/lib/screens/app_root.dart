@@ -1,0 +1,233 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/user_profile.dart';
+import '../services/auth_service.dart';
+import '../services/theme_service.dart';
+import 'account_type_screen.dart';
+import 'dashboard_screen.dart';
+import 'forgot_password_screen.dart';
+import 'login_screen.dart';
+import 'splash_screen.dart';
+import 'student_register_screen.dart';
+import 'visitor_register_screen.dart';
+
+enum _AuthScreen { login, chooseType, studentRegister, visitorRegister, forgotPassword }
+
+/// Dart port of App.tsx's routing logic: decides between the loading
+/// screen, an in-progress registration, the auth-flow screens, or the
+/// dashboard, based on AuthService's currentUser/userProfile/loading --
+/// mirroring the website's exact rules so both apps behave identically
+/// given the same Firestore data. Replaces the temporary AuthFlowScreen
+/// from Stage C.
+///
+/// Maintenance mode isn't handled here: MaintenanceGate (in main.dart's
+/// MaterialApp.builder) covers the whole app, sign-in included.
+///
+/// And where the "Account Suspended" notice appears: AuthService signs a
+/// suspended user out and sets blockedStatus; this shows the reason once and
+/// returns them to the sign-in screen.
+class AppRoot extends StatefulWidget {
+  const AppRoot({super.key});
+
+  @override
+  State<AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<AppRoot> {
+  _AuthScreen _authScreen = _AuthScreen.chooseType;
+  bool _blockedNoticeShowing = false;
+  String? _themeKey;
+
+  /// The game-style splash plays once when the app opens.
+  bool _splashDone = false;
+
+  /// Keeps the app's colours on the signed-in player's App Theme (and back
+  /// to the standard colours once they sign out).
+  void _syncTheme(String? userId, String? themeId) {
+    final key = '${userId ?? ''}|${themeId ?? ''}';
+    if (key == _themeKey) return;
+    _themeKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ThemeService>().syncWithAccount(userId, themeId);
+    });
+  }
+
+  /// Shown once when AuthService has just signed the user out because an
+  /// admin suspended (or removed) their account -- either at sign-in, on app
+  /// open, or live while they were using the app.
+  Future<void> _showBlockedNotice(AuthService auth, String status, String? reason) async {
+    if (!mounted) return;
+
+    // If the suspension landed while the user was deep inside the app
+    // (quest detail, settings...), clear those screens first so the
+    // sign-in screen is what's underneath the notice.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    final isRemoved = status == 'deleted';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(
+          isRemoved ? Icons.person_off_outlined : Icons.block_rounded,
+          color: const Color(0xFFDC2626),
+          size: 32,
+        ),
+        title: Text(isRemoved ? 'Account Removed' : 'Account Suspended'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isRemoved
+                  ? 'This UMSQuest account has been removed by an administrator.'
+                  : 'Your UMSQuest account has been suspended by an administrator, so you have been signed out.',
+            ),
+            if (reason != null) ...[
+              const SizedBox(height: 12),
+              Text('Reason: $reason', style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+            if (!isRemoved) ...[
+              const SizedBox(height: 12),
+              const Text('If you think this is a mistake, please contact the UMSQuest team.'),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+    auth.clearBlockedStatus();
+    setState(() {
+      _blockedNoticeShowing = false;
+      _authScreen = _AuthScreen.login;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthService>();
+
+    final blockedStatus = auth.blockedStatus;
+    if (blockedStatus != null && !_blockedNoticeShowing) {
+      _blockedNoticeShowing = true;
+      final reason = auth.blockedReason;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showBlockedNotice(auth, blockedStatus, reason));
+    }
+
+    final (key, screen) = _pickScreen(auth);
+    // Fade between screens. Each flow keeps one key (a student registration
+    // stays 'studentRegister' after the account is created), so a screen's
+    // progress is never reset by the switch.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: KeyedSubtree(key: ValueKey(key), child: screen),
+    );
+  }
+
+  (String, Widget) _pickScreen(AuthService auth) {
+    if (!_splashDone || auth.loading) {
+      return (
+        'splash',
+        SplashScreen(
+          ready: !auth.loading,
+          onFinished: () => setState(() => _splashDone = true),
+        ),
+      );
+    }
+
+    final currentUser = auth.currentUser;
+    final profile = auth.userProfile;
+
+    // Keep unfinished student registration in the app. Firebase
+    // authentication alone never grants dashboard access; a student must
+    // have registrationStatus == "complete" before the dashboard renders.
+    final isStudentEmail = currentUser?.email?.toLowerCase().endsWith('@iluv.ums.edu.my') ?? false;
+    final isIncompleteStudent = currentUser != null &&
+        profile?.registrationStatus != 'complete' &&
+        (profile?.userType == UserType.student || isStudentEmail);
+
+    // Same principle for external (Campus Visitor) accounts: they must
+    // verify their email (registrationStatus reaches "complete") before the
+    // dashboard renders. Checked after isIncompleteStudent so the two flows
+    // never collide on the same signed-in user.
+    final isIncompleteExternal = currentUser != null &&
+        !isIncompleteStudent &&
+        profile?.userType == UserType.external &&
+        profile?.registrationStatus != 'complete';
+
+    final isDashboard = currentUser != null && profile?.registrationStatus == 'complete';
+    _syncTheme(isDashboard ? currentUser.uid : null, isDashboard ? profile?.activeThemeId : null);
+
+    if (isDashboard) {
+      return ('dashboard', const DashboardScreen());
+    }
+
+    if (isIncompleteStudent) {
+      return (
+        'studentRegister',
+        StudentRegisterScreen(
+          onBack: () => setState(() => _authScreen = _AuthScreen.chooseType),
+          onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+        ),
+      );
+    }
+
+    if (isIncompleteExternal) {
+      return (
+        'visitorRegister',
+        VisitorRegisterScreen(
+          onBack: () => setState(() => _authScreen = _AuthScreen.chooseType),
+          onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+        ),
+      );
+    }
+
+    switch (_authScreen) {
+      case _AuthScreen.login:
+        return (
+          'login',
+          LoginScreen(
+            onGoToRegister: () => setState(() => _authScreen = _AuthScreen.chooseType),
+            onForgotPassword: () => setState(() => _authScreen = _AuthScreen.forgotPassword),
+          ),
+        );
+      case _AuthScreen.forgotPassword:
+        return ('forgotPassword', ForgotPasswordScreen(onBack: () => setState(() => _authScreen = _AuthScreen.login)));
+      case _AuthScreen.studentRegister:
+        return (
+          'studentRegister',
+          StudentRegisterScreen(
+            onBack: () => setState(() => _authScreen = _AuthScreen.chooseType),
+            onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+          ),
+        );
+      case _AuthScreen.visitorRegister:
+        return (
+          'visitorRegister',
+          VisitorRegisterScreen(
+            onBack: () => setState(() => _authScreen = _AuthScreen.chooseType),
+            onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+          ),
+        );
+      case _AuthScreen.chooseType:
+        return (
+          'chooseType',
+          AccountTypeScreen(
+            onSelectStudent: () => setState(() => _authScreen = _AuthScreen.studentRegister),
+            onSelectVisitor: () => setState(() => _authScreen = _AuthScreen.visitorRegister),
+            onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+          ),
+        );
+    }
+  }
+}

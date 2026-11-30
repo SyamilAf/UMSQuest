@@ -1,0 +1,536 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import 'quest_marker.dart';
+
+/// Game-style marker images for the campus map, drawn in Dart (no asset
+/// files). Everything is drawn in logical pixels and multiplied by the
+/// phone's pixel ratio, so markers are the same size on every phone and use
+/// iconSize 1.0 on the map.
+///
+/// Pins are anchored at their tip (IconAnchor.BOTTOM) with [pinAnchorOffset]
+/// pushing the image down so the tip, not the ground shadow under it, sits
+/// on the exact coordinate.
+
+/// How a pin looks, from plain landmark to quest states.
+enum PinStyle {
+  /// A place with nothing to do yet: green.
+  explore,
+
+  /// Has a quest the player can start now: gold with a red "!".
+  quest,
+
+  /// Has a special quest: purple with a gold star.
+  special,
+
+  /// Every quest here is done: green with a gold check.
+  completed,
+
+  /// Only locked quests here: grey with a lock.
+  locked,
+}
+
+/// Picks the pin style for a set of quest states ('available', 'special',
+/// 'completed', 'locked'). An empty list is a plain landmark.
+PinStyle pinStyleForStates(Iterable<String?> states) {
+  final list = states.toList();
+  if (list.isEmpty) return PinStyle.explore;
+  if (list.any((s) => s == 'special')) return PinStyle.special;
+  if (list.any((s) => s == null || s == 'available')) return PinStyle.quest;
+  if (list.every((s) => s == 'completed')) return PinStyle.completed;
+  if (list.every((s) => s == 'locked')) return PinStyle.locked;
+  // A mix of completed and locked: the player has done what they can.
+  return PinStyle.completed;
+}
+
+/// Colour of the pulsing ring drawn on the ground under quest pins.
+Color? pinPulseColor(PinStyle style) {
+  switch (style) {
+    case PinStyle.quest:
+      return const Color(0xFFF59E0B);
+    case PinStyle.special:
+      return const Color(0xFF8B5CF6);
+    case PinStyle.explore:
+    case PinStyle.completed:
+    case PinStyle.locked:
+      return null;
+  }
+}
+
+/// Logical pixels between the bottom of a pin image and the pin's tip.
+const double pinAnchorOffset = 7;
+
+const double _pinW = 64;
+const double _pinH = 70;
+const double _tipY = _pinH - pinAnchorOffset;
+
+class _PinColors {
+  const _PinColors(this.top, this.bottom, this.icon);
+  final Color top;
+  final Color bottom;
+  final Color icon;
+}
+
+_PinColors _colorsFor(PinStyle style) {
+  switch (style) {
+    case PinStyle.explore:
+      return const _PinColors(Color(0xFF2BB47F), Color(0xFF0D6447), Color(0xFF127C58));
+    case PinStyle.quest:
+      return const _PinColors(Color(0xFFFFD45C), Color(0xFFE08A00), Color(0xFFB45309));
+    case PinStyle.special:
+      return const _PinColors(Color(0xFFB794F6), Color(0xFF5B21B6), Color(0xFF6D28D9));
+    case PinStyle.completed:
+      return const _PinColors(Color(0xFF34C77B), Color(0xFF138A4E), Color(0xFF15803D));
+    case PinStyle.locked:
+      return const _PinColors(Color(0xFFB4BAC4), Color(0xFF6B7280), Color(0xFF6B7280));
+  }
+}
+
+/// A map pin for a landmark or a quest: [icon] in a white window on a
+/// coloured teardrop, a status badge, a soft shadow and, for quests,
+/// sparkles and a glowing ring on the ground.
+Future<Uint8List> createPinImage({
+  required IconData icon,
+  required PinStyle style,
+  required double pixelRatio,
+}) {
+  return _render(_pinW, _pinH, pixelRatio, (canvas) {
+    final colors = _colorsFor(style);
+    const cx = _pinW / 2;
+    const r = 19.0;
+    const cy = _tipY - r * 1.65;
+    final active = style == PinStyle.quest || style == PinStyle.special;
+
+    // Ground: a glowing ring for active quests, and a soft contact shadow.
+    if (active) {
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(cx, _tipY), width: 40, height: 13),
+        Paint()..color = colors.bottom.withValues(alpha: 0.22),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(cx, _tipY), width: 40, height: 13),
+        Paint()
+          ..color = colors.top.withValues(alpha: 0.9)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(cx, _tipY), width: 22, height: 7),
+      Paint()
+        ..color = const Color(0x55000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6),
+    );
+
+    final pin = Path()
+      ..moveTo(cx, _tipY)
+      ..cubicTo(cx - r * 0.45, cy + r * 1.05, cx - r, cy + r * 0.6, cx - r, cy)
+      ..arcTo(Rect.fromCircle(center: const Offset(cx, cy), radius: r), math.pi, math.pi, false)
+      ..cubicTo(cx + r, cy + r * 0.6, cx + r * 0.45, cy + r * 1.05, cx, _tipY)
+      ..close();
+
+    // Drop shadow, body, white rim.
+    canvas.drawPath(
+      pin.shift(const Offset(0, 2.5)),
+      Paint()
+        ..color = const Color(0x40000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+    canvas.drawPath(
+      pin,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, cy - r),
+          const Offset(0, _tipY),
+          [colors.top, colors.bottom],
+        ),
+    );
+    canvas.drawPath(
+      pin,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6,
+    );
+
+    // Gloss on the top-left of the head.
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(cx, cy), radius: r - 4),
+      math.pi * 1.05,
+      math.pi * 0.45,
+      false,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // White window with the icon.
+    canvas.drawCircle(const Offset(cx, cy), r * 0.66, Paint()..color = Colors.white);
+    _drawIcon(canvas, icon, r * 0.86, colors.icon, const Offset(cx, cy));
+
+    // Status badge on the top-right.
+    const badge = Offset(cx + r * 0.78, cy - r * 0.78);
+    switch (style) {
+      case PinStyle.quest:
+        _badge(canvas, badge, const Color(0xFFEF4444), text: '!');
+      case PinStyle.special:
+        _badge(canvas, badge, const Color(0xFFF2B705), icon: Icons.star_rounded);
+      case PinStyle.completed:
+        _badge(canvas, badge, const Color(0xFFF2B705), icon: Icons.check_rounded);
+      case PinStyle.locked:
+        _badge(canvas, badge, const Color(0xFF4B5563), icon: Icons.lock_rounded);
+      case PinStyle.explore:
+        break;
+    }
+
+    // Sparkles around quests that can be played.
+    if (active) {
+      final sparkle = style == PinStyle.special ? const Color(0xFFFDE68A) : const Color(0xFFFFF3B0);
+      _sparkle(canvas, const Offset(cx - r - 5, cy - r + 2), 6, sparkle);
+      _sparkle(canvas, const Offset(cx - r + 2, cy - r - 7), 3.6, Colors.white);
+      _sparkle(canvas, const Offset(cx + r + 6, cy + 6), 4.5, sparkle);
+    }
+  });
+}
+
+/// The player: a navigation arrow in a white ring, with a light beam showing
+/// the direction of travel and a dashed range ring. The map rotates the
+/// whole image with iconRotate, so the arrow and beam point "up" here.
+Future<Uint8List> createPlayerImage({required double pixelRatio}) {
+  const size = 96.0;
+  return _render(size, size, pixelRatio, (canvas) {
+    const c = Offset(size / 2, size / 2);
+    const green = Color(0xFF127C58);
+
+    // Range ring: soft fill and a dashed edge.
+    canvas.drawCircle(c, 40, Paint()..color = green.withValues(alpha: 0.10));
+    final dash = Paint()
+      ..color = green.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    const dashes = 28;
+    for (var i = 0; i < dashes; i++) {
+      final a = i * 2 * math.pi / dashes;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: 40), a, math.pi / dashes, false, dash);
+    }
+
+    // Direction beam.
+    const spread = 0.42;
+    final beam = Path()
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(Rect.fromCircle(center: c, radius: 38), -math.pi / 2 - spread, spread * 2, false)
+      ..close();
+    canvas.drawPath(
+      beam,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          c,
+          Offset(c.dx, c.dy - 38),
+          [green.withValues(alpha: 0.55), green.withValues(alpha: 0.0)],
+        ),
+    );
+
+    // Body: shadow, white ring, green disc.
+    canvas.drawCircle(
+      c.translate(0, 1.5),
+      15,
+      Paint()
+        ..color = const Color(0x40000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+    canvas.drawCircle(c, 15, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      c,
+      12,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(c.dx, c.dy - 12),
+          Offset(c.dx, c.dy + 12),
+          const [Color(0xFF24AC7A), Color(0xFF0D6447)],
+        ),
+    );
+
+    // Navigation arrow.
+    final arrow = Path()
+      ..moveTo(c.dx, c.dy - 7.5)
+      ..lineTo(c.dx + 6, c.dy + 6.5)
+      ..lineTo(c.dx, c.dy + 3.5)
+      ..lineTo(c.dx - 6, c.dy + 6.5)
+      ..close();
+    canvas.drawPath(arrow, Paint()..color = Colors.white);
+  });
+}
+
+/// Logical pixels between the bottom of the explorer image and the centre of
+/// its ground ring (the player's exact position).
+const double explorerAnchorOffset = 18;
+
+/// The player during navigation: a green game piece standing on a glowing
+/// ground ring, drawn upright so it looks like a character on the tilted
+/// 2.5D map (it doesn't rotate; the camera turns with the player instead).
+Future<Uint8List> createExplorerImage({required double pixelRatio}) {
+  const w = 84.0;
+  const h = 100.0;
+  return _render(w, h, pixelRatio, (canvas) {
+    const cx = w / 2;
+    const ground = h - explorerAnchorOffset;
+
+    // Glowing ground ring (an ellipse, so it reads as lying on the map).
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(cx, ground), width: 76, height: 28),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          const Offset(cx, ground),
+          38,
+          [const Color(0xFF34D399).withValues(alpha: 0.55), const Color(0xFF34D399).withValues(alpha: 0.08)],
+        ),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(cx, ground), width: 76, height: 28),
+      Paint()
+        ..color = const Color(0xFF10B981)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(cx, ground), width: 44, height: 16),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    // Contact shadow.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(cx, ground), width: 30, height: 10),
+      Paint()
+        ..color = const Color(0x55000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+    );
+
+    // The game piece: base, body, head.
+    const baseY = ground - 2;
+    final body = Path()
+      ..moveTo(cx - 15, baseY)
+      ..cubicTo(cx - 15, baseY - 8, cx - 6, baseY - 16, cx - 7, baseY - 30)
+      ..lineTo(cx + 7, baseY - 30)
+      ..cubicTo(cx + 6, baseY - 16, cx + 15, baseY - 8, cx + 15, baseY)
+      ..close();
+    final bodyPaint = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(cx - 15, 0),
+        const Offset(cx + 15, 0),
+        const [Color(0xFF34C77B), Color(0xFF15936A), Color(0xFF0B5A3E)],
+        const [0, 0.45, 1],
+      );
+    final outline = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawOval(Rect.fromCenter(center: const Offset(cx, baseY), width: 34, height: 11), Paint()..color = const Color(0xFF0B5A3E));
+    canvas.drawOval(Rect.fromCenter(center: const Offset(cx, baseY), width: 34, height: 11), outline);
+    canvas.drawPath(body, bodyPaint);
+    canvas.drawPath(body, outline);
+
+    // Collar ring.
+    canvas.drawOval(Rect.fromCenter(center: const Offset(cx, baseY - 30), width: 22, height: 7), Paint()..color = const Color(0xFF0D6447));
+    canvas.drawOval(Rect.fromCenter(center: const Offset(cx, baseY - 30), width: 22, height: 7), outline);
+
+    // Head with a gloss highlight.
+    const head = Offset(cx, baseY - 42);
+    canvas.drawCircle(
+      head,
+      12,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          const Offset(cx - 4, baseY - 46),
+          16,
+          const [Color(0xFF4ADE80), Color(0xFF15936A), Color(0xFF0B5A3E)],
+          const [0, 0.55, 1],
+        ),
+    );
+    canvas.drawCircle(head, 12, outline);
+    canvas.drawCircle(const Offset(cx - 4, baseY - 46), 3.2, Paint()..color = Colors.white.withValues(alpha: 0.8));
+
+    // Gold star emblem on the body.
+    final star = Path();
+    const sc = Offset(cx, baseY - 14);
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final rr = i.isEven ? 5.2 : 2.3;
+      final p = Offset(sc.dx + math.cos(a) * rr, sc.dy + math.sin(a) * rr);
+      if (i == 0) {
+        star.moveTo(p.dx, p.dy);
+      } else {
+        star.lineTo(p.dx, p.dy);
+      }
+    }
+    star.close();
+    canvas.drawPath(star, Paint()..color = const Color(0xFFFFD45C));
+  });
+}
+
+/// A PNG plus its pixel size, for images added to the map style.
+class StyleImage {
+  const StyleImage(this.bytes, this.width, this.height);
+  final Uint8List bytes;
+  final int width;
+  final int height;
+}
+
+/// A double chevron (">>") that lies flat on the trail and slides along it.
+/// It points to +x, which the map lines up with the route's direction.
+Future<StyleImage> createTrailChevron({required double pixelRatio}) async {
+  const w = 22.0;
+  const h = 14.0;
+  final bytes = await _render(w, h, pixelRatio, (canvas) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final glow = Paint()
+      ..color = const Color(0xFFB9F5D8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6);
+    for (final x in const [4.0, 12.0]) {
+      final chevron = Path()
+        ..moveTo(x, 2.5)
+        ..lineTo(x + 5.5, h / 2)
+        ..lineTo(x, h - 2.5);
+      canvas.drawPath(chevron, glow);
+      canvas.drawPath(chevron, paint);
+    }
+  });
+  return StyleImage(bytes, (w * pixelRatio).ceil(), (h * pixelRatio).ceil());
+}
+
+/// A gold star coin standing along the trail, like collectables in a game.
+Future<StyleImage> createTrailCoin({required double pixelRatio}) async {
+  const size = 40.0;
+  final bytes = await _render(size, size, pixelRatio, (canvas) {
+    const c = Offset(size / 2, size / 2);
+    // Soft golden glow.
+    canvas.drawCircle(
+      c,
+      19,
+      Paint()
+        ..shader = ui.Gradient.radial(c, 19, [const Color(0x99FFE08A), const Color(0x00FFE08A)]),
+    );
+    // Coin with rim.
+    canvas.drawCircle(
+      c,
+      12.5,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(size / 2, size / 2 - 12.5),
+          const Offset(size / 2, size / 2 + 12.5),
+          const [Color(0xFFFFE9A3), Color(0xFFF2B705), Color(0xFFD08A00)],
+          const [0, 0.5, 1],
+        ),
+    );
+    canvas.drawCircle(
+      c,
+      12.5,
+      Paint()
+        ..color = const Color(0xFFFFF6D6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawCircle(
+      c,
+      9,
+      Paint()
+        ..color = const Color(0xFFB57200)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    // Four-point star.
+    const r = 7.2;
+    final star = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(star, Paint()..color = Colors.white);
+  });
+  return StyleImage(bytes, (size * pixelRatio).ceil(), (size * pixelRatio).ceil());
+}
+
+// ------------------------------------------------------------------ helpers
+
+Future<Uint8List> _render(double width, double height, double pixelRatio, void Function(Canvas canvas) draw) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.scale(pixelRatio);
+  draw(canvas);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage((width * pixelRatio).ceil(), (height * pixelRatio).ceil());
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  picture.dispose();
+  image.dispose();
+  return bytes!.buffer.asUint8List();
+}
+
+void _drawIcon(Canvas canvas, IconData icon, double size, Color color, Offset center) {
+  final painter = TextPainter(
+    textDirection: TextDirection.ltr,
+    text: TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: TextStyle(fontSize: size, fontFamily: icon.fontFamily, package: icon.fontPackage, color: color, height: 1),
+    ),
+  )..layout();
+  painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy - painter.height / 2));
+}
+
+void _badge(Canvas canvas, Offset at, Color color, {String? text, IconData? icon}) {
+  canvas.drawCircle(at.translate(0, 1), 8.5, Paint()..color = const Color(0x33000000));
+  canvas.drawCircle(at, 8.5, Paint()..color = Colors.white);
+  canvas.drawCircle(at, 6.8, Paint()..color = color);
+  if (icon != null) {
+    _drawIcon(canvas, icon, 10.5, Colors.white, at);
+  } else if (text != null) {
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white, height: 1),
+      ),
+    )..layout();
+    painter.paint(canvas, Offset(at.dx - painter.width / 2, at.dy - painter.height / 2));
+  }
+}
+
+void _sparkle(Canvas canvas, Offset at, double r, Color color) {
+  final path = Path()
+    ..moveTo(at.dx, at.dy - r)
+    ..quadraticBezierTo(at.dx, at.dy, at.dx + r, at.dy)
+    ..quadraticBezierTo(at.dx, at.dy, at.dx, at.dy + r)
+    ..quadraticBezierTo(at.dx, at.dy, at.dx - r, at.dy)
+    ..quadraticBezierTo(at.dx, at.dy, at.dx, at.dy - r)
+    ..close();
+  canvas.drawPath(
+    path,
+    Paint()
+      ..color = const Color(0x55000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1),
+  );
+  canvas.drawPath(path, Paint()..color = color);
+}
+
+/// The icon a quest's own pin shows (its mode: GPS, photo, quiz...).
+IconData questPinIcon(String? mode) => questCategoryIcon(mode);

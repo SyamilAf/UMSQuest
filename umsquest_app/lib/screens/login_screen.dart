@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/auth_service.dart';
+import '../widgets/auth_widgets.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({
+    super.key,
+    required this.onGoToRegister,
+    required this.onForgotPassword,
+  });
+
+  final VoidCallback onGoToRegister;
+  final VoidCallback onForgotPassword;
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  String _error = '';
+  bool _isSubmitting = false;
+  bool _isGoogleLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSubmit() async {
+    setState(() => _error = '');
+
+    try {
+      setState(() => _isSubmitting = true);
+      await context.read<AuthService>().login(_emailController.text, _passwordController.text);
+      // Once app-level routing (Stage D) is wired up, a successful login
+      // here will automatically show the dashboard -- nothing to navigate
+      // to manually from this screen.
+    } catch (err) {
+      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _error = '');
+
+    try {
+      setState(() => _isGoogleLoading = true);
+      await context.read<AuthService>().signInWithGoogle();
+    } catch (err) {
+      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AuthHeading(
+            tag: 'Welcome back',
+            title: 'Sign in to UMSQuest',
+            subtitle: 'Use your registered email and password.',
+          ),
+          const SizedBox(height: 20),
+
+          GoogleSignInButton(onPressed: _handleGoogleSignIn, loading: _isGoogleLoading),
+          const AuthDivider('or sign in with email'),
+
+          AuthTextField(
+            label: 'Email',
+            controller: _emailController,
+            hint: 'example@email.com',
+            keyboardType: TextInputType.emailAddress,
+          ),
+          AuthTextField(
+            label: 'Password',
+            controller: _passwordController,
+            hint: 'Enter your password',
+            obscureText: true,
+          ),
+
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: widget.onForgotPassword,
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
+              child: const Text('Forgot Password?', style: TextStyle(color: kBrandGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          if (_error.isNotEmpty) ErrorText(_error),
+
+          PrimaryButton(label: 'Sign In', onPressed: _handleSubmit, loading: _isSubmitting),
+
+          SwitchText(text: 'New to UMSQuest?', actionLabel: 'Create account', onPressed: widget.onGoToRegister),
+        ],
+      ),
+    );
+  }
+}

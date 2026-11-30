@@ -1,0 +1,23 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+key.properties
+local.properties
+*.jks
+*.keystore
+*.pem
+**/Flutter/ephemeral/
+
+# Build output and dependencies
+node_modules/
+dist/
+build/
+.dart_tool/
+.gradle/
+
+# Editor/OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

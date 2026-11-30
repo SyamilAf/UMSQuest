@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+
+import '../widgets/auth_widgets.dart';
+
+class AccountTypeScreen extends StatelessWidget {
+  const AccountTypeScreen({
+    super.key,
+    required this.onSelectStudent,
+    required this.onSelectVisitor,
+    required this.onGoToLogin,
+  });
+
+  final VoidCallback onSelectStudent;
+  final VoidCallback onSelectVisitor;
+  final VoidCallback onGoToLogin;
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AuthHeading(
+            tag: 'Join UMSQuest',
+            title: 'Choose your account type',
+            subtitle: 'Select the account that matches how you will use the app.',
+          ),
+          const SizedBox(height: 20),
+
+          _ChoiceCard(
+            icon: Icons.school_rounded,
+            colors: const [Color(0xFF24AC7A), Color(0xFF0E6A49)],
+            title: 'UMS Student',
+            subtitle: 'Use your official UMS student email.',
+            note: 'Student ID required',
+            onTap: onSelectStudent,
+          ),
+          const SizedBox(height: 12),
+          _ChoiceCard(
+            icon: Icons.explore_rounded,
+            colors: const [Color(0xFF4C7DF0), Color(0xFF2452D9)],
+            title: 'Campus Visitor',
+            subtitle: 'Explore UMS through general campus features.',
+            note: 'Open access',
+            onTap: onSelectVisitor,
+          ),
+
+          SwitchText(
+            text: 'Already have an account?',
+            actionLabel: 'Sign in',
+            onPressed: onGoToLogin,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One account type, styled like a character-select card.
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
+    required this.icon,
+    required this.colors,
+    required this.title,
+    required this.subtitle,
+    required this.note,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final List<Color> colors;
+  final String title;
+  final String subtitle;
+  final String note;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = colors.last;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        // Ink (not Container) so the tap ripple shows over the gradient.
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: accent.withValues(alpha: 0.22), width: 1.5),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [accent.withValues(alpha: 0.08), Colors.white],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                ),
+                child: Icon(icon, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: kTextDark)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(fontSize: 12.5, color: kTextMuted, height: 1.3)),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
+                      child: Text(note, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), shape: BoxShape.circle),
+                child: Icon(Icons.chevron_right_rounded, color: accent, size: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

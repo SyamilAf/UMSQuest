@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    // A player may never give themselves the admin role.
+    function roleNotEscalatedOnCreate() {
+      return request.resource.data.get('role', 'user') != 'admin';
+    }
+    function roleUnchangedOnUpdate() {
+      return request.resource.data.get('role', null) == resource.data.get('role', null);
+    }
+    function ownsExisting() { return signedIn() && resource.data.userId == request.auth.uid; }
+    function ownsIncoming() { return signedIn() && request.resource.data.userId == request.auth.uid; }
+
+    // ---------- profiles ----------
+    match /users/{userId} {
+      allow read: if isSelf(userId) || isAdmin();
+      allow create: if isSelf(userId) && roleNotEscalatedOnCreate();
+      allow update: if (isSelf(userId) && roleUnchangedOnUpdate()) || isAdmin();
+    }
+    match /students/{userId} {
+      allow read: if isSelf(userId) || isAdmin();
+      allow create, update: if isSelf(userId) || isAdmin();
+    }
+
+    // ---------- admin-managed content (mobile reads, admin portal writes) ----------
+    match /locations/{id}              { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /quests/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /badges/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /titles/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /rewards/{id}                { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /broadcastNotifications/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /appConfig/{id}              { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // ---------- per-player records (owner via userId field) ----------
+    match /questProgress/{id} {
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+    match /userRewards/{id} {
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming();
+      allow update: if (ownsExisting() && ownsIncoming()) || isAdmin();
+    }
+    match /notifications/{id} {
+      allow read, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+    match /userBroadcastReads/{id} {
+      allow read: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+    match /userBadges/{id} {
+      allow read: if signedIn();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    // ---------- public leaderboard snapshot ----------
+    match /leaderboardEntries/{userId} {
+      allow read: if signedIn();
+      allow write: if isSelf(userId);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- feedback ----------
+    match /feedback/{id} {
+      allow create: if ownsIncoming();
+      allow read: if ownsExisting() || isAdmin();
+      allow update: if isAdmin();
+    }
+  }
+}

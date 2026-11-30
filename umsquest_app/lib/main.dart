@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:provider/provider.dart';
+
+import 'config/google_signin_config.dart';
+import 'config/mapbox_config.dart';
+import 'firebase_options.dart';
+import 'screens/app_root.dart';
+import 'services/auth_service.dart';
+import 'services/theme_service.dart';
+import 'theme/app_colors.dart';
+import 'widgets/maintenance_gate.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  MapboxOptions.setAccessToken(MapboxConfig.accessToken);
+
+  try {
+    // Must be called exactly once before any other GoogleSignIn method.
+    // Wrapped in try/catch so a transient issue here (e.g. offline at
+    // launch) doesn't crash the whole app -- Google Sign-In just won't
+    // work until it's retried, everything else still functions normally.
+    await GoogleSignIn.instance.initialize(serverClientId: GoogleSignInConfig.serverClientId);
+  } catch (error) {
+    debugPrint('Google Sign-In initialization failed: $error');
+  }
+
+  runApp(const UMSQuestApp());
+}
+
+class UMSQuestApp extends StatelessWidget {
+  const UMSQuestApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthService()),
+        ChangeNotifierProvider(create: (_) => ThemeService()),
+      ],
+      child: Consumer<ThemeService>(
+        builder: (context, themeService, _) {
+          return MaterialApp(
+            title: 'UMSQuest',
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              colorSchemeSeed: AppColors.brandGreen,
+              brightness: Brightness.light,
+              scaffoldBackgroundColor: const Color(0xFFF1FAF5),
+              useMaterial3: true,
+            ),
+            darkTheme: ThemeData(
+              colorSchemeSeed: AppColors.brandGreen,
+              brightness: Brightness.dark,
+              scaffoldBackgroundColor: const Color(0xFF10201A),
+              useMaterial3: true,
+            ),
+            themeMode: themeService.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            home: const AppRoot(),
+            // Maintenance mode (set by an admin) covers every screen,
+            // including sign-in and anything pushed on top of AppRoot.
+            builder: (context, child) => MaintenanceGate(child: child ?? const SizedBox.shrink()),
+          );
+        },
+      ),
+    );
+  }
+}

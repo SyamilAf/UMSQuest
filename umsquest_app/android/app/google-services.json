@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "1062832865735",
+    "project_id": "umsquest",
+    "storage_bucket": "umsquest.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1062832865735:android:366bc738e04ebe673fd9e2",
+        "android_client_info": {
+          "package_name": "com.example.umsquest_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1062832865735-kh402kgmqb7sstg40knaqum2tag99pqc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.umsquest_app",
+            "certificate_hash": "ca82c3213b2d6d1ee994f76d0582bd490dce5ba1"
+          }
+        },
+        {
+          "client_id": "1062832865735-qia6d0gjl461tk3rk82cl2eee86mjt84.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.umsquest_app",
+            "certificate_hash": "842897f9d229a9ed1b6974443e0c9d58bfe16dc7"
+          }
+        },
+        {
+          "client_id": "1062832865735-5dke2vgp1kskse4b2gh7t28r7gf0ki4r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDqipEjV67ANeI5BO8q4T6xtyml4gvjdig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1062832865735-5dke2vgp1kskse4b2gh7t28r7gf0ki4r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
