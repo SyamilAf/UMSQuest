@@ -1,1 +1,59 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"umsquest","appId":"1:1062832865735:android:366bc738e04ebe673fd9e2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"umsquest","configurations":{"android":"1:1062832865735:android:366bc738e04ebe673fd9e2","web":"1:1062832865735:web:d574a80651fe3a473fd9e2"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "umsquest",
+          "appId": "1:1062832865735:android:366bc738e04ebe673fd9e2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "umsquest",
+          "configurations": {
+            "android": "1:1062832865735:android:366bc738e04ebe673fd9e2",
+            "web": "1:1062832865735:web:d574a80651fe3a473fd9e2"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "hosting/public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.symbols"],
+    "redirects": [
+      {
+        "source": "/play",
+        "destination": "/play/",
+        "type": 301
+      },
+      {
+        "source": "/download/umsquest.apk",
+        "destination": "https://github.com/GITHUB_OWNER/APK_REPO/releases/latest/download/umsquest.apk",
+        "type": 302
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/play/**",
+        "destination": "/play/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ]
+      }
+    ]
+  }
+}

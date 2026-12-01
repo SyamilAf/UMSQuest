@@ -363,7 +363,8 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with SingleTick
   /// Raster tiles of a campus style, e.g. mapbox://styles/{owner}/{styleId}.
   static String _tileUrl(String styleUri) {
     final style = styleUri.replaceFirst('mapbox://styles/', '');
-    return 'https://api.mapbox.com/styles/v1/$style/tiles/256/{z}/{x}/{y}@2x?access_token=${MapboxConfig.accessToken}';
+    // The web build's own (domain-restricted) token; see MapboxConfig.
+    return 'https://api.mapbox.com/styles/v1/$style/tiles/256/{z}/{x}/{y}@2x?access_token=${MapboxConfig.webAccessToken}';
   }
 
   @override

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>UMSQuest</title>
+  <meta name="description" content="UMSQuest: explore the Universiti Malaysia Sabah campus, complete quests and earn rewards. Play in your browser or download the Android app.">
+  <meta name="theme-color" content="#127C58">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+  <script>
+    // Which options to show: Android, iPhone/iPad, or a computer.
+    (function () {
+      var ua = navigator.userAgent;
+      var isAndroid = /Android/i.test(ua);
+      // iPadOS reports itself as a Mac, but Macs have no touch screen.
+      var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      var root = document.documentElement;
+      root.classList.add(isAndroid ? 'android' : isIOS ? 'ios' : 'desktop');
+      // Only Safari can add a web app to the Home Screen on most iPhones.
+      if (isIOS && /CriOS|FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|Line\//.test(ua)) root.classList.add('ios-other-browser');
+    })();
+  </script>
+
+  <style>
+    :root {
+      --green: #127C58;
+      --green-dark: #0A4F38;
+      --green-mid: #15936A;
+      --text: #10231D;
+      --text-secondary: #4B5F58;
+      --border: #E5EFE9;
+      --tint: #ECFBF3;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      /* The app's splash sky */
+      background: linear-gradient(to bottom, #8FD3EA 0%, #C9ECF2 55%, #EEF9F1 100%) fixed;
+      background-color: #EEF9F1;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    main {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top) + 32px) 16px calc(env(safe-area-inset-bottom) + 32px);
+      text-align: center;
+    }
+
+    .logo { width: 88px; height: 88px; }
+
+    .wordmark {
+      margin: 2px 0 6px;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+      text-shadow:
+        -3px -3px 0 rgba(255, 255, 255, 0.92), 3px -3px 0 rgba(255, 255, 255, 0.92),
+        -3px 3px 0 rgba(255, 255, 255, 0.92), 3px 3px 0 rgba(255, 255, 255, 0.92),
+        0 -3px 0 rgba(255, 255, 255, 0.92), 0 3px 0 rgba(255, 255, 255, 0.92),
+        -3px 0 0 rgba(255, 255, 255, 0.92), 3px 0 0 rgba(255, 255, 255, 0.92);
+    }
+
+    .wordmark .ums { color: var(--green-dark); }
+    .wordmark .quest { color: var(--green-mid); }
+
+    .tagline {
+      margin: 0 0 22px;
+      color: #0F5A43;
+      font-size: 14px;
+      font-weight: 700;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      padding: 26px 22px 22px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 32px rgba(11, 61, 44, 0.16);
+      text-align: left;
+    }
+
+    /* Green-to-gold strip along the top, like the app's sign-in card */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: linear-gradient(to right, #127C58, #22C55E 60%, #CA8A04);
+    }
+
+    .intro {
+      margin: 0 0 18px;
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 16.5px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .button svg { width: 22px; height: 22px; flex: none; }
+
+    .button.primary {
+      background: var(--green);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(18, 124, 88, 0.3);
+    }
+
+    .button.secondary {
+      margin-top: 12px;
+      border: 2px solid var(--green);
+      background: #FFFFFF;
+      color: var(--green);
+    }
+
+    .button:focus-visible { outline: 3px solid #CA8A04; outline-offset: 3px; }
+
+    .hint {
+      margin: 8px 2px 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .section {
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--tint);
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+
+    .steps {
+      margin: 0;
+      padding-left: 22px;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    .steps li + li { margin-top: 4px; }
+
+    .share-icon {
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      vertical-align: -3px;
+      color: #007AFF;
+    }
+
+    .qr {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .qr img {
+      width: 132px;
+      height: 132px;
+      flex: none;
+      border-radius: 12px;
+      background: #FFFFFF;
+    }
+
+    .qr p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+
+    .qr strong { color: var(--green-dark); }
+
+    /* Device-specific parts (see the script in <head>) */
+    .only-android, .only-ios, .only-desktop, .only-ios-other-browser { display: none; }
+    html.android .only-android,
+    html.ios .only-ios,
+    html.desktop .only-desktop,
+    html.ios-other-browser .only-ios-other-browser { display: block; }
+
+    @media (max-width: 360px) {
+      .wordmark { font-size: 36px; }
+      .qr { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="/logo.png" alt="">
+    <div class="wordmark" role="heading" aria-level="1" aria-label="UMSQuest"><span class="ums">UMS</span><span class="quest">Quest</span></div>
+    <p class="tagline">Explore UMS. Earn Rewards. Be Part of the Journey.</p>
+
+    <div class="card">
+      <p class="intro">Explore the Universiti Malaysia Sabah campus, complete quests and earn rewards. Play straight away in your browser, no download needed.</p>
+
+      <a class="button primary" href="/play/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>
+        Play now in browser
+      </a>
+
+      <!-- Android -->
+      <div class="only-android">
+        <a class="button secondary" href="/download/umsquest.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 0 0 2h14a1 1 0 1 0 0-2H5z"/></svg>
+          Download the Android app
+        </a>
+        <p class="hint">The full app for Android phones. Your phone may ask you to allow installing apps from your browser.</p>
+      </div>
+
+      <!-- iPhone / iPad -->
+      <div class="only-ios section">
+        <h2>Add UMSQuest to your Home Screen</h2>
+        <p class="hint only-ios-other-browser" style="margin: 0 0 10px;">Open this page in Safari first.</p>
+        <ol class="steps">
+          <li>Tap <strong>Play now in browser</strong>.</li>
+          <li>In Safari, tap the Share button
+            <svg class="share-icon" viewBox="0 0 24 24" aria-label="Share"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>.
+          </li>
+          <li>Choose <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+        </ol>
+        <p class="hint">UMSQuest then opens full screen from its own icon, like an app.</p>
+      </div>
+
+      <!-- Computer -->
+      <div class="only-desktop section">
+        <h2>Play on your phone</h2>
+        <div class="qr">
+          <img src="/qr-umsquest.svg" alt="QR code for umsquest.web.app">
+          <p>Scan with your phone's camera, or open <strong>umsquest.web.app</strong> on your phone.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
