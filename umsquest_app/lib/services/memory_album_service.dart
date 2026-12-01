@@ -47,6 +47,12 @@ class MemoryPhoto {
   }
 }
 
+/// Largest edge to ask the photo picker for, for a photo that may go into
+/// the album. On the web the browser shrinks the photo straight to the
+/// album's 1280 px (fast), so the slower resize below has less to do. The
+/// saved photo's size limits are the same on every platform.
+final double albumPickEdge = kIsWeb ? 1280 : 2000;
+
 class _Prepared {
   final Uint8List full;
   final Uint8List thumb;

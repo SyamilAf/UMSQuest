@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -98,7 +97,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       if (photo == null) return; // Cancelled.
 
-      final bytes = await File(photo.path).readAsBytes();
+      // XFile works on Android, iOS and the web alike.
+      final bytes = await photo.readAsBytes();
       setState(() => _photoBase64 = base64Encode(bytes));
     } catch (error) {
       _showMessage('Could not set that photo: $error');

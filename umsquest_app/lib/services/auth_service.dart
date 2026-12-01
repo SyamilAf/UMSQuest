@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user_profile.dart';
+import '../platform/google_popup_sign_in_io.dart'
+    if (dart.library.js_interop) '../platform/google_popup_sign_in_web.dart';
 
 class StudentDetailsData {
   final String displayName;
@@ -641,6 +643,34 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Android/iOS Google Sign-In with google_sign_in v7. Returns null when
+  /// the visitor cancels the account picker.
+  Future<UserCredential?> _signInWithGoogleOnDevice() async {
+    late final GoogleSignInAccount account;
+    try {
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        // The visitor cancelled the picker themselves; nothing to report.
+        return null;
+      }
+      throw Exception(_explainGoogleSignInError(error));
+    }
+
+    final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      throw Exception('Unable to sign in with Google: no ID token was returned.');
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+
+    try {
+      return await _auth.signInWithCredential(credential);
+    } catch (error) {
+      throw Exception(_explainGoogleSignInError(error));
+    }
+  }
+
   // Google Sign-In failures are almost always one of a handful of
   // well-known cases. Surface something the visitor can actually act on
   // instead of the raw exception.
@@ -671,31 +701,22 @@ class AuthService extends ChangeNotifier {
   /// separate from the UMS student flow -- mirrors signInWithGoogle() from
   /// the website's AuthContext.tsx, adapted for google_sign_in's v7 mobile
   /// API (GoogleSignIn.instance.authenticate() instead of a web popup).
+  /// On the web, Firebase Auth's own popup is used instead (see
+  /// lib/platform/google_popup_sign_in_web.dart); everything after sign-in
+  /// is shared.
   Future<void> signInWithGoogle() async {
-    late final GoogleSignInAccount account;
-    try {
-      account = await GoogleSignIn.instance.authenticate();
-    } on GoogleSignInException catch (error) {
-      if (error.code == GoogleSignInExceptionCode.canceled) {
-        // The visitor cancelled the picker themselves; nothing to report.
-        return;
+    final UserCredential? userCredential;
+    if (kIsWeb) {
+      try {
+        userCredential = await signInWithGooglePopup(_auth);
+      } catch (error) {
+        throw Exception(_explainGoogleSignInError(error));
       }
-      throw Exception(_explainGoogleSignInError(error));
+    } else {
+      userCredential = await _signInWithGoogleOnDevice();
     }
-
-    final idToken = account.authentication.idToken;
-    if (idToken == null) {
-      throw Exception('Unable to sign in with Google: no ID token was returned.');
-    }
-
-    final credential = GoogleAuthProvider.credential(idToken: idToken);
-
-    final UserCredential userCredential;
-    try {
-      userCredential = await _auth.signInWithCredential(credential);
-    } catch (error) {
-      throw Exception(_explainGoogleSignInError(error));
-    }
+    // The visitor cancelled the picker/popup themselves; nothing to report.
+    if (userCredential == null) return;
 
     final user = userCredential.user!;
     final normalizedEmail = (user.email ?? '').trim().toLowerCase();

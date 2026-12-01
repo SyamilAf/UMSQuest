@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 /// A landmark/building on the UMS campus map, backed by Firestore's
 /// `locations` collection. Quests are a separate model/collection
@@ -68,10 +67,8 @@ class CampusLocation {
     this.galleryCount = 0,
   });
 
-  /// Mapbox coordinates are (longitude, latitude), the opposite order from
-  /// how most people write "latitude, longitude" -- this getter keeps that
-  /// ordering mistake from being repeated all over the codebase.
-  Point get point => Point(coordinates: Position(longitude, latitude));
+  // The Mapbox `point` getter lives in lib/map/mapbox_points.dart
+  // (mobile-only), so this model stays free of Mapbox for the web build.
 
   /// Shown to players only when published in the portal. Documents from
   /// before the portal have no status, so isActive decides for them.

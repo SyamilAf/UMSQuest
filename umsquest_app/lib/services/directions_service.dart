@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:http/http.dart' as http;
+
 import '../config/mapbox_config.dart';
+import '../platform/directions_client_io.dart'
+    if (dart.library.js_interop) '../platform/directions_client_web.dart';
 
 /// A point on a walking route.
 class RoutePoint {
@@ -77,12 +80,13 @@ class DirectionsService {
           'access_token': MapboxConfig.accessToken,
         },
       );
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      // 8-second connection timeout on Android/iOS (set in the client), and
+      // 10 seconds for the response to start arriving.
+      final client = createDirectionsClient();
       try {
-        final request = await client.getUrl(uri);
-        final response = await request.close().timeout(const Duration(seconds: 10));
+        final response = await client.send(http.Request('GET', uri)).timeout(const Duration(seconds: 10));
         if (response.statusCode == 200) {
-          final body = await response.transform(utf8.decoder).join();
+          final body = await response.stream.transform(utf8.decoder).join();
           final json = jsonDecode(body) as Map<String, dynamic>;
           final routes = json['routes'] as List<dynamic>? ?? const [];
           if (routes.isNotEmpty) {
@@ -107,10 +111,11 @@ class DirectionsService {
             }
           }
         } else {
-          await response.drain<void>();
+          await response.stream.drain<void>();
         }
       } finally {
-        client.close(force: true);
+        // Same as before: closes the connection immediately.
+        client.close();
       }
     } catch (_) {
       // Offline or the API refused: fall through to a straight line.

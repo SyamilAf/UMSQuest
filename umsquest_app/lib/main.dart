@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -19,14 +20,18 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   MapboxOptions.setAccessToken(MapboxConfig.accessToken);
 
-  try {
-    // Must be called exactly once before any other GoogleSignIn method.
-    // Wrapped in try/catch so a transient issue here (e.g. offline at
-    // launch) doesn't crash the whole app -- Google Sign-In just won't
-    // work until it's retried, everything else still functions normally.
-    await GoogleSignIn.instance.initialize(serverClientId: GoogleSignInConfig.serverClientId);
-  } catch (error) {
-    debugPrint('Google Sign-In initialization failed: $error');
+  // The web build signs in with Firebase Auth's popup instead, so
+  // google_sign_in is only set up on Android/iOS.
+  if (!kIsWeb) {
+    try {
+      // Must be called exactly once before any other GoogleSignIn method.
+      // Wrapped in try/catch so a transient issue here (e.g. offline at
+      // launch) doesn't crash the whole app -- Google Sign-In just won't
+      // work until it's retried, everything else still functions normally.
+      await GoogleSignIn.instance.initialize(serverClientId: GoogleSignInConfig.serverClientId);
+    } catch (error) {
+      debugPrint('Google Sign-In initialization failed: $error');
+    }
   }
 
   runApp(const UMSQuestApp());

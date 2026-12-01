@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../config/mapbox_config.dart';
+import '../map/mapbox_points.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../models/user_profile.dart';

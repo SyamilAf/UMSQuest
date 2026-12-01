@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import 'campus_location.dart' show decodeBase64Image;
 import 'quest_quiz.dart';
@@ -222,9 +221,8 @@ class CampusQuest {
     this.requiresRewardId,
   });
 
-  /// Mapbox coordinates are (longitude, latitude), the opposite order from
-  /// how most people write "latitude, longitude".
-  Point get point => Point(coordinates: Position(longitude, latitude));
+  // The Mapbox `point` getter lives in lib/map/mapbox_points.dart
+  // (mobile-only), so this model stays free of Mapbox for the web build.
 
   /// Quizzes playable from anywhere have no map position.
   bool get hasMapPosition => !(latitude == 0 && longitude == 0);

@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_reward.dart';
 import '../models/user_reward.dart';
+import '../platform/certificate_saver_io.dart' if (dart.library.js_interop) '../platform/certificate_saver_web.dart';
 import '../services/auth_service.dart';
 import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
@@ -68,9 +70,26 @@ class _CertificateScreenState extends State<CertificateScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Web: the browser downloads the certificate (on iPhone, the share sheet
+  /// offers "Save Image"). Starts straight from the tap, with no `await`
+  /// before it, so the browser allows it.
+  Future<void> _downloadOnWeb(Uint8List png) async {
+    setState(() => _saving = true);
+    try {
+      final safeName = widget.reward.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final message = await saveCertificateInBrowser(png, 'UMSQuest_$safeName.png');
+      if (message != null) _showMessage(message);
+    } catch (error) {
+      _showMessage('Could not save the certificate: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _download() async {
     final png = _png;
     if (png == null || _saving) return;
+    if (kIsWeb) return _downloadOnWeb(png);
     setState(() => _saving = true);
     try {
       if (!await Gal.hasAccess()) {

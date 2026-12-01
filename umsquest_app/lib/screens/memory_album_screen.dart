@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/memory_album_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/preparing_photo.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -114,7 +115,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
 
     XFile? file;
     try {
-      file = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+      file = await ImagePicker().pickImage(source: source, maxWidth: albumPickEdge, maxHeight: albumPickEdge, imageQuality: 90);
     } catch (error) {
       _showMessage('Could not open ${source == ImageSource.camera ? 'the camera' : 'your gallery'}: $error');
       return;
@@ -124,13 +125,17 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
     final caption = await askForCaption(context);
     if (caption == null || !mounted) return;
 
+    final picked = file;
     setState(() => _adding = true);
     try {
-      final photo = await _albumService.addPhoto(
-        userId: userId,
-        source: await file.readAsBytes(),
-        capacity: _capacity,
-        caption: caption,
+      final photo = await runPreparingPhoto(
+        context,
+        () async => _albumService.addPhoto(
+          userId: userId,
+          source: await picked.readAsBytes(),
+          capacity: _capacity,
+          caption: caption,
+        ),
       );
       if (mounted) setState(() => _photos = [photo, ..._photos]);
       _showMessage('Added to your album.');

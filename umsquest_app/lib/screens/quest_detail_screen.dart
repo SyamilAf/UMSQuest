@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +14,7 @@ import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../models/user_badge.dart';
 import '../models/user_profile.dart';
+import '../platform/temp_photo_io.dart' if (dart.library.js_interop) '../platform/temp_photo_web.dart';
 import '../services/auth_service.dart';
 import '../services/badges_service.dart';
 import '../services/notifications_service.dart';
@@ -25,6 +26,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
+import '../widgets/preparing_photo.dart';
 import 'campus_map_screen.dart';
 import 'feedback_screen.dart';
 import 'leaderboard_screen.dart';
@@ -225,6 +227,15 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   }
 
   Future<bool> _ensureLocationPermission() async {
+    if (kIsWeb) {
+      // Browsers: geolocator shows the site's own location prompt.
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.unableToDetermine) {
+        permission = await Geolocator.requestPermission();
+      }
+      return permission == LocationPermission.whileInUse || permission == LocationPermission.always;
+    }
+
     var status = await Permission.locationWhenInUse.status;
     if (status.isDenied) {
       status = await Permission.locationWhenInUse.request();
@@ -238,7 +249,11 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   Future<bool> _isNear(double latitude, double longitude, String placeName, String action) async {
     final granted = await _ensureLocationPermission();
     if (!granted) {
-      _showMessage('Location permission is needed to $action.');
+      _showMessage(
+        kIsWeb
+            ? 'Location is needed to $action. Allow location for this site in your browser settings, then try again.'
+            : 'Location permission is needed to $action.',
+      );
       return false;
     }
 
@@ -330,14 +345,17 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
   /// After a photo challenge, players with a Memory Album can keep the
   /// photo (otherwise it's discarded as before).
-  Future<void> _offerAlbumSave(String userId, CampusQuest quest, String photoPath) async {
+  Future<void> _offerAlbumSave(String userId, CampusQuest quest, XFile photo) async {
+    // Read once, from the XFile, so this works on Android, iOS and the web.
+    final bytes = await photo.readAsBytes();
+    if (!mounted) return;
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Save to your Memory Album?'),
         content: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Image.file(File(photoPath), height: 220, fit: BoxFit.cover),
+          child: Image.memory(bytes, height: 220, fit: BoxFit.cover),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Not now')),
@@ -348,13 +366,16 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     if (save != true || !mounted) return;
 
     try {
-      await _albumService.addPhoto(
-        userId: userId,
-        source: await File(photoPath).readAsBytes(),
-        capacity: _albumCapacity,
-        questId: quest.id,
-        questName: quest.name,
-        locationName: quest.locationName,
+      await runPreparingPhoto(
+        context,
+        () => _albumService.addPhoto(
+          userId: userId,
+          source: bytes,
+          capacity: _albumCapacity,
+          questId: quest.id,
+          questName: quest.name,
+          locationName: quest.locationName,
+        ),
       );
       _showMessage('Saved to your Memory Album.');
     } on StateError catch (error) {
@@ -452,9 +473,38 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     }
   }
 
+  Future<XFile?> _pickChallengePhoto() =>
+      ImagePicker().pickImage(source: ImageSource.camera, maxWidth: albumPickEdge, maxHeight: albumPickEdge, imageQuality: 85);
+
+  /// Web only: after the location check, the player taps "Open camera" so
+  /// the browser gets a fresh tap to open the camera from. The picker is
+  /// started inside that tap.
+  Future<XFile?> _askToOpenCameraOnWeb(CampusQuest quest) async {
+    if (!mounted) return null;
+    final pending = await showDialog<Future<XFile?>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Take the challenge photo'),
+        content: Text(
+          quest.locationName.isEmpty
+              ? "You're at the right spot. Open your camera to take the photo."
+              : "You're at ${quest.locationName}. Open your camera to take the photo.",
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(_pickChallengePhoto()),
+            child: const Text('Open camera'),
+          ),
+        ],
+      ),
+    );
+    return pending == null ? null : await pending;
+  }
+
   Future<void> _completePhotoQuest(CampusQuest quest, String userId) async {
     setState(() => _isCompleting = true);
-    String? photoPath;
+    XFile? taken;
 
     try {
       // A photo challenge is taken at the quest's place.
@@ -467,35 +517,30 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       try {
         // Camera specifically (not gallery) -- a photo challenge should
         // prove you're there right now, not let you submit an old photo.
-        photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+        // Browsers only open the camera straight from a tap, and the
+        // location check above takes too long for the original tap to
+        // count, so on the web the player taps "Open camera" first.
+        photo = kIsWeb && quest.hasMapPosition
+            ? await _askToOpenCameraOnWeb(quest)
+            : await _pickChallengePhoto();
       } catch (error) {
         _showMessage('Could not open the camera: $error');
         return;
       }
 
       if (photo == null) return; // Player cancelled -- nothing to report.
-      photoPath = photo.path;
+      taken = photo;
 
       // The photo confirms a challenge photo was taken just now. It's only
       // kept if the player chooses to save it to their Memory Album.
       final isNew = await _recordCompletion(userId, quest, 'Photo captured! Quest completed.');
-      if (isNew && _albumCapacity > 0 && mounted) await _offerAlbumSave(userId, quest, photoPath);
+      if (isNew && _albumCapacity > 0 && mounted) await _offerAlbumSave(userId, quest, photo);
     } catch (error) {
       _showMessage('Could not complete this quest: $error');
     } finally {
-      // Discard the temporary photo file -- it was only ever needed for
-      // this moment of verification, never persisted anywhere.
-      if (photoPath != null) {
-        try {
-          final tempFile = File(photoPath);
-          if (await tempFile.exists()) {
-            await tempFile.delete();
-          }
-        } catch (_) {
-          // Not critical if cleanup fails -- device temp storage clears
-          // out on its own regardless.
-        }
-      }
+      // Discard the temporary photo -- it was only ever needed for this
+      // moment of verification, never persisted anywhere.
+      if (taken != null) await deleteTemporaryPhoto(taken);
       if (mounted) setState(() => _isCompleting = false);
     }
   }
