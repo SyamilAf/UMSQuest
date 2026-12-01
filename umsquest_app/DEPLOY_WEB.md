@@ -59,39 +59,38 @@ Because of the URL restrictions, the web token doesn't work on
 - To preview the Hosting build locally (section 3), build it with
   `-UseAndroidMapboxToken`. Rebuild without that flag before deploying.
 
-### 1.3 The Android APK on GitHub Releases
+### 1.3 The Android APK on GitHub Releases (done)
 
-1. Create a **public** GitHub repository that holds only the APK, for example
-   `umsquest-android`.
-2. Build the APK the usual way with Shorebird (you do this, as for every
-   release):
+The APK is published as release **v1.0.0** of the public repository
+**SyamilAf/UMSQuest**, as a file named `umsquest.apk`. It's the Shorebird
+release build (version 1.0.0, built 12 Nov 2026). In `firebase.json`, the
+website's download link redirects to:
 
-   ```powershell
-   shorebird release android --artifact apk
-   ```
+```
+https://github.com/SyamilAf/UMSQuest/releases/latest/download/umsquest.apk
+```
 
-   The APK is written to `build\app\outputs\flutter-apk\app-release.apk`.
-3. Publish it as a GitHub release asset named **exactly `umsquest.apk`**.
-   - **On GitHub:** *Releases → Draft a new release*, then attach the file
-     renamed to `umsquest.apk`.
-   - **Or with the GitHub CLI:**
+`releases/latest/...` always means the **newest release in that
+repository**.
+- If you make a new Shorebird release, publish its APK as a new GitHub release
+  with a file named exactly `umsquest.apk`. The website link then follows
+  automatically.
+- ⚠️ **Every** release you publish in that repository must include a
+  `umsquest.apk` file. A release without it, such as a source-code-only
+  release, becomes "latest" and breaks the download link until a release with
+  the APK is published again.
 
-     ```powershell
-     Copy-Item build\app\outputs\flutter-apk\app-release.apk "$env:TEMP\umsquest.apk"
-     & "C:\Program Files\GitHub CLI\gh.exe" release create v1.0.0 "$env:TEMP\umsquest.apk" --repo YOUR-USER/umsquest-android --title "UMSQuest 1.0.0" --notes "UMSQuest for Android"
-     ```
-4. In `firebase.json`, replace the placeholder in the APK redirect:
+To publish a new APK with the GitHub CLI:
 
-   ```
-   https://github.com/GITHUB_OWNER/APK_REPO/releases/latest/download/umsquest.apk
-   ```
+```powershell
+shorebird release android --artifact apk    # writes build\app\outputs\flutter-apk\app-release.apk
+Copy-Item build\app\outputs\flutter-apk\app-release.apk "$env:TEMP\umsquest.apk"
+& "C:\Program Files\GitHub CLI\gh.exe" release create v1.0.1 "$env:TEMP\umsquest.apk" --repo SyamilAf/UMSQuest --title "UMSQuest 1.0.1 (Android)" --notes "UMSQuest for Android" --latest
+```
 
-   with your user and repository. `releases/latest/download/umsquest.apk`
-   always points to the newest release, so future releases need no change
-   here, as long as the file is named `umsquest.apk`.
-
-Until step 4 is done, the build script warns that the download link is a
-placeholder.
+Use the new version number from `pubspec.yaml` as the tag. You can also do it
+on GitHub: *Releases → Draft a new release*, then attach the APK renamed to
+`umsquest.apk`.
 
 ### 1.4 Firebase Authentication domains
 
