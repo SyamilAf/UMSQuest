@@ -10,7 +10,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/player_profile_dialog.dart';
 import '../widgets/framed_avatar.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
@@ -130,7 +130,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         Navigator.of(context).pop();
         break;
       case 'Map':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen()));
+        openCampusMap(context);
         break;
       case 'Quests':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));

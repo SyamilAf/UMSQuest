@@ -13,7 +13,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import 'badge_history_screen.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
 import 'leaderboard_screen.dart';
 import 'quest_history_screen.dart';
@@ -92,7 +92,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Navigator.of(context).popUntil((route) => route.isFirst);
         break;
       case 'Map':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen()));
+        openCampusMap(context);
         break;
       case 'Quests':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));

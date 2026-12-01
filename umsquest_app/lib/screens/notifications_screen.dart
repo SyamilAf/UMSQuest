@@ -14,7 +14,7 @@ import '../services/notifications_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import 'badge_history_screen.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'event_leaderboard_screen.dart';
 import 'feedback_screen.dart';
 import 'leaderboard_screen.dart';
@@ -196,9 +196,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'quests_tab':
         return _push(const QuestsScreen());
       case 'location_detail':
-        return _push(CampusMapScreen(focusLocationId: id));
+        return openCampusMap(context, focusLocationId: id);
       case 'map':
-        return _push(const CampusMapScreen());
+        return openCampusMap(context);
       case 'reward_detail':
       case 'rewards':
         return _push(const RewardsScreen());

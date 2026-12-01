@@ -27,7 +27,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'feedback_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
@@ -606,7 +606,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
         Navigator.of(context).popUntil((route) => route.isFirst);
         break;
       case 'Map':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen()));
+        openCampusMap(context);
         break;
       case 'Quests':
         Navigator.of(context).pop();

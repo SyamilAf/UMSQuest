@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../config/mapbox_config.dart';
+import '../map/map_pin_rules.dart';
 import '../map/mapbox_points.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
@@ -24,6 +25,7 @@ import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/location_info_card.dart';
 import '../widgets/map_marker_art.dart';
+import '../widgets/map_overlays.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/quest_marker.dart';
@@ -292,12 +294,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     try {
       quests = await _questsService.fetchAllQuests();
       quests = await _progressService.questsForPlayer(userId, quests);
-      // External users never see student-only quests -- not even as a
-      // marker on the map. Same rule as the Quests tab and dashboard,
-      // enforced independently here since the map fetches its own list.
-      quests = quests.where((q) => !q.isStudentOnly || isStudent).toList();
-      // Quests playable from anywhere have no place on the map.
-      quests = quests.where((q) => q.hasMapPosition).toList();
+      // Student-only quests hidden from visitors, and quests with no place
+      // left off (shared with the web map, see map_pin_rules.dart).
+      quests = questsForMap(quests, isStudent: isStudent);
     } catch (error) {
       if (mounted) setState(() => _contentLoadError = 'Could not load campus quests: $error');
     }
@@ -444,29 +443,10 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     });
   }
 
-  /// Quests that take place at a landmark: same rule as the admin portal's
-  /// Location Management -- the quest's locationName matches, or the quest
-  /// sits within 100 m (the app's GPS check-in radius). Uses the quests
-  /// already on the map, so student-only quests stay hidden from visitors.
-  List<CampusQuest> _questsAtLocation(CampusLocation location) {
-    final name = location.name.trim().toLowerCase();
-    final seen = <String>{};
-    return _mapQuests.where((quest) {
-      if (!seen.add(quest.id)) return false;
-      // Linked in Quest Management: the quest's place or one of its checkpoints.
-      if (quest.locationId == location.id) return true;
-      if (quest.checkpoints.any((c) => c.locationId == location.id)) return true;
-      if (name.isNotEmpty && quest.locationName.trim().toLowerCase() == name) return true;
-      if (quest.latitude == 0 && quest.longitude == 0) return false;
-      final metres = geo.Geolocator.distanceBetween(
-        location.latitude,
-        location.longitude,
-        quest.latitude,
-        quest.longitude,
-      );
-      return metres <= 100;
-    }).toList();
-  }
+  /// Quests that take place at a landmark (shared rule, see
+  /// map_pin_rules.dart). Uses the quests already on the map, so
+  /// student-only quests stay hidden from visitors.
+  List<CampusQuest> _questsAtLocation(CampusLocation location) => questsAtLocation(location, _mapQuests);
 
   void _showQuestCard(CampusQuest quest) {
     showModalBottomSheet(
@@ -647,17 +627,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
   /// "Near UMS Library" for the chip in the corner (within 150 m).
   void _updateNearPlace(geo.Position position) {
-    final here = RoutePoint(position.latitude, position.longitude);
-    CampusLocation? nearest;
-    var best = double.infinity;
-    for (final location in _landmarkMarkers.values) {
-      final d = DirectionsService.distanceBetween(here, RoutePoint(location.latitude, location.longitude));
-      if (d < best) {
-        best = d;
-        nearest = location;
-      }
-    }
-    final label = nearest != null && best <= 150 ? 'Near ${nearest.name}' : 'Exploring UMS';
+    final label = nearPlaceLabel(position.latitude, position.longitude, _landmarkMarkers.values);
     if (label != _nearPlace && mounted) setState(() => _nearPlace = label);
   }
 
@@ -1176,7 +1146,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
               left: 16,
               right: 16,
               child: SafeArea(
-                child: _InfoBanner(colors: colors, message: _contentLoadError ?? _locationNotice!),
+                child: MapInfoBanner(colors: colors, message: _contentLoadError ?? _locationNotice!),
               ),
             ),
 
@@ -1206,7 +1176,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
               right: 16,
               top: 16,
               child: SafeArea(
-                child: _ExplorationProgressCard(
+                child: ExplorationProgressCard(
                   colors: colors,
                   completed: _completedQuests,
                   total: _totalQuests,
@@ -1463,86 +1433,4 @@ class _Discovery {
   const _Discovery(this.target, this.firstTime);
   final _NavTarget target;
   final bool firstTime;
-}
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({required this.colors, required this.message});
-
-  final AppColors colors;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 3,
-      borderRadius: BorderRadius.circular(14),
-      color: colors.cardBackground,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Text(
-          message,
-          style: TextStyle(fontSize: 13, color: colors.textPrimary),
-        ),
-      ),
-    );
-  }
-}
-
-/// Small "UMS Exploration" stats card, matching the dashboard's own visual
-/// language (white card, brand green accents, icon + bold number pairs)
-/// rather than introducing a separate visual system, per the brief.
-class _ExplorationProgressCard extends StatelessWidget {
-  const _ExplorationProgressCard({
-    required this.colors,
-    required this.completed,
-    required this.total,
-    required this.xp,
-  });
-
-  final AppColors colors;
-  final int completed;
-  final int total;
-  final int xp;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: colors.shadow, blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'UMS Exploration',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: colors.textSecondary),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.flag, size: 14, color: Color(0xFF127C58)),
-              const SizedBox(width: 4),
-              Text('$completed/$total Quests', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.star, size: 14, color: Color(0xFFF2C94C)),
-              const SizedBox(width: 4),
-              Text('$xp XP', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFFD97706))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

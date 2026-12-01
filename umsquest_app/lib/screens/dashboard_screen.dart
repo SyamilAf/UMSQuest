@@ -14,7 +14,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/framed_avatar.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
@@ -243,7 +243,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _handleNavTap(String label) async {
     switch (label) {
       case 'Map':
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen()));
+        await openCampusMap(context);
         _loadTodaysQuests();
         _loadUserStats();
         break;
@@ -803,7 +803,7 @@ class _FeaturedLocationsSection extends StatelessWidget {
           children: [
             Text('Featured Locations', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen())),
+              onPressed: () => openCampusMap(context),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
               child: const Text('Open Map →', style: TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w800, fontSize: 13)),
             ),

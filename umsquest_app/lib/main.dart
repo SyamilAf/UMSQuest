@@ -2,12 +2,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
 import 'config/google_signin_config.dart';
-import 'config/mapbox_config.dart';
 import 'firebase_options.dart';
+import 'map/map_sdk_setup_io.dart' if (dart.library.js_interop) 'map/map_sdk_setup_web.dart';
 import 'screens/app_root.dart';
 import 'services/auth_service.dart';
 import 'services/theme_service.dart';
@@ -18,7 +17,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  MapboxOptions.setAccessToken(MapboxConfig.accessToken);
+  // Mapbox mobile SDK on Android/iOS; nothing on the web.
+  setUpMapSdk();
 
   // The web build signs in with Firebase Auth's popup instead, so
   // google_sign_in is only set up on Android/iOS.

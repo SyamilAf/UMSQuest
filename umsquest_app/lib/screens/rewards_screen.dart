@@ -23,7 +23,7 @@ import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
-import 'campus_map_screen.dart';
+import '../map/open_campus_map.dart';
 import 'certificate_screen.dart';
 import 'memory_album_screen.dart';
 import 'leaderboard_screen.dart';
@@ -278,7 +278,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         Navigator.of(context).pop();
         break;
       case 'Map':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampusMapScreen()));
+        openCampusMap(context);
         break;
       case 'Quests':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));

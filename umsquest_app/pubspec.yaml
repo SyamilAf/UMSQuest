@@ -51,6 +51,11 @@ dependencies:
   http: ^1.6.0
   # Browser APIs, used only by the web-only files in lib/platform/.
   web: ^1.1.1
+  # Web campus map only (CampusMapWebScreen). Pinned EXACTLY to 8.1.1:
+  # flutter_map 8.2+ depends on path_provider, a plugin with native Android
+  # code, which would force a full Shorebird release instead of a patch.
+  flutter_map: 8.1.1
+  latlong2: ^0.9.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
