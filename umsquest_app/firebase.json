@@ -24,11 +24,6 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.symbols"],
     "redirects": [
       {
-        "source": "/play",
-        "destination": "/play/",
-        "type": 301
-      },
-      {
         "source": "/download/umsquest.apk",
         "destination": "https://github.com/SyamilAf/UMSQuest/releases/latest/download/umsquest.apk",
         "type": 302
