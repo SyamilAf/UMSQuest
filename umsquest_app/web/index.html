@@ -1,46 +1,140 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    The base path the app is served from. `flutter build web --base-href /play/`
+    replaces this placeholder (it must start and end with "/").
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <!--
+    Flutter replaces this tag with its own when it starts; the app then adds
+    viewport-fit=cover back (lib/platform/web_app_setup_web.dart).
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="UMSQuest: explore the Universiti Malaysia Sabah campus, complete quests and earn rewards.">
+  <meta name="theme-color" content="#127C58">
 
-  <!-- iOS meta tags & icons -->
+  <!-- Installed (home screen) app -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="umsquest_app">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="UMSQuest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>umsquest_app</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+  <title>UMSQuest</title>
+
+  <style>
+    /* The splash screen's sky, so there's no white flash while loading
+       and the area behind the iPhone home bar matches. */
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #8FD3EA;
+    }
+
+    #umsquest-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+      padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 40px);
+      background: linear-gradient(to bottom, #8FD3EA 0%, #C9ECF2 55%, #EEF9F1 100%);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+      transition: opacity 300ms ease-out;
+    }
+
+    #umsquest-loading.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #umsquest-loading img {
+      width: 104px;
+      height: 104px;
+      margin-top: 8vh;
+    }
+
+    #umsquest-loading .wordmark {
+      margin: 4px 0 6px;
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+      /* White outline, like the app's wordmark */
+      text-shadow:
+        -3px -3px 0 rgba(255, 255, 255, 0.92), 3px -3px 0 rgba(255, 255, 255, 0.92),
+        -3px 3px 0 rgba(255, 255, 255, 0.92), 3px 3px 0 rgba(255, 255, 255, 0.92),
+        0 -3px 0 rgba(255, 255, 255, 0.92), 0 3px 0 rgba(255, 255, 255, 0.92),
+        -3px 0 0 rgba(255, 255, 255, 0.92), 3px 0 0 rgba(255, 255, 255, 0.92);
+    }
+
+    #umsquest-loading .ums { color: #0A4F38; }
+    #umsquest-loading .quest { color: #15936A; }
+
+    #umsquest-loading .tagline {
+      margin: 0;
+      color: #0F5A43;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    }
+
+    #umsquest-loading .bar {
+      position: relative;
+      width: 180px;
+      height: 6px;
+      margin-top: auto;
+      overflow: hidden;
+      border-radius: 3px;
+      background: rgba(18, 124, 88, 0.18);
+    }
+
+    #umsquest-loading .bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      border-radius: 3px;
+      background: #127C58;
+      animation: umsquest-slide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes umsquest-slide {
+      to { left: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #umsquest-loading .bar::after { animation: none; left: 30%; }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="umsquest-loading" role="status" aria-label="Loading UMSQuest">
+    <img src="icons/logo.png" alt="">
+    <div class="wordmark"><span class="ums">UMS</span><span class="quest">Quest</span></div>
+    <p class="tagline">Explore UMS. Earn Rewards. Be Part of the Journey.</p>
+    <div class="bar"></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    // Fade the loading screen out once Flutter has drawn its first frame.
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('umsquest-loading');
+      if (!loading) return;
+      loading.classList.add('done');
+      setTimeout(function () { loading.remove(); }, 400);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

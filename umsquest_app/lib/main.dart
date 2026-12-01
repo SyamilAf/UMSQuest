@@ -7,14 +7,18 @@ import 'package:provider/provider.dart';
 import 'config/google_signin_config.dart';
 import 'firebase_options.dart';
 import 'map/map_sdk_setup_io.dart' if (dart.library.js_interop) 'map/map_sdk_setup_web.dart';
+import 'platform/web_app_setup_io.dart' if (dart.library.js_interop) 'platform/web_app_setup_web.dart';
 import 'screens/app_root.dart';
 import 'services/auth_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_colors.dart';
 import 'widgets/maintenance_gate.dart';
+import 'widgets/web_phone_frame.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Web: clean URLs and edge-to-edge on iPhones. Nothing on Android/iOS.
+  setUpWebApp();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Mapbox mobile SDK on Android/iOS; nothing on the web.
@@ -68,7 +72,13 @@ class UMSQuestApp extends StatelessWidget {
             home: const AppRoot(),
             // Maintenance mode (set by an admin) covers every screen,
             // including sign-in and anything pushed on top of AppRoot.
-            builder: (context, child) => MaintenanceGate(child: child ?? const SizedBox.shrink()),
+            builder: (context, child) {
+              final app = MaintenanceGate(child: child ?? const SizedBox.shrink());
+              // Web only: the iPhone's notch/home-bar insets for SafeArea,
+              // and a phone-width frame on wide screens. Android/iOS get
+              // `app` exactly as before.
+              return kIsWeb ? WebSafeAreaInsets(child: WebPhoneFrame(child: app)) : app;
+            },
           );
         },
       ),
