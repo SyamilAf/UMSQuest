@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
-import '../config/mapbox_config.dart';
 import '../platform/directions_client_io.dart'
     if (dart.library.js_interop) '../platform/directions_client_web.dart';
 
@@ -77,7 +76,7 @@ class DirectionsService {
         {
           'geometries': 'geojson',
           'overview': 'full',
-          'access_token': MapboxConfig.accessToken,
+          'access_token': directionsAccessToken,
         },
       );
       // 8-second connection timeout on Android/iOS (set in the client), and

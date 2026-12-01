@@ -13,6 +13,15 @@ const _deepGreen = Color(0xFF0F5A43);
 const _green = Color(0xFF127C58);
 const _gold = Color(0xFFF2B705);
 
+/// An extra choice in the navigation banner's menu.
+class NavigationBannerAction {
+  const NavigationBannerAction({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
 /// Top banner. [arrowDegrees] turns the arrow towards the next part of the
 /// route, relative to the way the map is facing.
 class NavigationBanner extends StatelessWidget {
@@ -24,6 +33,7 @@ class NavigationBanner extends StatelessWidget {
     this.arrowDegrees = 0,
     this.nearby = false,
     this.loading = false,
+    this.menuActions = const [],
   });
 
   final String title;
@@ -32,6 +42,10 @@ class NavigationBanner extends StatelessWidget {
   final double arrowDegrees;
   final bool nearby;
   final bool loading;
+
+  /// Extra choices in a menu next to the close button. With none (the
+  /// default), there is no menu button.
+  final List<NavigationBannerAction> menuActions;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +101,25 @@ class NavigationBanner extends StatelessWidget {
               ],
             ),
           ),
+          if (menuActions.isNotEmpty)
+            PopupMenuButton<int>(
+              tooltip: 'More options',
+              icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+              onSelected: (index) => menuActions[index].onTap(),
+              itemBuilder: (context) => [
+                for (var i = 0; i < menuActions.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    child: Row(
+                      children: [
+                        Icon(menuActions[i].icon, size: 20, color: _green),
+                        const SizedBox(width: 12),
+                        Text(menuActions[i].label),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           IconButton(
             tooltip: 'End navigation',
             onPressed: onClose,
