@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/link_google_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -51,11 +52,16 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleGoogleSignIn() async {
     setState(() => _error = '');
 
+    final auth = context.read<AuthService>();
     try {
       setState(() => _isGoogleLoading = true);
-      await context.read<AuthService>().signInWithGoogle();
+      final result = await auth.signInWithGoogle();
+      if (!mounted) return;
+      if (result.outcome == GoogleAuthOutcome.needsPasswordToLink) {
+        await showLinkGoogleDialog(context, auth, email: result.email);
+      }
     } catch (err) {
-      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isGoogleLoading = false);
     }

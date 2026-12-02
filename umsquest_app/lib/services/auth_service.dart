@@ -41,6 +41,20 @@ enum GoogleAuthOutcome {
   /// Sign-in flow only: signed in, but users/{uid} doesn't exist yet.
   /// AppRoot shows the "finish setting up" account type screen.
   needsAccountSetup,
+
+  /// Not signed in: this email already has a UMSQuest password account and
+  /// Firebase won't merge Google into it on its own. The screen asks for
+  /// the password, then calls linkPendingGoogleWithPassword().
+  needsPasswordToLink,
+}
+
+/// Thrown inside AuthService when Google sign-in hits
+/// account-exists-with-different-credential.
+class _GoogleLinkNeeded implements Exception {
+  const _GoogleLinkNeeded(this.credential, this.email);
+
+  final AuthCredential? credential;
+  final String? email;
 }
 
 class GoogleAuthResult {
@@ -117,6 +131,20 @@ class AuthService extends ChangeNotifier {
   bool _holdRouting = false;
   bool _profileMissing = false;
   UserProfile? _pendingGoogleProfile;
+  AuthCredential? _pendingLinkCredential;
+  String? _pendingLinkEmail;
+  (String, String)? _accountNotice;
+
+  /// A one-off (title, message) about how this account signs in, shown as
+  /// a dialog once the dashboard is open (for example "Google replaced your
+  /// unverified password" or "Google is now connected").
+  (String, String)? get accountNotice => _accountNotice;
+
+  void clearAccountNotice() {
+    if (_accountNotice == null) return;
+    _accountNotice = null;
+    notifyListeners();
+  }
 
   /// True while a sign-in is waiting for the user to decide something (the
   /// "already has an account" dialog). AppRoot keeps showing the current
@@ -257,6 +285,9 @@ class AuthService extends ChangeNotifier {
     _holdRouting = false;
     _profileMissing = false;
     _pendingGoogleProfile = null;
+    _pendingLinkCredential = null;
+    _pendingLinkEmail = null;
+    _accountNotice = null;
     _verificationEmailSentAt = null;
     _visitorVerifyPromptPending = false;
     _verifyBannerDismissed = false;
@@ -801,6 +832,7 @@ class AuthService extends ChangeNotifier {
   /// email was verified, or changed through "Use a different email".
   /// Best-effort; returns the profile to use either way.
   Future<UserProfile> _syncVisitorEmailFields(User user, UserProfile profile) async {
+    _flagReplacedPassword(user, profile);
     final authEmail = user.email?.trim().toLowerCase();
     final updates = <String, dynamic>{
       if (user.emailVerified && profile.emailVerificationStatus != 'verified') ...{
@@ -821,6 +853,29 @@ class AuthService extends ChangeNotifier {
     } catch (error) {
       debugPrint('Could not sync the visitor email status yet. Continuing anyway: $error');
       return profile;
+    }
+  }
+
+  /// Firebase's default "one account per email" rule: when someone signs in
+  /// with Google (the trusted provider for Gmail addresses) on an email
+  /// that was registered with a password but never verified, Firebase keeps
+  /// the same account but REMOVES the password, so nobody who merely typed
+  /// that address can keep access. Tell the user once why their password
+  /// stopped working. Only visitors whose email was still "pending" can be
+  /// in this state; the profile becomes "verified" right after.
+  void _flagReplacedPassword(User user, UserProfile profile) {
+    final providers = user.providerData.map((info) => info.providerId).toSet();
+    if (profile.userType == UserType.external &&
+        profile.emailVerificationStatus == 'pending' &&
+        providers.contains('google.com') &&
+        !providers.contains('password')) {
+      _accountNotice = (
+        'Signing in with Google now',
+        'This email was registered with a password that had not been verified yet, so for your '
+            'security Google sign-in has replaced that password. Your account and progress are all '
+            'still here.\n\nFrom now on, use Continue with Google. If you also want a password, use '
+            '"Forgot Password?" on the sign-in screen to set a new one.',
+      );
     }
   }
 
@@ -1099,6 +1154,12 @@ class AuthService extends ChangeNotifier {
 
     try {
       return await _auth.signInWithCredential(credential);
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('signInWithCredential (Google)', error);
+      if (error.code == 'account-exists-with-different-credential') {
+        throw _GoogleLinkNeeded(credential, error.email ?? account.email);
+      }
+      throw Exception(_explainGoogleSignInError(error));
     } catch (error) {
       throw Exception(_explainGoogleSignInError(error));
     }
@@ -1146,16 +1207,32 @@ class AuthService extends ChangeNotifier {
     _holdRouting = true;
     var keepHold = false;
     try {
-      final UserCredential? userCredential;
-      if (kIsWeb) {
-        try {
-          userCredential = await signInWithGooglePopup(_auth);
-        } catch (error) {
-          _logAuthError('signInWithPopup', error);
-          throw Exception(_explainGoogleSignInError(error));
+      UserCredential? userCredential;
+      try {
+        if (kIsWeb) {
+          try {
+            userCredential = await signInWithGooglePopup(_auth);
+          } on FirebaseAuthException catch (error) {
+            _logAuthError('signInWithPopup', error);
+            if (error.code == 'account-exists-with-different-credential') {
+              throw _GoogleLinkNeeded(error.credential, error.email);
+            }
+            throw Exception(_explainGoogleSignInError(error));
+          } catch (error) {
+            _logAuthError('signInWithPopup', error);
+            throw Exception(_explainGoogleSignInError(error));
+          }
+        } else {
+          userCredential = await _signInWithGoogleOnDevice();
         }
-      } else {
-        userCredential = await _signInWithGoogleOnDevice();
+      } on _GoogleLinkNeeded catch (need) {
+        final email = need.email?.trim().toLowerCase();
+        if (email != null && email.endsWith('@iluv.ums.edu.my')) {
+          throw Exception('This is a UMS student email. Please sign in using your UMS student email and password.');
+        }
+        _pendingLinkCredential = need.credential;
+        _pendingLinkEmail = email;
+        return GoogleAuthResult(GoogleAuthOutcome.needsPasswordToLink, email: email);
       }
       // The visitor cancelled the picker/popup themselves; nothing to report.
       if (userCredential == null) return const GoogleAuthResult(GoogleAuthOutcome.cancelled);
@@ -1186,6 +1263,7 @@ class AuthService extends ChangeNotifier {
       }
 
       if (profile != null) {
+        _flagReplacedPassword(user, profile);
         if (fromRegistration) {
           _pendingGoogleProfile = profile;
           keepHold = true;
@@ -1316,13 +1394,145 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The email the pending Google link is for (if Firebase reported it).
+  String? get pendingLinkEmail => _pendingLinkEmail;
+
+  /// Signs in with the existing account's password, then connects the
+  /// Google account to that SAME account, so both sign-in methods work and
+  /// there is still only one UMSQuest account. Throws (and stays signed
+  /// out) if the password is wrong. If signing in works but Google can't be
+  /// connected, the user stays signed in and the dashboard explains why.
+  Future<void> linkPendingGoogleWithPassword({required String email, required String password}) async {
+    final normalizedEmail = (_pendingLinkEmail ?? email).trim().toLowerCase();
+    if (normalizedEmail.isEmpty || password.isEmpty) {
+      throw Exception('Please enter your email and password.');
+    }
+
+    final UserCredential credential;
+    _holdRouting = true;
+    try {
+      credential = await _auth.signInWithEmailAndPassword(email: normalizedEmail, password: password);
+    } on FirebaseAuthException catch (error) {
+      _holdRouting = false;
+      _logAuthError('signInWithEmailAndPassword (before linking Google)', error);
+      throw Exception(_explainPasswordSignInError(error));
+    }
+
+    final user = credential.user!;
+    (String, String)? notice;
+    try {
+      final pending = _pendingLinkCredential;
+      if (pending != null) {
+        await user.linkWithCredential(pending);
+      } else if (kIsWeb) {
+        // Firebase didn't hand back the Google credential: ask Google again.
+        await linkGoogleWithPopup(user);
+      } else {
+        throw FirebaseAuthException(code: 'missing-credential');
+      }
+      await user.reload();
+      notice = (
+        'Google connected',
+        'You can now sign in to this UMSQuest account with Google or with your email and password.',
+      );
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('linkWithCredential (Google)', error);
+      switch (error.code) {
+        case 'provider-already-linked':
+          break;
+        case 'credential-already-in-use':
+          notice = (
+            'Google not connected',
+            'That Google account is already used by a different UMSQuest account, so it could not be '
+                'added to this one. You are signed in with your email and password.',
+          );
+        case 'popup-closed-by-user':
+        case 'cancelled-popup-request':
+        case 'popup-blocked':
+          notice = (
+            'Google not connected',
+            'The Google window was closed or blocked, so Google was not connected. You are signed in '
+                'with your email and password. Sign out and choose Continue with Google to try again.',
+          );
+        default:
+          notice = (
+            'Google not connected',
+            'You are signed in with your email and password, but Google could not be connected '
+                '(${error.code}). Sign out and choose Continue with Google to try again.',
+          );
+      }
+    }
+
+    _pendingLinkCredential = null;
+    _pendingLinkEmail = null;
+    try {
+      await _completePasswordSignIn(_auth.currentUser ?? user);
+      // Not if the account turned out to be suspended (already signed out).
+      if (_currentUser != null) _accountNotice ??= notice;
+    } finally {
+      _holdRouting = false;
+      notifyListeners();
+    }
+  }
+
+  /// "Cancel" in the connect-Google dialog: nothing was signed in.
+  Future<void> cancelPendingGoogleLink() async {
+    _pendingLinkCredential = null;
+    _pendingLinkEmail = null;
+    if (!kIsWeb) {
+      // So the next attempt shows the Google account picker again.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  String _explainPasswordSignInError(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'invalid-credential':
+      case 'invalid-login-credentials':
+      case 'wrong-password':
+      case 'user-not-found':
+        return 'Wrong email or password. If you signed up with Google, use Continue with Google instead.';
+      case 'invalid-email':
+        return 'That does not look like a valid email address.';
+      case 'user-disabled':
+        return 'This account has been disabled. Please contact the UMSQuest team.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a few minutes, or use Forgot Password.';
+      case 'network-request-failed':
+        return 'No internet connection. Please check your connection and try again.';
+      case 'channel-error':
+        return 'Please enter your email and password.';
+      default:
+        return error.message ?? 'Unable to sign in (${error.code}).';
+    }
+  }
+
   Future<void> login(String email, String password) async {
     final normalizedEmail = email.trim().toLowerCase();
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: normalizedEmail,
-      password: password,
-    );
-    final user = credential.user!;
+    if (normalizedEmail.isEmpty || password.isEmpty) {
+      throw Exception('Please enter your email and password.');
+    }
+
+    final UserCredential credential;
+    try {
+      credential = await _auth.signInWithEmailAndPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('signInWithEmailAndPassword', error);
+      throw Exception(_explainPasswordSignInError(error));
+    }
+    await _completePasswordSignIn(credential.user!);
+  }
+
+  /// Everything after a successful email/password sign-in: account status,
+  /// resuming a registration, and local state. Shared by login() and
+  /// linkPendingGoogleWithPassword().
+  Future<void> _completePasswordSignIn(User user) async {
     _authNotice = null;
     final profile = await _getUserProfile(user.uid);
 

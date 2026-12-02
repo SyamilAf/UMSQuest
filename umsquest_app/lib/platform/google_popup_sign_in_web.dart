@@ -20,3 +20,10 @@ Future<UserCredential?> signInWithGooglePopup(FirebaseAuth auth) async {
     }
   }
 }
+
+/// Web: connects Google to the signed-in account through a popup. Used
+/// when Firebase didn't return the Google credential with the
+/// account-exists-with-different-credential error.
+Future<void> linkGoogleWithPopup(User user) async {
+  await user.linkWithPopup(GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}));
+}

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/link_google_dialog.dart';
 
 enum _VisitorStage { form, verification }
 
@@ -206,7 +207,9 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
       setState(() => _isGoogleLoading = true);
       final result = await auth.signInWithGoogle(fromRegistration: true);
       if (!mounted) return;
-      if (result.outcome == GoogleAuthOutcome.alreadyRegistered) {
+      if (result.outcome == GoogleAuthOutcome.needsPasswordToLink) {
+        await showLinkGoogleDialog(context, auth, email: result.email);
+      } else if (result.outcome == GoogleAuthOutcome.alreadyRegistered) {
         final proceed = await _confirmExistingAccount(result);
         if (proceed) {
           await auth.confirmExistingGoogleAccount();

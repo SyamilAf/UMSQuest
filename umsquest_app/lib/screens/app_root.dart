@@ -43,6 +43,27 @@ class _AppRootState extends State<AppRoot> {
   bool _splashDone = false;
 
   bool _finishingSetup = false;
+  bool _accountNoticeShowing = false;
+
+  /// One-off message about how this account signs in (see
+  /// AuthService.accountNotice), shown once the dashboard is open.
+  Future<void> _showAccountNotice(AuthService auth, (String, String) notice) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.manage_accounts_outlined, color: Color(0xFF127C58), size: 32),
+        title: Text(notice.$1),
+        content: Text(notice.$2),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    auth.clearAccountNotice();
+    _accountNoticeShowing = false;
+  }
 
   Future<void> _setupAsVisitor(AuthService auth) async {
     if (_finishingSetup) return;
@@ -233,6 +254,11 @@ class _AppRootState extends State<AppRoot> {
     }
 
     if (isDashboard) {
+      final notice = auth.accountNotice;
+      if (notice != null && !_accountNoticeShowing) {
+        _accountNoticeShowing = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showAccountNotice(auth, notice));
+      }
       return ('dashboard', const DashboardScreen());
     }
 
