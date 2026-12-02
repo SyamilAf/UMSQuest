@@ -63,6 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final notice = context.watch<AuthService>().authNotice;
+
     return AuthScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,6 +76,8 @@ class _LoginScreenState extends State<LoginScreen> {
             subtitle: 'Use your registered email and password.',
           ),
           const SizedBox(height: 20),
+
+          if (notice != null) InfoBox(icon: Icons.info_outline, message: notice),
 
           GoogleSignInButton(onPressed: _handleGoogleSignIn, loading: _isGoogleLoading),
           const AuthDivider('or sign in with email'),

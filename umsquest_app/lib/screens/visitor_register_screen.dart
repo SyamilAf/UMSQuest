@@ -24,6 +24,7 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _newEmailController = TextEditingController();
 
   String _error = '';
   String _message = '';
@@ -31,13 +32,18 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
   bool _isChecking = false;
   bool _isResending = false;
   bool _isGoogleLoading = false;
+  bool _isStarting = false;
+  bool _showChangeEmail = false;
+  bool _isChangingEmail = false;
 
   @override
   void initState() {
     super.initState();
     final auth = context.read<AuthService>();
+    // The verify stage shows right after registering, and for visitors who
+    // registered before verification became optional (still pending).
     _stage = (auth.userProfile?.userType == UserType.external &&
-            auth.userProfile?.registrationStatus == 'pending_email_verification')
+            (auth.showVisitorVerifyPrompt || auth.userProfile?.registrationStatus == 'pending_email_verification'))
         ? _VisitorStage.verification
         : _VisitorStage.form;
 
@@ -56,6 +62,7 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _newEmailController.dispose();
     super.dispose();
   }
 
@@ -80,14 +87,19 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
 
     try {
       setState(() => _isSubmitting = true);
-      await context.read<AuthService>().registerExternal(ExternalRegisterData(
+      final emailWarning = await context.read<AuthService>().registerExternal(ExternalRegisterData(
             displayName: _displayNameController.text.trim(),
             email: _emailController.text,
             password: _passwordController.text,
           ));
+      if (!mounted) return;
       setState(() {
         _stage = _VisitorStage.verification;
-        _message = 'Verification email sent. Check your inbox.';
+        if (emailWarning == null) {
+          _message = 'Account created! We\'ve sent you a verification email.';
+        } else {
+          _error = 'Your account was created, but $emailWarning';
+        }
       });
     } catch (err) {
       setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
@@ -111,9 +123,9 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
 
       if (verified) {
         setState(() => _message = 'Email verified! Taking you to your dashboard...');
-      } else if (!silent) {
-        setState(() => _error =
-            'Your email is not verified yet. Open the verification email and click the verification link, then try again.');
+      } else if (!silent && context.read<AuthService>().currentUser != null) {
+        setState(() => _error = 'Your email is not verified yet. Open the link in the email, then tap '
+            '"I\'ve Verified My Email" again. You can also start exploring and verify later.');
       }
     } catch (err) {
       if (!silent && mounted) {
@@ -133,11 +145,48 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
     try {
       setState(() => _isResending = true);
       await context.read<AuthService>().resendExternalVerificationEmail();
-      setState(() => _message = 'A new verification email has been sent to your inbox.');
+      if (!mounted) return;
+      setState(() => _message = 'A new verification email is on its way.');
     } catch (err) {
-      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isResending = false);
+    }
+  }
+
+  Future<void> _handleStartExploring() async {
+    setState(() {
+      _error = '';
+      _message = '';
+      _isStarting = true;
+    });
+    try {
+      // AppRoot shows the dashboard as soon as this finishes.
+      await context.read<AuthService>().startExploringUnverified();
+    } catch (err) {
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isStarting = false);
+    }
+  }
+
+  Future<void> _handleChangeEmail() async {
+    setState(() {
+      _error = '';
+      _message = '';
+      _isChangingEmail = true;
+    });
+    try {
+      await context.read<AuthService>().changeVisitorEmail(_newEmailController.text);
+      if (!mounted) return;
+      setState(() {
+        _showChangeEmail = false;
+        _newEmailController.clear();
+      });
+    } catch (err) {
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isChangingEmail = false);
     }
   }
 
@@ -204,6 +253,8 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
 
   Widget _buildVerificationStage(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final email = auth.currentUser?.email ?? _emailController.text.trim();
+    final pendingNewEmail = auth.pendingNewEmail;
 
     return AuthScaffold(
       child: Column(
@@ -219,33 +270,79 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
           const AuthHeading(
             tag: 'Campus Visitor',
             tagIsBlue: true,
-            title: 'Verify your email',
-            subtitle: 'We\'ve sent a verification link to your email address.',
+            title: 'Check your email',
+            subtitle: 'We sent a verification link to:',
             center: true,
           ),
           const SizedBox(height: 16),
 
           InfoBox(
-            title: auth.currentUser?.email ?? _emailController.text,
-            message: 'Please check your inbox and click the verification link. Once you\'ve verified '
-                'your email, return to UMSQuest to continue.',
+            title: email,
+            icon: Icons.mark_email_unread_outlined,
+            message: 'Open the link in that email to verify your account. You don\'t have to wait: '
+                'you can start exploring now and verify later.',
+          ),
+          if (pendingNewEmail != null)
+            InfoBox(
+              title: 'Link sent to $pendingNewEmail',
+              icon: Icons.alternate_email,
+              message: 'Your account switches to this address once you open that link. Until then, '
+                  'sign in with $email.',
+            ),
+          const InfoBox(
+            icon: Icons.search,
+            message: 'Can\'t find it? Check your Spam or Junk folder. It comes from a '
+                'noreply address and can take a few minutes to arrive.',
           ),
 
           if (_message.isNotEmpty) SuccessText(_message),
           if (_error.isNotEmpty) ErrorText(_error),
 
-          PrimaryButton(
+          PrimaryButton(label: 'Start Exploring', onPressed: _handleStartExploring, loading: _isStarting),
+          const SizedBox(height: 10),
+          SecondaryButton(
             label: 'I\'ve Verified My Email',
+            icon: Icons.verified_outlined,
             onPressed: () => _checkVerification(),
             loading: _isChecking,
           ),
           const SizedBox(height: 10),
-          SecondaryButton(
-            label: 'Resend Verification Email',
-            icon: Icons.refresh,
-            onPressed: _handleResend,
-            loading: _isResending,
+          CooldownBuilder(
+            since: auth.verificationEmailSentAt,
+            duration: AuthService.verificationEmailCooldown,
+            builder: (context, secondsLeft) => SecondaryButton(
+              label: secondsLeft > 0 ? 'Resend Email in ${secondsLeft}s' : 'Resend Email',
+              icon: Icons.refresh,
+              onPressed: secondsLeft > 0 ? null : _handleResend,
+              loading: _isResending,
+            ),
           ),
+
+          if (_showChangeEmail) ...[
+            const SizedBox(height: 18),
+            AuthTextField(
+              label: 'New email address',
+              controller: _newEmailController,
+              hint: 'your@email.com',
+              keyboardType: TextInputType.emailAddress,
+            ),
+            SecondaryButton(
+              label: 'Send Link to New Email',
+              icon: Icons.send_outlined,
+              onPressed: _handleChangeEmail,
+              loading: _isChangingEmail,
+            ),
+            SwitchText(text: '', actionLabel: 'Cancel', onPressed: () => setState(() => _showChangeEmail = false)),
+          ] else
+            SwitchText(
+              text: 'Wrong address?',
+              actionLabel: 'Use a different email',
+              onPressed: () => setState(() {
+                _error = '';
+                _message = '';
+                _showChangeEmail = true;
+              }),
+            ),
 
           SwitchText(text: '', actionLabel: 'Back to Sign In', onPressed: _handleBackToSignIn),
         ],

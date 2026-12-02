@@ -78,6 +78,7 @@ class UserProfile {
 
   UserProfile copyWith({
     String? displayName,
+    String? email,
     String? accountStatus,
     String? registrationStatus,
     String? studentId,
@@ -95,7 +96,7 @@ class UserProfile {
     return UserProfile(
       userId: userId,
       displayName: displayName ?? this.displayName,
-      email: email,
+      email: email ?? this.email,
       userType: userType,
       accountStatus: accountStatus ?? this.accountStatus,
       registrationStatus: registrationStatus ?? this.registrationStatus,

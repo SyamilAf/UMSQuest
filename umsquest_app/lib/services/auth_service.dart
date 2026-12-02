@@ -66,6 +66,173 @@ class AuthService extends ChangeNotifier {
   bool get loading => _loading;
 
   // ---------------------------------------------------------------------
+  // Verification emails (Campus Visitor email/password accounts)
+  // ---------------------------------------------------------------------
+  //
+  // Visitors don't need a verified email to play: the email is sent, they
+  // go straight in, and the dashboard shows a "Verify your email" banner
+  // until they do. UMS students still must verify (unchanged).
+
+  /// Minimum time between two verification emails, shared by the verify
+  /// screen and the dashboard banner.
+  static const verificationEmailCooldown = Duration(seconds: 60);
+
+  DateTime? _verificationEmailSentAt;
+  bool _visitorVerifyPromptPending = false;
+  bool _verifyBannerDismissed = false;
+  String? _pendingNewEmail;
+  String? _authNotice;
+
+  /// When the last verification email was requested (starts the cooldown).
+  DateTime? get verificationEmailSentAt => _verificationEmailSentAt;
+
+  /// True right after a visitor registers with email/password, so AppRoot
+  /// shows the "Check your email" screen once before the dashboard. Only
+  /// kept in memory: on the next app open they go straight to the dashboard.
+  bool get showVisitorVerifyPrompt => _visitorVerifyPromptPending;
+
+  /// A new address the visitor asked to switch to ("Use a different
+  /// email"). Firebase only changes the account's email once they open the
+  /// link sent there.
+  String? get pendingNewEmail => _pendingNewEmail;
+
+  /// A one-off message for the sign-in screen (for example, after the
+  /// session ended because the email address was changed).
+  String? get authNotice => _authNotice;
+
+  void clearAuthNotice() {
+    if (_authNotice == null) return;
+    _authNotice = null;
+    notifyListeners();
+  }
+
+  /// A Campus Visitor signed in with an email address Firebase hasn't
+  /// verified yet. Google accounts are always verified, so this only ever
+  /// applies to email/password visitors.
+  bool get needsVisitorEmailVerification {
+    final user = _currentUser;
+    return user != null &&
+        user.email != null &&
+        !user.emailVerified &&
+        _userProfile?.userType == UserType.external;
+  }
+
+  /// The dashboard banner was closed for this session. It comes back the
+  /// next time the app opens, as a gentle reminder.
+  bool get verifyBannerDismissed => _verifyBannerDismissed;
+
+  void dismissVerifyBanner() {
+    _verifyBannerDismissed = true;
+    notifyListeners();
+  }
+
+  /// Debug builds only: prints the real FirebaseAuthException code so a
+  /// failure is never hidden behind a friendly message.
+  void _logAuthError(String operation, Object error) {
+    if (!kDebugMode) return;
+    if (error is FirebaseAuthException) {
+      debugPrint('[AuthService] $operation failed: code=${error.code} message=${error.message}');
+    } else {
+      debugPrint('[AuthService] $operation failed: $error');
+    }
+  }
+
+  String _explainVerificationEmailError(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'too-many-requests':
+        return 'Too many verification emails were requested for this account. '
+            'Please wait a few minutes, then tap Resend.';
+      case 'network-request-failed':
+        return 'No internet connection, so the verification email was not sent. '
+            'Check your connection, then tap Resend.';
+      case 'user-token-expired':
+      case 'invalid-user-token':
+      case 'user-not-found':
+      case 'user-disabled':
+      case 'requires-recent-login':
+        return 'Your sign-in session has expired, so the verification email was not sent. '
+            'Please sign in again, then tap Resend.';
+      default:
+        return 'The verification email could not be sent (${error.code}). '
+            'Please tap Resend in a minute.';
+    }
+  }
+
+  /// Sets the Firebase display name first (so Firebase's default email
+  /// greets them by name instead of "Hello ,"), reloads the user so the
+  /// name is on the account, then asks Firebase to send the verification
+  /// email. Throws an Exception with a clear message if Firebase refuses.
+  Future<void> _sendVerificationEmail(User user, {String? displayName}) async {
+    final name = displayName?.trim() ?? '';
+    if (name.isNotEmpty && user.displayName != name) {
+      try {
+        await user.updateDisplayName(name);
+        await user.reload();
+      } catch (error) {
+        // Not worth blocking the email over: it just greets without a name.
+        _logAuthError('updateDisplayName before verification email', error);
+      }
+    }
+
+    final target = _auth.currentUser ?? user;
+    try {
+      await target.sendEmailVerification();
+      _verificationEmailSentAt = DateTime.now();
+      if (kDebugMode) {
+        debugPrint('[AuthService] Firebase accepted the verification email for '
+            '${target.email} (uid ${target.uid}, displayName "${target.displayName ?? ''}").');
+      }
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('sendEmailVerification', error);
+      // Firebase is already throttling: start the cooldown so the button
+      // doesn't invite more rejected attempts.
+      if (error.code == 'too-many-requests') _verificationEmailSentAt = DateTime.now();
+      throw Exception(_explainVerificationEmailError(error));
+    } catch (error) {
+      _logAuthError('sendEmailVerification', error);
+      throw Exception('The verification email could not be sent. Please tap Resend in a minute.');
+    }
+  }
+
+  int get _verificationCooldownSecondsLeft {
+    final sentAt = _verificationEmailSentAt;
+    if (sentAt == null) return 0;
+    final left = verificationEmailCooldown - DateTime.now().difference(sentAt);
+    return left.isNegative ? 0 : left.inSeconds + 1;
+  }
+
+  void _resetVerificationState() {
+    _verificationEmailSentAt = null;
+    _visitorVerifyPromptPending = false;
+    _verifyBannerDismissed = false;
+    _pendingNewEmail = null;
+  }
+
+  /// Ends a session Firebase no longer accepts (for example after the
+  /// visitor confirmed a new email address, which revokes the old session)
+  /// and leaves a message for the sign-in screen.
+  Future<void> _signOutWithNotice(String notice) async {
+    await _stopAccountStatusWatch();
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Local state below is cleared regardless.
+    }
+    _resetVerificationState();
+    _currentUser = null;
+    _userProfile = null;
+    _authNotice = notice;
+    notifyListeners();
+  }
+
+  static bool _isSessionGoneError(FirebaseAuthException error) => const {
+        'user-token-expired',
+        'invalid-user-token',
+        'user-not-found',
+        'user-disabled',
+      }.contains(error.code);
+
+  // ---------------------------------------------------------------------
   // Account status set by the admin web portal
   // ---------------------------------------------------------------------
   //
@@ -106,6 +273,7 @@ class AuthService extends ChangeNotifier {
     } catch (_) {
       // Local state below is cleared regardless.
     }
+    _resetVerificationState();
     _currentUser = null;
     _userProfile = null;
     notifyListeners();
@@ -223,6 +391,7 @@ class AuthService extends ChangeNotifier {
 
       if (user == null) {
         _userProfile = null;
+        _resetVerificationState();
         await _stopAccountStatusWatch();
         return;
       }
@@ -248,6 +417,21 @@ class AuthService extends ChangeNotifier {
           // readable immediately after the account is created.
         }
         await Future.delayed(const Duration(milliseconds: 300));
+      }
+
+      // This listener runs at the same time as the registration methods.
+      // If the profile wasn't readable yet but a registration method has
+      // already put this user's profile in local state, keep that one
+      // instead of overwriting it with null.
+      if (profile == null && _userProfile?.userId == user.uid) {
+        profile = _userProfile;
+      }
+
+      // A visitor who verified (or changed) their email outside the app:
+      // record it on their profile. Best-effort; the banner itself reads
+      // Firebase Auth directly.
+      if (profile?.userType == UserType.external) {
+        profile = await _syncVisitorEmailFields(user, profile!);
       }
 
       if (profile?.userType == UserType.student &&
@@ -434,8 +618,40 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> registerExternal(ExternalRegisterData data) async {
+  String _explainCreateAccountError(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'email-already-in-use':
+        return 'An account with this email already exists. Please sign in instead '
+            '(or use Forgot Password if you don\'t remember it).';
+      case 'invalid-email':
+        return 'That does not look like a valid email address.';
+      case 'weak-password':
+        return 'Please choose a stronger password (at least 6 characters).';
+      case 'operation-not-allowed':
+        return 'Email sign-up is turned off right now. Please continue with Google instead.';
+      case 'network-request-failed':
+        return 'No internet connection. Please check your connection and try again.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a few minutes before trying again.';
+      default:
+        return error.message ?? 'Unable to create your account (${error.code}).';
+    }
+  }
+
+  /// Creates a Campus Visitor account with email/password. The account is
+  /// usable straight away (registrationStatus "complete"); the email stays
+  /// "pending" until they open the link.
+  ///
+  /// Returns null if the verification email was sent, or a message to show
+  /// on the verify screen if Firebase refused to send it. The account
+  /// exists either way, so that is not treated as a failed registration.
+  Future<String?> registerExternal(ExternalRegisterData data) async {
     final normalizedEmail = data.email.trim().toLowerCase();
+    final displayName = data.displayName.trim();
+
+    if (normalizedEmail.isEmpty) {
+      throw Exception('Please enter your email address.');
+    }
 
     // Keeps the external and student flows from ever colliding on the same
     // account.
@@ -443,31 +659,160 @@ class AuthService extends ChangeNotifier {
       throw Exception('This is a UMS student email. Please register using the UMS Student option instead.');
     }
 
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: normalizedEmail,
-      password: data.password,
-    );
+    final UserCredential credential;
+    try {
+      credential = await _auth.createUserWithEmailAndPassword(
+        email: normalizedEmail,
+        password: data.password,
+      );
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('createUserWithEmailAndPassword', error);
+      throw Exception(_explainCreateAccountError(error));
+    }
     final user = credential.user!;
 
-    await user.updateDisplayName(data.displayName.trim());
-    await user.sendEmailVerification();
-
-    final pendingProfile = UserProfile(
+    final profile = UserProfile(
       userId: user.uid,
-      displayName: data.displayName.trim(),
+      displayName: displayName,
       email: normalizedEmail,
       userType: UserType.external,
       accountStatus: 'active',
-      registrationStatus: 'pending_email_verification',
+      registrationStatus: 'complete',
       emailVerificationStatus: 'pending',
       createdAt: FieldValue.serverTimestamp(),
     );
 
-    _currentUser = user;
-    _userProfile = pendingProfile;
-    notifyListeners();
+    // Profile first: the auth-state listener is already polling for it, and
+    // a visitor must never be left signed in without one.
+    try {
+      await _db.collection('users').doc(user.uid).set(profile.toMap(), SetOptions(merge: true));
+    } catch (error) {
+      throw Exception(_explainFirestoreWriteError(error));
+    }
 
-    await _db.collection('users').doc(user.uid).set(pendingProfile.toMap(), SetOptions(merge: true));
+    String? emailWarning;
+    try {
+      await _sendVerificationEmail(user, displayName: displayName);
+    } catch (error) {
+      emailWarning = error.toString().replaceFirst('Exception: ', '');
+    }
+
+    _currentUser = _auth.currentUser ?? user;
+    _userProfile = profile;
+    _visitorVerifyPromptPending = true;
+    _verifyBannerDismissed = false;
+    _pendingNewEmail = null;
+    notifyListeners();
+    return emailWarning;
+  }
+
+  /// "Start exploring" on the visitor verify screen: go to the dashboard
+  /// without verifying. Also lets visitors who registered before this
+  /// change (still "pending_email_verification") into the app.
+  Future<void> startExploringUnverified() async {
+    final user = _auth.currentUser;
+    final profile = _userProfile;
+    if (user == null) {
+      throw Exception('Your session has ended. Please sign in again.');
+    }
+    if (profile == null) {
+      throw Exception('Your profile is still loading. Please try again in a moment.');
+    }
+
+    if (profile.registrationStatus != 'complete') {
+      // Not faked locally: routing re-reads this from Firestore next time.
+      try {
+        await _db.collection('users').doc(user.uid).set(
+          {'registrationStatus': 'complete'},
+          SetOptions(merge: true),
+        );
+      } catch (error) {
+        throw Exception(_explainFirestoreWriteError(error));
+      }
+      _userProfile = profile.copyWith(registrationStatus: 'complete');
+    }
+
+    _visitorVerifyPromptPending = false;
+    notifyListeners();
+  }
+
+  /// Records on a visitor's profile what Firebase Auth already knows: the
+  /// email was verified, or changed through "Use a different email".
+  /// Best-effort; returns the profile to use either way.
+  Future<UserProfile> _syncVisitorEmailFields(User user, UserProfile profile) async {
+    final authEmail = user.email?.trim().toLowerCase();
+    final updates = <String, dynamic>{
+      if (user.emailVerified && profile.emailVerificationStatus != 'verified') ...{
+        'emailVerificationStatus': 'verified',
+        'verifiedAt': FieldValue.serverTimestamp(),
+      },
+      if (authEmail != null && authEmail.isNotEmpty && authEmail != profile.email) 'email': authEmail,
+    };
+    if (updates.isEmpty) return profile;
+
+    try {
+      await _db.collection('users').doc(user.uid).set(updates, SetOptions(merge: true));
+      if (authEmail == _pendingNewEmail) _pendingNewEmail = null;
+      return profile.copyWith(
+        email: updates['email'] as String?,
+        emailVerificationStatus: user.emailVerified ? 'verified' : null,
+      );
+    } catch (error) {
+      debugPrint('Could not sync the visitor email status yet. Continuing anyway: $error');
+      return profile;
+    }
+  }
+
+  /// "Use a different email" on the visitor verify screen. Firebase sends
+  /// a link to the new address and only switches the account to it once
+  /// that link is opened, so a typo can never lock the visitor out. (The
+  /// account can't simply be deleted and recreated: Firestore rules don't
+  /// allow deleting a users document.)
+  Future<void> changeVisitorEmail(String newEmail) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('Your session has ended. Please sign in again.');
+    }
+
+    final normalizedEmail = newEmail.trim().toLowerCase();
+    if (normalizedEmail.isEmpty) {
+      throw Exception('Please enter the email address you want to use.');
+    }
+    if (normalizedEmail == user.email?.toLowerCase()) {
+      throw Exception('That is already the email on this account. Tap Resend instead.');
+    }
+    if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
+      throw Exception('This is a UMS student email. Students register with the UMS Student option instead.');
+    }
+
+    try {
+      await user.verifyBeforeUpdateEmail(normalizedEmail);
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('verifyBeforeUpdateEmail', error);
+      switch (error.code) {
+        case 'email-already-in-use':
+          throw Exception('That email already has a UMSQuest account. Sign in with it instead.');
+        case 'invalid-email':
+        case 'invalid-new-email':
+          throw Exception('That does not look like a valid email address.');
+        case 'requires-recent-login':
+          throw Exception('For your security, please sign out and sign in again, then change your email.');
+        case 'too-many-requests':
+          _verificationEmailSentAt = DateTime.now();
+          throw Exception('Too many emails were requested. Please wait a few minutes and try again.');
+        case 'network-request-failed':
+          throw Exception('No internet connection. Please check your connection and try again.');
+        default:
+          throw Exception(error.message ?? 'Could not send a link to that email (${error.code}).');
+      }
+    }
+
+    if (kDebugMode) {
+      debugPrint('[AuthService] Firebase accepted the change-email link for $normalizedEmail (uid ${user.uid}).');
+    }
+    _pendingNewEmail = normalizedEmail;
+    _verificationEmailSentAt = DateTime.now();
+    notifyListeners();
   }
 
   Future<void> resendStudentVerificationEmail() async {
@@ -562,14 +907,36 @@ class AuthService extends ChangeNotifier {
     if (user == null) {
       throw Exception('No active registration session found. Please start again.');
     }
-    await user.sendEmailVerification();
+    final secondsLeft = _verificationCooldownSecondsLeft;
+    if (secondsLeft > 0) {
+      throw Exception('Please wait $secondsLeft seconds before sending another email.');
+    }
+    final name = _userProfile?.displayName;
+    await _sendVerificationEmail(user, displayName: (name != null && name.trim().isNotEmpty) ? name : user.displayName);
+    notifyListeners();
   }
 
   Future<bool> refreshExternalVerificationStatus() async {
     final user = _auth.currentUser;
     if (user == null) return false;
 
-    await user.reload();
+    try {
+      await user.reload();
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('reload', error);
+      if (_isSessionGoneError(error)) {
+        // Most often: the visitor opened a "Use a different email" link,
+        // which ends every existing session for security.
+        await _signOutWithNotice(_pendingNewEmail != null
+            ? 'Your email address was updated. Please sign in again with ${_pendingNewEmail!}.'
+            : 'Your sign-in session has ended. Please sign in again. '
+                'If you just changed your email address, use the new one.');
+        return false;
+      }
+      throw Exception(error.code == 'network-request-failed'
+          ? 'No internet connection. Please check your connection and try again.'
+          : (error.message ?? 'Could not check your verification status (${error.code}).'));
+    }
     final refreshedUser = _auth.currentUser!;
 
     // Same principle as the student flow: emailVerified comes straight from
@@ -612,10 +979,15 @@ class AuthService extends ChangeNotifier {
             emailVerificationStatus: 'verified',
             registrationStatus: 'complete',
           );
+    } else if (latestProfile?.userType == UserType.external) {
+      // Already playing (registered after verification became optional):
+      // just record that the email is now verified.
+      _userProfile = await _syncVisitorEmailFields(refreshedUser, latestProfile!);
     } else if (latestProfile != null) {
       _userProfile = latestProfile;
     }
 
+    _visitorVerifyPromptPending = false;
     notifyListeners();
     return true;
   }
@@ -764,6 +1136,7 @@ class AuthService extends ChangeNotifier {
 
     unawaited(_recordSignIn(user.uid));
 
+    _authNotice = null;
     _currentUser = user;
     _userProfile = profile;
     notifyListeners();
@@ -776,6 +1149,7 @@ class AuthService extends ChangeNotifier {
       password: password,
     );
     final user = credential.user!;
+    _authNotice = null;
     final profile = await _getUserProfile(user.uid);
 
     // Suspended/removed: sign straight back out; AppRoot shows the notice.
@@ -1026,6 +1400,7 @@ class AuthService extends ChangeNotifier {
   Future<void> logout() async {
     await _stopAccountStatusWatch();
     await _auth.signOut();
+    _resetVerificationState();
     _currentUser = null;
     _userProfile = null;
     notifyListeners();

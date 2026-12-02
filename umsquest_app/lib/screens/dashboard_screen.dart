@@ -11,6 +11,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/framed_avatar.dart';
@@ -321,6 +322,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (auth.needsVisitorEmailVerification && !auth.verifyBannerDismissed) ...[
+                          _VerifyEmailBanner(colors: colors, email: auth.currentUser?.email ?? ''),
+                          const SizedBox(height: 16),
+                        ],
                         _QuickActions(
                           colors: colors,
                           actions: actions,
@@ -372,6 +377,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
             right: 0,
             bottom: 0,
             child: AppBottomNav(activeLabel: 'Home', onTap: _handleNavTap),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small reminder for Campus Visitors who haven't verified their email
+/// yet. They can play without it; closing it hides it until the next time
+/// the app opens.
+class _VerifyEmailBanner extends StatefulWidget {
+  const _VerifyEmailBanner({required this.colors, required this.email});
+
+  final AppColors colors;
+  final String email;
+
+  @override
+  State<_VerifyEmailBanner> createState() => _VerifyEmailBannerState();
+}
+
+class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
+  bool _isResending = false;
+  bool _isChecking = false;
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _resend() async {
+    setState(() => _isResending = true);
+    try {
+      await context.read<AuthService>().resendExternalVerificationEmail();
+      _showSnack('Verification email sent to ${widget.email}. Check your Spam or Junk folder too.');
+    } catch (err) {
+      _showSnack(err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isResending = false);
+    }
+  }
+
+  Future<void> _checkVerified() async {
+    setState(() => _isChecking = true);
+    try {
+      final verified = await context.read<AuthService>().refreshExternalVerificationStatus();
+      if (!mounted) return;
+      if (verified) {
+        _showSnack('Email verified. Thank you!');
+      } else if (context.read<AuthService>().currentUser != null) {
+        _showSnack('Not verified yet. Open the link in the email first, then tap this again.');
+      }
+    } catch (err) {
+      if (mounted) _showSnack(err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isChecking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final auth = context.watch<AuthService>();
+    final actionStyle = TextButton.styleFrom(
+      foregroundColor: colors.warningText,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 6),
+      decoration: BoxDecoration(
+        color: colors.warningBackground,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.mark_email_unread_outlined, color: colors.warningText, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Verify your email', style: TextStyle(fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                const SizedBox(height: 2),
+                Text(
+                  "We sent a link to ${widget.email}. Can't find it? Check your Spam or Junk folder.",
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
+                ),
+                Wrap(
+                  children: [
+                    CooldownBuilder(
+                      since: auth.verificationEmailSentAt,
+                      duration: AuthService.verificationEmailCooldown,
+                      builder: (context, secondsLeft) => TextButton(
+                        style: actionStyle,
+                        onPressed: (secondsLeft > 0 || _isResending) ? null : _resend,
+                        child: Text(_isResending
+                            ? 'Sending...'
+                            : secondsLeft > 0
+                                ? 'Resend in ${secondsLeft}s'
+                                : 'Resend'),
+                      ),
+                    ),
+                    TextButton(
+                      style: actionStyle,
+                      onPressed: _isChecking ? null : _checkVerified,
+                      child: Text(_isChecking ? 'Checking...' : "I've verified"),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Dismiss',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close, size: 18, color: colors.textSecondary),
+            onPressed: () => context.read<AuthService>().dismissVerifyBanner(),
           ),
         ],
       ),

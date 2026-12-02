@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -615,4 +616,66 @@ class SwitchText extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rebuilds once a second while a cooldown (for example "Resend email")
+/// is running, passing how many seconds are left (0 when it's over).
+class CooldownBuilder extends StatefulWidget {
+  const CooldownBuilder({super.key, required this.since, required this.duration, required this.builder});
+
+  /// When the cooldown started; null means no cooldown.
+  final DateTime? since;
+  final Duration duration;
+  final Widget Function(BuildContext context, int secondsLeft) builder;
+
+  @override
+  State<CooldownBuilder> createState() => _CooldownBuilderState();
+}
+
+class _CooldownBuilderState extends State<CooldownBuilder> {
+  Timer? _timer;
+
+  int get _secondsLeft {
+    final since = widget.since;
+    if (since == null) return 0;
+    final left = widget.duration - DateTime.now().difference(since);
+    return left.isNegative ? 0 : left.inSeconds + 1;
+  }
+
+  void _syncTimer() {
+    if (_secondsLeft > 0) {
+      _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+        if (_secondsLeft == 0) {
+          _timer?.cancel();
+          _timer = null;
+        }
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(CooldownBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.since != widget.since) _syncTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _secondsLeft);
 }

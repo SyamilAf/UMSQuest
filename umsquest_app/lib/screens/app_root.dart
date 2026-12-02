@@ -165,8 +165,24 @@ class _AppRootState extends State<AppRoot> {
         profile?.userType == UserType.external &&
         profile?.registrationStatus != 'complete';
 
-    final isDashboard = currentUser != null && profile?.registrationStatus == 'complete';
+    // A visitor who just registered with email/password sees "Check your
+    // email" once before the dashboard (they can skip it straight away).
+    final showVisitorVerifyPrompt = currentUser != null &&
+        !isIncompleteStudent &&
+        profile?.userType == UserType.external &&
+        auth.showVisitorVerifyPrompt;
+
+    final isDashboard =
+        currentUser != null && profile?.registrationStatus == 'complete' && !showVisitorVerifyPrompt;
     _syncTheme(isDashboard ? currentUser.uid : null, isDashboard ? profile?.activeThemeId : null);
+
+    // The session ended with a message for the sign-in screen (for example
+    // after a visitor changed their email): make sure that's where they land.
+    if (currentUser == null && auth.authNotice != null && _authScreen != _AuthScreen.login) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _authScreen = _AuthScreen.login);
+      });
+    }
 
     if (isDashboard) {
       return ('dashboard', const DashboardScreen());
@@ -182,7 +198,7 @@ class _AppRootState extends State<AppRoot> {
       );
     }
 
-    if (isIncompleteExternal) {
+    if (isIncompleteExternal || showVisitorVerifyPrompt) {
       return (
         'visitorRegister',
         VisitorRegisterScreen(
