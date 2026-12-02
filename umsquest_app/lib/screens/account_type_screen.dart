@@ -8,47 +8,82 @@ class AccountTypeScreen extends StatelessWidget {
     required this.onSelectStudent,
     required this.onSelectVisitor,
     required this.onGoToLogin,
+    this.setupEmail,
+    this.busy = false,
   });
 
   final VoidCallback onSelectStudent;
   final VoidCallback onSelectVisitor;
   final VoidCallback onGoToLogin;
 
+  /// Set when someone is already signed in but has no UMSQuest profile yet:
+  /// the screen then reads "Let's finish setting up your account", and the
+  /// bottom link signs them out instead of going to sign-in.
+  final String? setupEmail;
+
+  /// Shows progress and ignores taps while the account is being set up.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
+    final setupEmail = this.setupEmail;
+    final isSetup = setupEmail != null;
+
     return AuthScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AuthHeading(
-            tag: 'Join UMSQuest',
-            title: 'Choose your account type',
-            subtitle: 'Select the account that matches how you will use the app.',
-          ),
+          if (isSetup)
+            const AuthHeading(
+              tag: 'Almost there',
+              title: "Let's finish setting up your account",
+              subtitle: 'Choose how you will use UMSQuest.',
+            )
+          else
+            const AuthHeading(
+              tag: 'Join UMSQuest',
+              title: 'Choose your account type',
+              subtitle: 'Select the account that matches how you will use the app.',
+            ),
           const SizedBox(height: 20),
 
-          _ChoiceCard(
-            icon: Icons.school_rounded,
-            colors: const [Color(0xFF24AC7A), Color(0xFF0E6A49)],
-            title: 'UMS Student',
-            subtitle: 'Use your official UMS student email.',
-            note: 'Student ID required',
-            onTap: onSelectStudent,
-          ),
-          const SizedBox(height: 12),
-          _ChoiceCard(
-            icon: Icons.explore_rounded,
-            colors: const [Color(0xFF4C7DF0), Color(0xFF2452D9)],
-            title: 'Campus Visitor',
-            subtitle: 'Explore UMS through general campus features.',
-            note: 'Open access',
-            onTap: onSelectVisitor,
+          if (isSetup && setupEmail.isNotEmpty)
+            InfoBox(icon: Icons.account_circle_outlined, title: 'Signed in as', message: setupEmail),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: LinearProgressIndicator(color: kBrandGreen, backgroundColor: kBackgroundGreen),
+            ),
+
+          AbsorbPointer(
+            absorbing: busy,
+            child: Column(
+              children: [
+                _ChoiceCard(
+                  icon: Icons.school_rounded,
+                  colors: const [Color(0xFF24AC7A), Color(0xFF0E6A49)],
+                  title: 'UMS Student',
+                  subtitle: 'Use your official UMS student email.',
+                  note: 'Student ID required',
+                  onTap: onSelectStudent,
+                ),
+                const SizedBox(height: 12),
+                _ChoiceCard(
+                  icon: Icons.explore_rounded,
+                  colors: const [Color(0xFF4C7DF0), Color(0xFF2452D9)],
+                  title: 'Campus Visitor',
+                  subtitle: 'Explore UMS through general campus features.',
+                  note: 'Open access',
+                  onTap: onSelectVisitor,
+                ),
+              ],
+            ),
           ),
 
           SwitchText(
-            text: 'Already have an account?',
-            actionLabel: 'Sign in',
+            text: isSetup ? 'Not you?' : 'Already have an account?',
+            actionLabel: isSetup ? 'Use a different account' : 'Sign in',
             onPressed: onGoToLogin,
           ),
         ],

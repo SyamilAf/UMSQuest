@@ -42,6 +42,52 @@ class _AppRootState extends State<AppRoot> {
   /// The game-style splash plays once when the app opens.
   bool _splashDone = false;
 
+  bool _finishingSetup = false;
+
+  Future<void> _setupAsVisitor(AuthService auth) async {
+    if (_finishingSetup) return;
+    setState(() => _finishingSetup = true);
+    try {
+      await auth.completeAccountSetupAsVisitor();
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _finishingSetup = false);
+    }
+  }
+
+  /// UMS Student accounts are created with the @iluv.ums.edu.my email and a
+  /// password, so a Google/other account can't become one. Explain, then
+  /// sign out and start student registration.
+  Future<void> _setupAsStudent(AuthService auth, String email) async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.school_rounded, color: Color(0xFF127C58), size: 32),
+        title: const Text('Register as a UMS Student'),
+        content: Text(
+          'UMS Student accounts are created with your @iluv.ums.edu.my student email. '
+          'You will be signed out of ${email.isEmpty ? 'this account' : email} first.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF127C58)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sign out and continue'),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true) return;
+    await auth.logout();
+    if (mounted) setState(() => _authScreen = _AuthScreen.studentRegister);
+  }
+
   /// Keeps the app's colours on the signed-in player's App Theme (and back
   /// to the standard colours once they sign out).
   void _syncTheme(String? userId, String? themeId) {
@@ -145,7 +191,9 @@ class _AppRootState extends State<AppRoot> {
       );
     }
 
-    final currentUser = auth.currentUser;
+    // While a sign-in waits for the user to decide something (the "already
+    // has an account" dialog), keep showing the auth screen underneath.
+    final currentUser = auth.holdRouting ? null : auth.currentUser;
     final profile = auth.userProfile;
 
     // Keep unfinished student registration in the app. Firebase
@@ -194,6 +242,24 @@ class _AppRootState extends State<AppRoot> {
         StudentRegisterScreen(
           onBack: () => setState(() => _authScreen = _AuthScreen.chooseType),
           onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+        ),
+      );
+    }
+
+    // Signed in, but no UMSQuest profile (a new Google account on the
+    // sign-in screen, or a registration that stopped half way).
+    if (currentUser != null && auth.needsAccountSetup) {
+      return (
+        'accountSetup',
+        AccountTypeScreen(
+          setupEmail: currentUser.email ?? '',
+          busy: _finishingSetup,
+          onSelectStudent: () => _setupAsStudent(auth, currentUser.email ?? ''),
+          onSelectVisitor: () => _setupAsVisitor(auth),
+          onGoToLogin: () async {
+            await auth.logout();
+            if (mounted) setState(() => _authScreen = _AuthScreen.login);
+          },
         ),
       );
     }

@@ -201,16 +201,56 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
       _message = '';
     });
 
+    final auth = context.read<AuthService>();
     try {
       setState(() => _isGoogleLoading = true);
-      await context.read<AuthService>().signInWithGoogle();
-      // AppRoot (Stage D) will render the dashboard automatically once
-      // registrationStatus is "complete" for this account.
+      final result = await auth.signInWithGoogle(fromRegistration: true);
+      if (!mounted) return;
+      if (result.outcome == GoogleAuthOutcome.alreadyRegistered) {
+        final proceed = await _confirmExistingAccount(result);
+        if (proceed) {
+          await auth.confirmExistingGoogleAccount();
+        } else {
+          await auth.cancelExistingGoogleAccount();
+        }
+      }
+      // Otherwise AppRoot shows the dashboard once the new visitor profile
+      // is in place.
     } catch (err) {
-      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isGoogleLoading = false);
     }
+  }
+
+  /// "This Google account already has a UMSQuest account." Nothing about
+  /// the existing account is changed either way.
+  Future<bool> _confirmExistingAccount(GoogleAuthResult result) async {
+    final typeLabel = result.existingType == UserType.student ? 'UMS Student' : 'Campus Visitor';
+    final proceed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
+        title: const Text('Account already exists'),
+        content: Text(
+          'This Google account${result.email != null ? ' (${result.email})' : ''} already has a '
+          'UMSQuest account ($typeLabel). Continue to sign in?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: kBrandGreen),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    return proceed ?? false;
   }
 
   @override

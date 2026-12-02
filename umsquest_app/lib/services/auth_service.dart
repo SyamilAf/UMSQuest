@@ -24,6 +24,33 @@ class StudentDetailsData {
   });
 }
 
+/// What happened after a Google sign-in attempt.
+enum GoogleAuthOutcome {
+  /// The popup/picker was closed, or the account was blocked (AppRoot shows
+  /// that notice).
+  cancelled,
+
+  /// Signed in (and, on the register flow, a new visitor profile created).
+  signedIn,
+
+  /// Register flow only: this Google account already has a UMSQuest
+  /// profile. Still signed in, waiting for confirmExistingGoogleAccount()
+  /// or cancelExistingGoogleAccount().
+  alreadyRegistered,
+
+  /// Sign-in flow only: signed in, but users/{uid} doesn't exist yet.
+  /// AppRoot shows the "finish setting up" account type screen.
+  needsAccountSetup,
+}
+
+class GoogleAuthResult {
+  const GoogleAuthResult(this.outcome, {this.existingType, this.email});
+
+  final GoogleAuthOutcome outcome;
+  final UserType? existingType;
+  final String? email;
+}
+
 class ExternalRegisterData {
   final String displayName;
   final String email;
@@ -82,6 +109,31 @@ class AuthService extends ChangeNotifier {
   bool _verifyBannerDismissed = false;
   String? _pendingNewEmail;
   String? _authNotice;
+
+  // ---------------------------------------------------------------------
+  // Routing holds and unfinished accounts
+  // ---------------------------------------------------------------------
+
+  bool _holdRouting = false;
+  bool _profileMissing = false;
+  UserProfile? _pendingGoogleProfile;
+
+  /// True while a sign-in is waiting for the user to decide something (the
+  /// "already has an account" dialog). AppRoot keeps showing the current
+  /// auth screen instead of jumping to the dashboard underneath the dialog.
+  bool get holdRouting => _holdRouting;
+
+  /// Signed in, but users/{uid} was confirmed not to exist (a new Google
+  /// account on the sign-in screen, or a registration that stopped half
+  /// way). AppRoot sends them to the account type screen to finish setup.
+  /// UMS student emails are excluded: their own registration flow resumes.
+  bool get needsAccountSetup {
+    final user = _currentUser;
+    return user != null &&
+        _userProfile == null &&
+        _profileMissing &&
+        !(user.email?.toLowerCase().endsWith('@iluv.ums.edu.my') ?? false);
+  }
 
   /// When the last verification email was requested (starts the cooldown).
   DateTime? get verificationEmailSentAt => _verificationEmailSentAt;
@@ -202,6 +254,9 @@ class AuthService extends ChangeNotifier {
   }
 
   void _resetVerificationState() {
+    _holdRouting = false;
+    _profileMissing = false;
+    _pendingGoogleProfile = null;
     _verificationEmailSentAt = null;
     _visitorVerifyPromptPending = false;
     _verifyBannerDismissed = false;
@@ -408,11 +463,16 @@ class AuthService extends ChangeNotifier {
       }
 
       UserProfile? profile;
+      // Only a successful read that found no document counts as "missing";
+      // a network error must never send someone to account setup.
+      var confirmedMissing = false;
       for (var attempt = 0; attempt < 6; attempt++) {
         try {
           profile = await _getUserProfile(user.uid);
           if (profile != null) break;
+          confirmedMissing = true;
         } catch (_) {
+          confirmedMissing = false;
           // Keep retrying briefly; Firestore can take a moment to become
           // readable immediately after the account is created.
         }
@@ -466,6 +526,7 @@ class AuthService extends ChangeNotifier {
       if (await _enforceAccountStatus(user.uid, profile)) return;
 
       _userProfile = profile;
+      _profileMissing = profile == null && confirmedMissing;
       _startAccountStatusWatch(user.uid);
     } finally {
       _loading = false;
@@ -1069,74 +1130,187 @@ class AuthService extends ChangeNotifier {
     return error.toString();
   }
 
-  /// Google Sign-In is an external-user (Campus Visitor) method only, kept
-  /// separate from the UMS student flow -- mirrors signInWithGoogle() from
-  /// the website's AuthContext.tsx, adapted for google_sign_in's v7 mobile
-  /// API (GoogleSignIn.instance.authenticate() instead of a web popup).
-  /// On the web, Firebase Auth's own popup is used instead (see
-  /// lib/platform/google_popup_sign_in_web.dart); everything after sign-in
-  /// is shared.
-  Future<void> signInWithGoogle() async {
-    final UserCredential? userCredential;
-    if (kIsWeb) {
-      try {
-        userCredential = await signInWithGooglePopup(_auth);
-      } catch (error) {
-        throw Exception(_explainGoogleSignInError(error));
+  /// Google Sign-In, shared by Android (google_sign_in) and the web
+  /// (Firebase popup). Google is a Campus Visitor method only; UMS student
+  /// emails are turned away.
+  ///
+  /// [fromRegistration] is true on the register screens:
+  ///   - no profile yet: a Campus Visitor profile is created (registration)
+  ///   - a profile exists: nothing is changed; returns alreadyRegistered so
+  ///     the screen can ask "Continue to sign in?" (routing is held until
+  ///     confirmExistingGoogleAccount / cancelExistingGoogleAccount)
+  /// On the sign-in screen an existing profile signs straight in, and a
+  /// missing one returns needsAccountSetup (AppRoot shows account setup)
+  /// instead of creating anything.
+  Future<GoogleAuthResult> signInWithGoogle({bool fromRegistration = false}) async {
+    _holdRouting = true;
+    var keepHold = false;
+    try {
+      final UserCredential? userCredential;
+      if (kIsWeb) {
+        try {
+          userCredential = await signInWithGooglePopup(_auth);
+        } catch (error) {
+          _logAuthError('signInWithPopup', error);
+          throw Exception(_explainGoogleSignInError(error));
+        }
+      } else {
+        userCredential = await _signInWithGoogleOnDevice();
       }
-    } else {
-      userCredential = await _signInWithGoogleOnDevice();
-    }
-    // The visitor cancelled the picker/popup themselves; nothing to report.
-    if (userCredential == null) return;
+      // The visitor cancelled the picker/popup themselves; nothing to report.
+      if (userCredential == null) return const GoogleAuthResult(GoogleAuthOutcome.cancelled);
 
-    final user = userCredential.user!;
-    final normalizedEmail = (user.email ?? '').trim().toLowerCase();
+      final user = userCredential.user!;
+      final normalizedEmail = (user.email ?? '').trim().toLowerCase();
 
-    // Keeps this strictly separate from the UMS student flow, even if a
-    // UMS email somehow signs in with Google.
-    if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
-      await _auth.signOut();
-      throw Exception('This is a UMS student email. Please register or sign in using the UMS Student option instead.');
-    }
+      // Keeps this strictly separate from the UMS student flow, even if a
+      // UMS email somehow signs in with Google.
+      if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
+        await _auth.signOut();
+        throw Exception('This is a UMS student email. Please register or sign in using the UMS Student option instead.');
+      }
 
-    var profile = await _getUserProfile(user.uid);
-
-    if (profile != null && profile.userType != UserType.external) {
-      await _auth.signOut();
-      throw Exception('This account is not registered as a Campus Visitor.');
-    }
-
-    if (await _enforceAccountStatus(user.uid, profile)) return;
-
-    if (profile == null) {
-      // First time this Google account has signed in. Google has already
-      // verified the email address itself, so the visitor account is
-      // complete immediately -- no separate verification screen is needed.
-      final newProfile = UserProfile(
-        userId: user.uid,
-        displayName: user.displayName ?? '',
-        email: normalizedEmail,
-        userType: UserType.external,
-        accountStatus: 'active',
-        registrationStatus: 'complete',
-        emailVerificationStatus: 'verified',
-        createdAt: FieldValue.serverTimestamp(),
-        verifiedAt: FieldValue.serverTimestamp(),
-      );
-
+      UserProfile? profile;
       try {
-        await _db.collection('users').doc(user.uid).set(newProfile.toMap(), SetOptions(merge: true));
         profile = await _getUserProfile(user.uid);
       } catch (error) {
-        debugPrint('Could not save the Google sign-in profile immediately. It will be retried on next sign-in: $error');
-        profile = newProfile;
+        // Unknown is not the same as missing: never create or set up an
+        // account on a failed read.
+        debugPrint('Could not read the profile after Google sign-in: $error');
+        await _auth.signOut();
+        throw Exception('Could not load your UMSQuest account. Please check your connection and try again.');
       }
+
+      if (await _enforceAccountStatus(user.uid, profile)) {
+        return const GoogleAuthResult(GoogleAuthOutcome.cancelled);
+      }
+
+      if (profile != null) {
+        if (fromRegistration) {
+          _pendingGoogleProfile = profile;
+          keepHold = true;
+          return GoogleAuthResult(
+            GoogleAuthOutcome.alreadyRegistered,
+            existingType: profile.userType,
+            email: normalizedEmail,
+          );
+        }
+        _finishGoogleSignIn(user, profile);
+        return GoogleAuthResult(GoogleAuthOutcome.signedIn, existingType: profile.userType);
+      }
+
+      if (!fromRegistration) {
+        // Signed in, but there is no UMSQuest profile yet. Don't create
+        // one silently: AppRoot asks them to finish setting up.
+        _authNotice = null;
+        _currentUser = user;
+        _userProfile = null;
+        _profileMissing = true;
+        _startAccountStatusWatch(user.uid);
+        return GoogleAuthResult(GoogleAuthOutcome.needsAccountSetup, email: normalizedEmail);
+      }
+
+      // Register flow, first time this Google account is used. Google has
+      // already verified the email address itself, so the visitor account
+      // is complete immediately -- no separate verification screen needed.
+      final newProfile = await _createVisitorProfileFor(user);
+      _finishGoogleSignIn(user, newProfile);
+      return const GoogleAuthResult(GoogleAuthOutcome.signedIn, existingType: UserType.external);
+    } finally {
+      if (!keepHold) _holdRouting = false;
+      notifyListeners();
+    }
+  }
+
+  void _finishGoogleSignIn(User user, UserProfile profile) {
+    unawaited(_recordSignIn(user.uid));
+    _authNotice = null;
+    _pendingGoogleProfile = null;
+    _profileMissing = false;
+    _currentUser = user;
+    _userProfile = profile;
+  }
+
+  /// "Continue" in the "already has a UMSQuest account" dialog: sign in
+  /// with the existing profile exactly as it is.
+  Future<void> confirmExistingGoogleAccount() async {
+    final user = _auth.currentUser;
+    final profile = _pendingGoogleProfile;
+    if (user != null && profile != null && profile.userId == user.uid) {
+      _finishGoogleSignIn(user, profile);
+    }
+    _holdRouting = false;
+    notifyListeners();
+  }
+
+  /// "Cancel" in the "already has a UMSQuest account" dialog.
+  Future<void> cancelExistingGoogleAccount() async {
+    _pendingGoogleProfile = null;
+    if (!kIsWeb) {
+      // Otherwise Android silently reuses the same Google account next time.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Not critical.
+      }
+    }
+    await logout();
+  }
+
+  /// Writes a new Campus Visitor profile for the signed-in user. Used by
+  /// Google registration and by "finish setting up your account".
+  Future<UserProfile> _createVisitorProfileFor(User user) async {
+    final verified = user.emailVerified;
+    final newProfile = UserProfile(
+      userId: user.uid,
+      displayName: user.displayName ?? '',
+      email: (user.email ?? '').trim().toLowerCase(),
+      userType: UserType.external,
+      accountStatus: 'active',
+      registrationStatus: 'complete',
+      emailVerificationStatus: verified ? 'verified' : 'pending',
+      createdAt: FieldValue.serverTimestamp(),
+      verifiedAt: verified ? FieldValue.serverTimestamp() : null,
+    );
+
+    try {
+      await _db.collection('users').doc(user.uid).set(newProfile.toMap(), SetOptions(merge: true));
+      return await _getUserProfile(user.uid) ?? newProfile;
+    } catch (error) {
+      debugPrint('Could not save the new visitor profile immediately. It will be retried on next sign-in: $error');
+      return newProfile;
+    }
+  }
+
+  /// "Let's finish setting up your account" -> Campus Visitor. Never
+  /// overwrites a profile that turns out to exist after all.
+  Future<void> completeAccountSetupAsVisitor() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('Your session has ended. Please sign in again.');
+    }
+    if ((user.email ?? '').toLowerCase().endsWith('@iluv.ums.edu.my')) {
+      throw Exception('This is a UMS student email. Please use the UMS Student option instead.');
+    }
+
+    final UserProfile? existing;
+    try {
+      existing = await _getUserProfile(user.uid);
+    } catch (_) {
+      throw Exception('Could not reach UMSQuest. Please check your connection and try again.');
+    }
+
+    final profile = existing ?? await _createVisitorProfileFor(user);
+    if (existing == null && !user.emailVerified && user.email != null) {
+      // An email/password account that stopped half way: send the
+      // verification email now (best-effort; the banner offers Resend).
+      try {
+        await _sendVerificationEmail(user, displayName: user.displayName);
+      } catch (_) {}
     }
 
     unawaited(_recordSignIn(user.uid));
-
-    _authNotice = null;
+    _profileMissing = false;
     _currentUser = user;
     _userProfile = profile;
     notifyListeners();
@@ -1232,6 +1406,7 @@ class AuthService extends ChangeNotifier {
 
     _currentUser = user;
     _userProfile = profile;
+    _profileMissing = profile == null;
     notifyListeners();
   }
 
