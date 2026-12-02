@@ -43,6 +43,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
   String _message = '';
   bool _isSubmitting = false;
   bool _isResending = false;
+  bool _isChecking = false;
 
   @override
   void initState() {
@@ -101,23 +102,37 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
     _pollTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) => _checkVerification());
   }
 
-  Future<void> _checkVerification() async {
+  /// [manual] is the "Check Again" button: it shows progress and says so
+  /// when the email isn't verified yet. The background checks stay quiet.
+  Future<void> _checkVerification({bool manual = false}) async {
     if (!mounted || _stage != _StudentStage.verification) return;
 
+    if (manual) {
+      setState(() {
+        _isChecking = true;
+        _error = '';
+        _message = '';
+      });
+    }
     try {
       final verified = await context.read<AuthService>().refreshStudentVerificationStatus();
-      if (verified && mounted) {
+      if (!mounted) return;
+      if (verified) {
         _pollTimer?.cancel();
         setState(() {
           _error = '';
           _message = 'Email verified. Please complete your student details below.';
           _stage = _StudentStage.details;
         });
+      } else if (manual) {
+        setState(() => _error = "Not verified yet. Open the link in the email (check Junk too), then tap Check Again.");
       }
     } catch (err) {
       if (mounted) {
         setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
       }
+    } finally {
+      if (manual && mounted) setState(() => _isChecking = false);
     }
   }
 
@@ -128,6 +143,10 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
     });
 
     final normalizedEmail = _emailController.text.trim().toLowerCase();
+    if (_displayNameController.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter your full name.');
+      return;
+    }
     if (!normalizedEmail.endsWith('@iluv.ums.edu.my')) {
       setState(() => _error = 'Please use your UMS student email ending with @iluv.ums.edu.my.');
       return;
@@ -135,15 +154,23 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
 
     try {
       setState(() => _isSubmitting = true);
-      await context.read<AuthService>().registerStudentEmail(normalizedEmail);
+      final emailWarning = await context.read<AuthService>().registerStudentEmail(
+            normalizedEmail,
+            displayName: _displayNameController.text.trim(),
+          );
+      if (!mounted) return;
       setState(() {
         _emailController.text = normalizedEmail;
         _stage = _StudentStage.verification;
-        _message = 'Verification email sent. Check your UMS Outlook inbox.';
+        if (emailWarning == null) {
+          _message = 'Verification email sent.';
+        } else {
+          _error = 'Your account was created, but $emailWarning';
+        }
       });
       _startPolling();
     } catch (err) {
-      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -158,9 +185,10 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
     try {
       setState(() => _isResending = true);
       await context.read<AuthService>().resendStudentVerificationEmail();
-      setState(() => _message = 'A new verification email has been sent to your UMS Outlook inbox.');
+      if (!mounted) return;
+      setState(() => _message = 'A new verification email is on its way.');
     } catch (err) {
-      setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isResending = false);
     }
@@ -236,6 +264,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
           ),
           const SizedBox(height: 20),
 
+          AuthTextField(label: 'Full name', controller: _displayNameController, hint: 'Ahmad Bin Abdullah'),
           AuthTextField(
             label: 'UMS student email',
             controller: _emailController,
@@ -257,6 +286,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
 
   Widget _buildVerificationStage(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final email = auth.currentUser?.email ?? _emailController.text;
 
     return AuthScaffold(
       child: Column(
@@ -282,10 +312,14 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
           const SizedBox(height: 16),
 
           InfoBox(
-            title: auth.currentUser?.email ?? _emailController.text,
-            message: 'Open UMS Outlook and click Verify your email. After it says your email is '
-                'verified, return to UMSQuest -- this screen will move on to your details form '
-                'automatically.',
+            icon: Icons.mark_email_unread_outlined,
+            message: "We sent a link to $email. If it's not in your Inbox, check Junk or Quarantine "
+                "and mark it 'Not junk'.",
+          ),
+          const InfoBox(
+            icon: Icons.touch_app_outlined,
+            message: 'Open the link, then come back to UMSQuest. This screen moves on to your details '
+                'form by itself once your email is verified.',
           ),
 
           if (_message.isNotEmpty) SuccessText(_message),
@@ -303,11 +337,17 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
             ),
           ),
 
-          SecondaryButton(
-            label: 'Resend verification email',
-            icon: Icons.refresh,
-            onPressed: _handleResend,
-            loading: _isResending,
+          PrimaryButton(label: 'Check Again', onPressed: () => _checkVerification(manual: true), loading: _isChecking),
+          const SizedBox(height: 10),
+          CooldownBuilder(
+            since: auth.verificationEmailSentAt,
+            duration: AuthService.verificationEmailCooldown,
+            builder: (context, secondsLeft) => SecondaryButton(
+              label: secondsLeft > 0 ? 'Resend Email in ${secondsLeft}s' : 'Resend Email',
+              icon: Icons.refresh,
+              onPressed: secondsLeft > 0 ? null : _handleResend,
+              loading: _isResending,
+            ),
           ),
         ],
       ),

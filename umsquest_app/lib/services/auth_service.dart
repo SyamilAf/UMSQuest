@@ -256,7 +256,7 @@ class AuthService extends ChangeNotifier {
 
     final target = _auth.currentUser ?? user;
     try {
-      await target.sendEmailVerification();
+      await _sendVerificationWithContinueUrl(target);
       _verificationEmailSentAt = DateTime.now();
       if (kDebugMode) {
         debugPrint('[AuthService] Firebase accepted the verification email for '
@@ -271,6 +271,30 @@ class AuthService extends ChangeNotifier {
     } catch (error) {
       _logAuthError('sendEmailVerification', error);
       throw Exception('The verification email could not be sent. Please tap Resend in a minute.');
+    }
+  }
+
+  /// Where Firebase's "email verified" page sends people when they tap
+  /// Continue. Web only: on Android the link opens in the browser, and a
+  /// Continue button there would open the website instead of the app (and
+  /// opening the app itself needs App Links in android/). Android users
+  /// just switch back to the app, which checks again when it resumes.
+  static const _webContinueUrl = 'https://umsquest.web.app/play/';
+
+  Future<void> _sendVerificationWithContinueUrl(User user) async {
+    if (!kIsWeb) {
+      await user.sendEmailVerification();
+      return;
+    }
+    try {
+      await user.sendEmailVerification(ActionCodeSettings(url: _webContinueUrl));
+    } on FirebaseAuthException catch (error) {
+      // If umsquest.web.app is ever missing from Authentication > Settings >
+      // Authorized domains, still send the email, just without Continue.
+      const continueUrlErrors = {'unauthorized-continue-uri', 'invalid-continue-uri', 'unauthorized-domain'};
+      if (!continueUrlErrors.contains(error.code)) rethrow;
+      _logAuthError('sendEmailVerification with continue URL (retrying without it)', error);
+      await user.sendEmailVerification();
     }
   }
 
@@ -565,29 +589,44 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<void> registerStudentEmail(String email) async {
+  /// Starts UMS student registration: creates the account, saves the
+  /// pending profile, then sends the verification email (greeting the
+  /// student by [displayName]). Returns null if the email was sent, or a
+  /// message to show on the verify screen if Firebase refused; the account
+  /// exists either way, and Resend can try again.
+  Future<String?> registerStudentEmail(String email, {String displayName = ''}) async {
     final normalizedEmail = email.trim().toLowerCase();
+    final name = displayName.trim();
 
     if (!normalizedEmail.endsWith('@iluv.ums.edu.my')) {
       throw Exception('Please use your UMS student email ending with @iluv.ums.edu.my.');
     }
 
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: normalizedEmail,
-      password: _generateTemporaryPassword(),
-    );
+    final UserCredential credential;
+    try {
+      credential = await _auth.createUserWithEmailAndPassword(
+        email: normalizedEmail,
+        password: _generateTemporaryPassword(),
+      );
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('createUserWithEmailAndPassword (student)', error);
+      if (error.code == 'email-already-in-use') {
+        throw Exception('This UMS email is already registered. Please sign in. If you never finished '
+            'registering, use "Forgot Password?" on the sign-in screen to set a password, then sign in '
+            'to continue where you left off.');
+      }
+      throw Exception(_explainCreateAccountError(error));
+    }
     final user = credential.user!;
 
     // Let Firebase handle the verification page itself. We intentionally do
-    // NOT redirect the verification link back into the app -- email clients
+    // NOT open the verification link inside the app -- email clients
     // commonly open links in a separate context, and this keeps things
     // simple: the student just returns to the app afterward, and it polls
     // for the change.
-    await user.sendEmailVerification();
-
     final pendingProfile = UserProfile(
       userId: user.uid,
-      displayName: '',
+      displayName: name,
       email: normalizedEmail,
       userType: UserType.student,
       accountStatus: 'active',
@@ -602,7 +641,13 @@ class AuthService extends ChangeNotifier {
     _userProfile = pendingProfile;
     notifyListeners();
 
-    await _db.collection('users').doc(user.uid).set(pendingProfile.toMap(), SetOptions(merge: true));
+    // Profile first (before the email), so a failed send can never leave a
+    // signed-in student without one.
+    try {
+      await _db.collection('users').doc(user.uid).set(pendingProfile.toMap(), SetOptions(merge: true));
+    } catch (error) {
+      throw Exception(_explainFirestoreWriteError(error));
+    }
 
     // The users document controls the registration flow. Keep the optional
     // students document synchronized, but do not stop registration if an
@@ -619,6 +664,15 @@ class AuthService extends ChangeNotifier {
     } catch (_) {
       // The students document can be synchronized later. It is not
       // required to continue this flow.
+    }
+
+    try {
+      await _sendVerificationEmail(user, displayName: name);
+      _currentUser = _auth.currentUser ?? user;
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString().replaceFirst('Exception: ', '');
     }
   }
 
@@ -936,7 +990,13 @@ class AuthService extends ChangeNotifier {
     if (user == null) {
       throw Exception('No active registration session found. Please start again.');
     }
-    await user.sendEmailVerification();
+    final secondsLeft = _verificationCooldownSecondsLeft;
+    if (secondsLeft > 0) {
+      throw Exception('Please wait $secondsLeft seconds before sending another email.');
+    }
+    final name = _userProfile?.displayName;
+    await _sendVerificationEmail(user, displayName: (name != null && name.trim().isNotEmpty) ? name : user.displayName);
+    notifyListeners();
   }
 
   Future<bool> refreshStudentVerificationStatus() async {
