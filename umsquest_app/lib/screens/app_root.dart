@@ -43,6 +43,23 @@ class _AppRootState extends State<AppRoot> {
   bool _splashDone = false;
 
   bool _finishingSetup = false;
+  bool _startingGuest = false;
+
+  Future<void> _playAsGuest(AuthService auth) async {
+    if (_startingGuest) return;
+    setState(() => _startingGuest = true);
+    try {
+      await auth.playAsGuest();
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _startingGuest = false);
+    }
+  }
   bool _accountNoticeShowing = false;
 
   /// One-off message about how this account signs in (see
@@ -334,6 +351,8 @@ class _AppRootState extends State<AppRoot> {
             onSelectStudent: () => setState(() => _authScreen = _AuthScreen.studentRegister),
             onSelectVisitor: () => setState(() => _authScreen = _AuthScreen.visitorRegister),
             onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+            onPlayAsGuest: () => _playAsGuest(auth),
+            busy: _startingGuest,
           ),
         );
     }

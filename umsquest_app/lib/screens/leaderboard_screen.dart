@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/leaderboard_entry.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/leaderboard_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
@@ -235,6 +236,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             child: ListView(
                               padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                               children: [
+                                if (auth.isGuest) ...[
+                                  _GuestLeaderboardCard(colors: colors),
+                                  const SizedBox(height: 16),
+                                ],
                                 if (_entries.length >= 2) _Podium(colors: colors, entries: _entries.take(3).toList(), scoreFor: _scoreFor),
                                 const SizedBox(height: 20),
                                 ...visibleEntries.asMap().entries.map((e) {
@@ -466,6 +471,41 @@ class _LeaderboardRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Guests aren't on the leaderboard until they save their account.
+class _GuestLeaderboardCard extends StatelessWidget {
+  const _GuestLeaderboardCard({required this.colors});
+
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.cardBackgroundSubtle,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.leaderboard_outlined, color: AppColors.brandGreen),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Save your progress to appear on the leaderboard.',
+              style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5),
+            ),
+          ),
+          TextButton(
+            onPressed: () => showGuestSaveSheet(context),
+            child: Text('Save', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }

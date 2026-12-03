@@ -6,6 +6,7 @@ import '../models/user_badge.dart';
 import '../models/user_profile.dart';
 import '../models/user_stats.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/badges_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
@@ -219,6 +220,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
+                        if (context.watch<AuthService>().isGuest) ...[
+                          _ProfileNavRow(
+                            colors: colors,
+                            icon: Icons.cloud_upload_outlined,
+                            iconBackground: colors.warningBackground,
+                            iconColor: colors.warningText,
+                            title: 'Save your progress',
+                            subtitle: 'You\'re playing as a guest. Link Google or an email to keep everything.',
+                            onTap: () => showGuestSaveSheet(context),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(18)),

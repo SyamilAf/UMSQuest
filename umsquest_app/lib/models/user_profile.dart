@@ -55,6 +55,12 @@ class UserProfile {
   /// colours. Applied by ThemeService.
   final String? activeThemeId;
 
+  /// A "Play as Guest" (Firebase Anonymous Auth) player who hasn't saved
+  /// their account yet. Stored as isGuest: true; set to false (with
+  /// convertedFromGuestAt) once they link Google or email/password.
+  /// userType stays 'external', so guests get every visitor feature.
+  final bool isGuest;
+
   const UserProfile({
     required this.userId,
     required this.displayName,
@@ -72,6 +78,7 @@ class UserProfile {
     this.profileVisibility = 'public',
     this.equippedFrameId,
     this.activeThemeId,
+    this.isGuest = false,
   });
 
   bool get isComplete => registrationStatus == 'complete';
@@ -92,6 +99,7 @@ class UserProfile {
     bool clearEquippedFrame = false,
     String? activeThemeId,
     bool clearActiveTheme = false,
+    bool? isGuest,
   }) {
     return UserProfile(
       userId: userId,
@@ -110,6 +118,7 @@ class UserProfile {
       profileVisibility: profileVisibility ?? this.profileVisibility,
       equippedFrameId: clearEquippedFrame ? null : (equippedFrameId ?? this.equippedFrameId),
       activeThemeId: clearActiveTheme ? null : (activeThemeId ?? this.activeThemeId),
+      isGuest: isGuest ?? this.isGuest,
     );
   }
 
@@ -131,6 +140,7 @@ class UserProfile {
       profileVisibility: map['profileVisibility'] as String? ?? 'public',
       equippedFrameId: map['equippedFrameId'] as String?,
       activeThemeId: map['activeThemeId'] as String?,
+      isGuest: map['isGuest'] == true,
     );
   }
 
@@ -152,6 +162,7 @@ class UserProfile {
       'profileVisibility': profileVisibility,
       if (equippedFrameId != null) 'equippedFrameId': equippedFrameId,
       if (activeThemeId != null) 'activeThemeId': activeThemeId,
+      if (isGuest) 'isGuest': true,
     };
   }
 }

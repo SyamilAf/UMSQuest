@@ -65,6 +65,29 @@ class GoogleAuthResult {
   final String? email;
 }
 
+/// What happened when a guest tried to save their account.
+enum GuestSaveOutcome {
+  /// Linked: same uid, all progress kept.
+  saved,
+
+  /// The Google picker/popup was closed.
+  cancelled,
+
+  /// That Google account or email already has a UMSQuest account. Guest
+  /// progress can't be merged into it; the user may switch to it instead.
+  alreadyExists,
+}
+
+class GuestSaveResult {
+  const GuestSaveResult(this.outcome, {this.email, this.viaGoogle = false});
+
+  final GuestSaveOutcome outcome;
+  final String? email;
+
+  /// The conflict came from Google (not the email form).
+  final bool viaGoogle;
+}
+
 class ExternalRegisterData {
   final String displayName;
   final String email;
@@ -133,6 +156,14 @@ class AuthService extends ChangeNotifier {
   UserProfile? _pendingGoogleProfile;
   AuthCredential? _pendingLinkCredential;
   String? _pendingLinkEmail;
+  bool _guestSetupInProgress = false;
+  String? _guestConflictEmail;
+  String? _guestConflictPassword;
+
+  /// Playing as a guest (Firebase Anonymous Auth, not saved yet). Read from
+  /// Firebase Auth itself, so it turns false the moment the account is
+  /// linked, even before the profile is updated.
+  bool get isGuest => _currentUser?.isAnonymous ?? false;
   (String, String)? _accountNotice;
 
   /// A one-off (title, message) about how this account signs in, shown as
@@ -158,6 +189,7 @@ class AuthService extends ChangeNotifier {
   bool get needsAccountSetup {
     final user = _currentUser;
     return user != null &&
+        !user.isAnonymous &&
         _userProfile == null &&
         _profileMissing &&
         !(user.email?.toLowerCase().endsWith('@iluv.ums.edu.my') ?? false);
@@ -311,6 +343,8 @@ class AuthService extends ChangeNotifier {
     _pendingGoogleProfile = null;
     _pendingLinkCredential = null;
     _pendingLinkEmail = null;
+    _guestConflictEmail = null;
+    _guestConflictPassword = null;
     _accountNotice = null;
     _verificationEmailSentAt = null;
     _visitorVerifyPromptPending = false;
@@ -540,6 +574,20 @@ class AuthService extends ChangeNotifier {
       // instead of overwriting it with null.
       if (profile == null && _userProfile?.userId == user.uid) {
         profile = _userProfile;
+      }
+
+      // A guest whose profile is gone (removed by an admin): their progress
+      // can't come back, so end the session instead of a broken dashboard.
+      if (user.isAnonymous && profile == null && confirmedMissing && !_guestSetupInProgress) {
+        await _signOutWithNotice('Your guest session has ended. You can start a new one with Play as Guest, '
+            'or create an account to keep your progress.');
+        return;
+      }
+
+      // A guest who linked an account, but the profile update didn't land
+      // at the time: finish it now.
+      if (profile != null && profile.isGuest && !user.isAnonymous) {
+        profile = await _finishGuestConversion(user, profile, verified: user.emailVerified);
       }
 
       // A visitor who verified (or changed) their email outside the app:
@@ -1452,6 +1500,286 @@ class AuthService extends ChangeNotifier {
     _currentUser = user;
     _userProfile = profile;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------
+  // Play as Guest (Firebase Anonymous Auth)
+  // ---------------------------------------------------------------------
+
+  /// Starts a guest session: an anonymous Firebase account plus a visitor
+  /// profile marked isGuest: true, named like "Guest #4821".
+  Future<void> playAsGuest() async {
+    _holdRouting = true;
+    _guestSetupInProgress = true;
+    notifyListeners();
+    try {
+      final UserCredential credential;
+      try {
+        credential = await _auth.signInAnonymously();
+      } on FirebaseAuthException catch (error) {
+        _logAuthError('signInAnonymously', error);
+        switch (error.code) {
+          case 'operation-not-allowed':
+          case 'admin-restricted-operation':
+            throw Exception('Guest play is not switched on yet. Please create an account instead.');
+          case 'network-request-failed':
+            throw Exception('No internet connection. Please check your connection and try again.');
+          default:
+            throw Exception(error.message ?? 'Could not start a guest session (${error.code}).');
+        }
+      }
+      final user = credential.user!;
+
+      final profile = UserProfile(
+        userId: user.uid,
+        displayName: 'Guest #${1000 + Random.secure().nextInt(9000)}',
+        email: '',
+        userType: UserType.external,
+        accountStatus: 'active',
+        registrationStatus: 'complete',
+        createdAt: FieldValue.serverTimestamp(),
+        isGuest: true,
+      );
+      try {
+        await _db.collection('users').doc(user.uid).set(profile.toMap(), SetOptions(merge: true));
+      } catch (error) {
+        try {
+          await _auth.signOut();
+        } catch (_) {}
+        throw Exception(_explainFirestoreWriteError(error));
+      }
+
+      unawaited(_recordSignIn(user.uid));
+      _authNotice = null;
+      _profileMissing = false;
+      _currentUser = user;
+      _userProfile = profile;
+    } finally {
+      _guestSetupInProgress = false;
+      _holdRouting = false;
+      notifyListeners();
+    }
+  }
+
+  /// After linking: marks the profile as a normal visitor on the SAME uid.
+  /// Best-effort; if it fails, the next app open finishes it (see
+  /// _handleAuthStateChanged).
+  Future<UserProfile> _finishGuestConversion(
+    User user,
+    UserProfile profile, {
+    required bool verified,
+    String? displayName,
+  }) async {
+    // The ID token must show the new sign-in method before Firestore rules
+    // stop treating this user as a guest.
+    await _refreshAuthToken(user);
+
+    final email = (user.email ?? '').trim().toLowerCase();
+    final name = (displayName ?? '').trim();
+    final updates = <String, dynamic>{
+      'isGuest': false,
+      'convertedFromGuestAt': FieldValue.serverTimestamp(),
+      'email': email,
+      if (name.isNotEmpty) 'displayName': name,
+      'emailVerificationStatus': verified ? 'verified' : 'pending',
+      if (verified) 'verifiedAt': FieldValue.serverTimestamp(),
+    };
+    try {
+      await _db.collection('users').doc(user.uid).set(updates, SetOptions(merge: true));
+    } catch (error) {
+      debugPrint('Could not mark the guest account as saved yet. It will be retried on next app open: $error');
+      return profile;
+    }
+    return profile.copyWith(
+      isGuest: false,
+      email: email,
+      displayName: name.isNotEmpty ? name : null,
+      emailVerificationStatus: verified ? 'verified' : 'pending',
+    );
+  }
+
+  User _requireGuest() {
+    final user = _auth.currentUser;
+    if (user == null || !user.isAnonymous) {
+      throw Exception('You are not playing as a guest.');
+    }
+    return user;
+  }
+
+  /// "Save my progress" with Google: links Google to this guest account
+  /// (same uid, nothing lost). Android uses google_sign_in, the web a popup.
+  Future<GuestSaveResult> saveGuestWithGoogle() async {
+    final user = _requireGuest();
+    String? googleEmail;
+    try {
+      if (kIsWeb) {
+        await linkGoogleWithPopup(user);
+      } else {
+        late final GoogleSignInAccount account;
+        try {
+          account = await GoogleSignIn.instance.authenticate();
+        } on GoogleSignInException catch (error) {
+          if (error.code == GoogleSignInExceptionCode.canceled) {
+            return const GuestSaveResult(GuestSaveOutcome.cancelled);
+          }
+          throw Exception(_explainGoogleSignInError(error));
+        }
+        googleEmail = account.email.toLowerCase();
+        if (googleEmail.endsWith('@iluv.ums.edu.my')) {
+          await _signOutOfGooglePicker();
+          throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+        }
+        final idToken = account.authentication.idToken;
+        if (idToken == null) {
+          throw Exception('Unable to sign in with Google: no ID token was returned.');
+        }
+        await user.linkWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+      }
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('link Google to guest', error);
+      switch (error.code) {
+        case 'credential-already-in-use':
+        case 'email-already-in-use':
+        case 'account-exists-with-different-credential':
+          final email = error.email ?? googleEmail;
+          await _signOutOfGooglePicker();
+          return GuestSaveResult(GuestSaveOutcome.alreadyExists, email: email, viaGoogle: true);
+        case 'provider-already-linked':
+          break;
+        case 'popup-closed-by-user':
+        case 'cancelled-popup-request':
+          return const GuestSaveResult(GuestSaveOutcome.cancelled);
+        case 'popup-blocked':
+          throw Exception('Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.');
+        default:
+          throw Exception(_explainGoogleSignInError(error));
+      }
+    }
+
+    final linked = _auth.currentUser ?? user;
+    // The web popup can't be checked beforehand: undo a UMS student link.
+    if ((linked.email ?? '').toLowerCase().endsWith('@iluv.ums.edu.my')) {
+      try {
+        await linked.unlink('google.com');
+      } catch (_) {}
+      throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+    }
+
+    final profile = _userProfile;
+    if (profile != null) {
+      final googleName = linked.displayName?.trim() ?? '';
+      _userProfile = await _finishGuestConversion(
+        linked,
+        profile,
+        verified: true,
+        // Keep a name the player chose; replace only the generated one.
+        displayName: profile.displayName.startsWith('Guest #') && googleName.isNotEmpty ? googleName : null,
+      );
+    }
+    _currentUser = linked;
+    _accountNotice = (
+      'Progress saved',
+      'Your guest progress is now saved to your Google account. Sign in with Google on any device to keep playing.',
+    );
+    notifyListeners();
+    return const GuestSaveResult(GuestSaveOutcome.saved);
+  }
+
+  /// "Save my progress" with email and password: links them to this guest
+  /// account (same uid) and sends the verification email (like any visitor,
+  /// they can keep playing before verifying).
+  Future<GuestSaveResult> saveGuestWithEmail({
+    required String displayName,
+    required String email,
+    required String password,
+  }) async {
+    final user = _requireGuest();
+    final name = displayName.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+
+    if (name.isEmpty) throw Exception('Please enter your full name.');
+    if (normalizedEmail.isEmpty) throw Exception('Please enter your email address.');
+    if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
+      throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+    }
+    if (password.length < 6) throw Exception('Password must be at least 6 characters.');
+
+    try {
+      await user.linkWithCredential(EmailAuthProvider.credential(email: normalizedEmail, password: password));
+    } on FirebaseAuthException catch (error) {
+      _logAuthError('link email/password to guest', error);
+      switch (error.code) {
+        case 'email-already-in-use':
+        case 'credential-already-in-use':
+          _guestConflictEmail = normalizedEmail;
+          _guestConflictPassword = password;
+          return GuestSaveResult(GuestSaveOutcome.alreadyExists, email: normalizedEmail);
+        default:
+          throw Exception(_explainCreateAccountError(error));
+      }
+    }
+
+    final linked = _auth.currentUser ?? user;
+    final profile = _userProfile;
+    if (profile != null) {
+      _userProfile = await _finishGuestConversion(linked, profile, verified: false, displayName: name);
+    }
+    _currentUser = linked;
+
+    String? emailWarning;
+    try {
+      await _sendVerificationEmail(linked, displayName: name);
+      _currentUser = _auth.currentUser ?? linked;
+    } catch (error) {
+      emailWarning = error.toString().replaceFirst('Exception: ', '');
+    }
+    _verifyBannerDismissed = false;
+    _accountNotice = (
+      'Progress saved',
+      emailWarning == null
+          ? 'Your guest progress is now saved to $normalizedEmail. We sent you a verification email; '
+              'you can keep playing while you verify.'
+          : 'Your guest progress is now saved to $normalizedEmail. $emailWarning',
+    );
+    notifyListeners();
+    return const GuestSaveResult(GuestSaveOutcome.saved);
+  }
+
+  /// "Sign in to that account" after alreadyExists. The guest progress
+  /// stays behind (Firebase can't merge two accounts). Email: uses the
+  /// password just typed. Google: runs the normal Google sign-in, so every
+  /// Stage B case (setup, password link) is handled the same way.
+  Future<GoogleAuthResult?> switchFromGuestToExistingAccount({required bool google}) async {
+    final email = _guestConflictEmail;
+    final password = _guestConflictPassword;
+    _guestConflictEmail = null;
+    _guestConflictPassword = null;
+
+    await logout();
+    if (google) {
+      return signInWithGoogle();
+    }
+    if (email == null || password == null) return null;
+    try {
+      await login(email, password);
+    } catch (error) {
+      _authNotice = '${error.toString().replaceFirst('Exception: ', '')} You can sign in to $email below.';
+      notifyListeners();
+    }
+    return null;
+  }
+
+  /// "Keep playing as guest" after alreadyExists.
+  void clearGuestConflict() {
+    _guestConflictEmail = null;
+    _guestConflictPassword = null;
+  }
+
+  Future<void> _signOutOfGooglePicker() async {
+    if (kIsWeb) return;
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
   }
 
   /// The email the pending Google link is for (if Firebase reported it).

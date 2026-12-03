@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +17,7 @@ import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/framed_avatar.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
@@ -154,6 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _userStats = stats;
           _hasLoadedStatsOnce = true;
         });
+        // Guests: suggest saving after their first completed quest (once).
+        if (auth.isGuest) unawaited(maybePromptGuestSave(context, questsCompleted: stats.questsCompletedCount));
       }
 
       if (!isFirstLoad) {
@@ -188,8 +193,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // leaderboard entry is refreshed to match, as a normal side effect
       // of using the app. No admin step involved. See LeaderboardEntry's
       // doc comment for the full reasoning.
+      // Guests never get a leaderboard entry (Firestore rules block it too);
+      // it is created here as soon as they save their account.
       final displayName = auth.userProfile?.displayName;
-      if (displayName != null && displayName.isNotEmpty) {
+      if (displayName != null && displayName.isNotEmpty && !auth.isGuest) {
         await _leaderboardService.syncMyEntry(
           userId: userId,
           displayName: displayName,
@@ -280,8 +287,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // The mockup shows the student header personalized with the student's
     // own name, but shows the external header with a generic "Campus
     // Visitor" role label rather than the visitor's personal name.
-    final firstName = isStudent ? _toDisplayFirstName(profile?.displayName) : 'Campus Visitor';
-    final avatarInitial = isStudent ? firstName[0].toUpperCase() : 'V';
+    final firstName = isStudent
+        ? _toDisplayFirstName(profile?.displayName)
+        : auth.isGuest
+            ? 'Guest Explorer'
+            : 'Campus Visitor';
+    final avatarInitial = isStudent ? firstName[0].toUpperCase() : (auth.isGuest ? 'G' : 'V');
 
     final xpPercent = (stats.xpIntoCurrentLevel / stats.xpTargetForCurrentLevel * 100).clamp(0, 100).round();
     final studentFeaturesUnlocked = stats.totalPoints >= _studentFeatureThreshold;

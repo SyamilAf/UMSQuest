@@ -10,6 +10,7 @@ class AccountTypeScreen extends StatelessWidget {
     required this.onGoToLogin,
     this.setupEmail,
     this.busy = false,
+    this.onPlayAsGuest,
   });
 
   final VoidCallback onSelectStudent;
@@ -23,6 +24,9 @@ class AccountTypeScreen extends StatelessWidget {
 
   /// Shows progress and ignores taps while the account is being set up.
   final bool busy;
+
+  /// "Play as Guest" (no account). Hidden when null and in setup mode.
+  final VoidCallback? onPlayAsGuest;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +84,25 @@ class AccountTypeScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          if (!isSetup && onPlayAsGuest != null) ...[
+            const SizedBox(height: 16),
+            SecondaryButton(
+              label: 'Play as Guest',
+              icon: Icons.person_outline_rounded,
+              onPressed: onPlayAsGuest,
+              loading: busy,
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Center(
+                child: Text(
+                  'No account needed. Save your progress any time.',
+                  style: TextStyle(color: kTextMuted, fontSize: 12.5),
+                ),
+              ),
+            ),
+          ],
 
           SwitchText(
             text: isSetup ? 'Not you?' : 'Already have an account?',

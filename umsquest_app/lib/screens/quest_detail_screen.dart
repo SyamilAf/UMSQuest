@@ -16,6 +16,7 @@ import '../models/user_badge.dart';
 import '../models/user_profile.dart';
 import '../platform/temp_photo_io.dart' if (dart.library.js_interop) '../platform/temp_photo_web.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/badges_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
@@ -340,6 +341,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     setState(() => _applyProgress(progress));
     _showMessage(isNew ? successMessage : _doneMessage);
     if (isNew) await _awardBadges(userId);
+    if (isNew && mounted) await maybePromptGuestSave(context, questsCompleted: 1);
     return isNew;
   }
 
@@ -459,6 +461,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
       final done = currentCheckpointIds(_quest, updatedProgress).length;
       if (finished) _awardBadges(userId);
+      if (finished) maybePromptGuestSave(context, questsCompleted: 1);
       _showMessage(
         finished
             ? 'Checked in at ${checkpoint.name}! Quest completed.'

@@ -11,6 +11,7 @@ import '../models/user_profile.dart';
 import '../models/user_reward.dart';
 import '../models/user_stats.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/badges_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
@@ -515,7 +516,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       reward: reward,
                       currentPoints: _availablePoints,
                       isClaimed: false,
+                      // Guests can't claim certificates until they save.
+                      lockedForGuest: context.watch<AuthService>().isGuest && reward.rewardType == 'certificate',
                       onClaim: () => _claimReward(reward),
+                      onSaveProgress: () => showGuestSaveSheet(context),
                     ),
                   )),
           ],
@@ -789,6 +793,8 @@ class _RewardCard extends StatelessWidget {
     required this.currentPoints,
     required this.isClaimed,
     required this.onClaim,
+    this.lockedForGuest = false,
+    this.onSaveProgress,
   });
 
   final AppColors colors;
@@ -796,6 +802,8 @@ class _RewardCard extends StatelessWidget {
   final int currentPoints;
   final bool isClaimed;
   final VoidCallback onClaim;
+  final bool lockedForGuest;
+  final VoidCallback? onSaveProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +866,23 @@ class _RewardCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text('Claimed', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800)),
                 ],
+              ),
+            )
+          else if (lockedForGuest)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onSaveProgress,
+                icon: Icon(Icons.lock_outline, size: 18, color: AppColors.brandGreen),
+                label: Text(
+                  'Save your progress to unlock',
+                  style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  side: BorderSide(color: AppColors.brandGreen, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
               ),
             )
           else if (isAffordable)

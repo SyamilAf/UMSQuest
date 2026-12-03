@@ -7,6 +7,7 @@ import '../models/campus_quest.dart';
 import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
@@ -155,6 +156,7 @@ class _QuizScreenState extends State<QuizScreen> {
         _savedProgress = progress;
         _completedNow = completedNow;
       });
+      if (completedNow) maybePromptGuestSave(context, questsCompleted: 1);
       if (timeUp) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Time\'s up! Your answers were submitted.')));
       }

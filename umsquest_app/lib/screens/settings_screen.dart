@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/user_profile.dart';
 import '../services/app_status_service.dart';
 import '../services/auth_service.dart';
+import '../widgets/guest_save_sheet.dart';
 import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/user_avatar.dart';
@@ -35,6 +36,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _language = 'English';
 
   Future<void> _confirmSignOut() async {
+    if (context.read<AuthService>().isGuest) {
+      await _confirmGuestSignOut();
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -63,9 +68,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  /// A guest's progress isn't saved to any account: warn before it's lost.
+  Future<void> _confirmGuestSignOut() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 32),
+        title: const Text('You\'ll lose your guest progress'),
+        content: const Text(
+          'You are playing as a guest, so your points, badges and photos aren\'t saved to an account. '
+          'If you sign out now, you can\'t get them back.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop('cancel'), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop('save'), child: const Text('Save progress')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('signout'),
+            child: const Text('Sign out anyway', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'save') {
+      await showGuestSaveSheet(context);
+      return;
+    }
+    if (choice != 'signout') return;
+    await context.read<AuthService>().logout();
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final isGuest = context.watch<AuthService>().isGuest;
     final profile = context.watch<AuthService>().userProfile;
     final displayName = (profile?.displayName.isNotEmpty ?? false) ? profile!.displayName : 'Explorer';
     final isStudent = profile?.userType == UserType.student;
@@ -143,14 +180,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: 'View your account details',
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountInformationScreen())),
                   ),
-                  _RowDivider(colors: colors),
-                  _SettingsRow(
-                    colors: colors,
-                    icon: Icons.lock_outline,
-                    title: 'Change Password',
-                    subtitle: 'Update your password',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
-                  ),
+                  // Guests have no password yet; they get one by saving.
+                  if (!isGuest) ...[
+                    _RowDivider(colors: colors),
+                    _SettingsRow(
+                      colors: colors,
+                      icon: Icons.lock_outline,
+                      title: 'Change Password',
+                      subtitle: 'Update your password',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
+                    ),
+                  ] else ...[
+                    _RowDivider(colors: colors),
+                    _SettingsRow(
+                      colors: colors,
+                      icon: Icons.cloud_upload_outlined,
+                      title: 'Save your progress',
+                      subtitle: 'Link Google or an email to keep everything',
+                      onTap: () => showGuestSaveSheet(context),
+                    ),
+                  ],
                 ]),
                 const SizedBox(height: 20),
                 _SectionLabel('PRIVACY', colors: colors),
