@@ -20,13 +20,14 @@ function timeAgo(date) {
 
 const ACTIVITY_ICON = { quest: '🎯', reward: '🎁', feedback: '💬', signup: '👋' };
 
-function StatCard({ icon, label, value, sub, to }) {
+function StatCard({ icon, label, value, sub, sub2, to }) {
   return (
     <Link to={to} className="stat-card">
       <span className="stat-icon">{icon}</span>
       <span className="stat-label">{label}</span>
       <strong className="stat-value">{fmt(value)}</strong>
       <span className="stat-sub">{sub}</span>
+      {sub2 && <span className="stat-sub">{sub2}</span>}
     </Link>
   );
 }
@@ -58,7 +59,8 @@ export default function DashboardPage() {
           icon="👥"
           label="Total Users"
           value={stats.players}
-          sub={stats.students == null ? ' ' : `${fmt(stats.students)} students · ${fmt(stats.visitors)} visitors`}
+          sub={stats.registered == null ? ' ' : `${fmt(stats.registered)} registered · ${fmt(stats.guests)} guests`}
+          sub2={stats.visitors == null ? ' ' : `${fmt(stats.students)} students · ${fmt(stats.visitors)} visitors`}
           to="/users"
         />
         <StatCard

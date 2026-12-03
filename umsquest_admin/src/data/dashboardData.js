@@ -83,6 +83,16 @@ export function useDashboardData() {
     () => query(collection(db, 'users'), where('userType', '==', 'student')),
     [],
   );
+  // "Play as Guest" accounts (isGuest: true, userType 'external').
+  const guests = useServerCount(
+    () =>
+      query(
+        collection(db, 'users'),
+        where('isGuest', '==', true),
+        where('accountStatus', 'in', ['active', 'inactive', 'suspended']),
+      ),
+    [],
+  );
   const claimsTotal = useServerCount(() => collection(db, 'userRewards'), []);
   const weekStart = useMemo(() => Timestamp.fromDate(startOfWeek()), []);
   const claimsWeek = useServerCount(
@@ -115,8 +125,10 @@ export function useDashboardData() {
   );
 
   // ---- derived numbers ----
+  // players counts everyone (guests included); registered = students + visitors.
   const players = playersCount.count;
-  const visitors = players == null || students.count == null ? null : players - students.count;
+  const registered = players == null || guests.count == null ? null : players - guests.count;
+  const visitors = registered == null || students.count == null ? null : registered - students.count;
 
   const activeQuests = quests.loading ? null : quests.docs.filter((q) => q.isActive !== false);
   const studentOnlyQuests = activeQuests?.filter((q) => q.isStudentOnly === true).length ?? null;
@@ -195,6 +207,8 @@ export function useDashboardData() {
       players,
       students: students.count,
       visitors,
+      registered,
+      guests: guests.count,
       activeQuests: activeQuests?.length ?? null,
       studentOnlyQuests,
       claimsTotal: claimsTotal.count,
