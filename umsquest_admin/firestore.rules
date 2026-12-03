@@ -2,7 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ---------- helpers ----------
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() {
@@ -10,75 +9,160 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
-    // A player may never give themselves the admin role.
     function roleNotEscalatedOnCreate() {
       return request.resource.data.get('role', 'user') != 'admin';
     }
     function roleUnchangedOnUpdate() {
       return request.resource.data.get('role', null) == resource.data.get('role', null);
     }
-    function ownsExisting() { return signedIn() && resource.data.userId == request.auth.uid; }
-    function ownsIncoming() { return signedIn() && request.resource.data.userId == request.auth.uid; }
 
-    // ---------- profiles ----------
+    function accountUsable() {
+      let me = /databases/$(database)/documents/users/$(request.auth.uid);
+      return !exists(me) || !(get(me).data.get('accountStatus', 'active') in ['suspended', 'deleted']);
+    }
+
+    function statusUnchangedOnUpdate() {
+      let before = resource.data.get('accountStatus', null);
+      let after = request.resource.data.get('accountStatus', null);
+      return after == before || (before == null && after == 'active');
+    }
+
+    function ownsExisting() { return signedIn() && (resource == null || resource.data.userId == request.auth.uid); }
+
+    function maintenanceActive(d) {
+      return d.get('maintenanceMode', false) == true
+        && (d.get('maintenanceStartAt', null) == null || request.time >= d.maintenanceStartAt)
+        && (d.get('maintenanceEndAt', null) == null || request.time < d.maintenanceEndAt);
+    }
+    function appOpen() {
+      let s = /databases/$(database)/documents/appConfig/status;
+      return !exists(s) || !maintenanceActive(get(s).data);
+    }
+
+    function ownsIncoming() {
+      return signedIn() && request.resource.data.userId == request.auth.uid && accountUsable() && appOpen();
+    }
+
+    // GUEST: "Play as Guest" (Firebase Anonymous Auth). Read from the sign-in
+    // token, so it can't be faked by editing a document. Once the guest links
+    // Google or email/password and the app refreshes the token, the token
+    // carries an email and this is false.
+    function isGuest() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && request.auth.token.get('email', '') == '';
+    }
+    // GUEST: while signed in as a guest, the profile must stay marked as a
+    // guest visitor (isGuest: true, never a student).
+    function guestProfileOk() {
+      return !isGuest()
+        || (request.resource.data.get('isGuest', false) == true
+            && request.resource.data.get('userType', 'external') != 'student');
+    }
+    // GUEST: rewards without rewardType (from before Reward Management)
+    // count as certificates.
+    function isCertificateReward(rewardId) {
+      return get(/databases/$(database)/documents/rewards/$(rewardId)).data.get('rewardType', 'certificate') == 'certificate';
+    }
+
     match /users/{userId} {
       allow read: if isSelf(userId) || isAdmin();
-      allow create: if isSelf(userId) && roleNotEscalatedOnCreate();
-      allow update: if (isSelf(userId) && roleUnchangedOnUpdate()) || isAdmin();
+      allow create: if isSelf(userId) && roleNotEscalatedOnCreate()
+        && request.resource.data.get('accountStatus', 'active') == 'active'
+        && guestProfileOk();                                                   // GUEST
+      allow update: if isAdmin()
+        || (isSelf(userId) && roleUnchangedOnUpdate() && statusUnchangedOnUpdate() && accountUsable()
+            && guestProfileOk());                                              // GUEST
     }
     match /students/{userId} {
       allow read: if isSelf(userId) || isAdmin();
-      allow create, update: if isSelf(userId) || isAdmin();
+      allow create, update: if (isSelf(userId) && accountUsable() && !isGuest()) || isAdmin();   // GUEST
+      allow delete: if isAdmin();
     }
 
-    // ---------- admin-managed content (mobile reads, admin portal writes) ----------
     match /locations/{id}              { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /locationImages/{id}         { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /locationPhotos/{id}         { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /locationPhotoImages/{id}    { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /questImages/{id}            { allow read: if signedIn(); allow write: if isAdmin(); }
     match /quests/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
     match /badges/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /badgeImages/{id}            { allow read: if signedIn(); allow write: if isAdmin(); }
     match /titles/{id}                 { allow read: if signedIn(); allow write: if isAdmin(); }
     match /rewards/{id}                { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /rewardImages/{id}           { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /rewardAssets/{id}           { allow read: if signedIn(); allow write: if isAdmin(); }
     match /broadcastNotifications/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /appConfig/{id}              { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /broadcastImages/{id}        { allow read: if signedIn(); allow write: if isAdmin(); }
 
-    // ---------- per-player records (owner via userId field) ----------
+    match /appConfig/{id} {
+      allow read: if signedIn() || id in ['status', 'general', 'legal'];
+      allow write: if isAdmin();
+    }
+
     match /questProgress/{id} {
       allow read: if ownsExisting() || isAdmin();
       allow create: if ownsIncoming();
       allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if isAdmin();
     }
     match /userRewards/{id} {
       allow read: if ownsExisting() || isAdmin();
-      allow create: if ownsIncoming();
+      allow create: if (ownsIncoming()
+          && (!isGuest() || !isCertificateReward(request.resource.data.rewardId)))   // GUEST
+        || isAdmin();
       allow update: if (ownsExisting() && ownsIncoming()) || isAdmin();
+      allow delete: if isAdmin();
     }
     match /notifications/{id} {
-      allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
+      allow read, delete: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming() || isAdmin();
       allow update: if ownsExisting() && ownsIncoming();
     }
     match /userBroadcastReads/{id} {
-      allow read: if ownsExisting();
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if isAdmin();
+    }
+    match /memoryPhotos/{id} {
+      allow read, delete: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+    match /memoryPhotoImages/{id} {
+      allow read, delete: if ownsExisting() || isAdmin();
       allow create: if ownsIncoming();
       allow update: if ownsExisting() && ownsIncoming();
     }
     match /userBadges/{id} {
       allow read: if signedIn();
-      allow create: if ownsIncoming();
+      allow create: if ownsIncoming() || isAdmin();
       allow update: if ownsExisting() && ownsIncoming();
-    }
-
-    // ---------- public leaderboard snapshot ----------
-    match /leaderboardEntries/{userId} {
-      allow read: if signedIn();
-      allow write: if isSelf(userId);
       allow delete: if isAdmin();
     }
+    match /leaderboardEntries/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isSelf(userId) && accountUsable() && appOpen() && !isGuest();    // GUEST
+      allow delete: if isSelf(userId) || isAdmin();
+    }
 
-    // ---------- feedback ----------
+    match /leaderboardEvents/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.status == 'published');
+      allow write: if isAdmin();
+    }
+    match /leaderboardEventResults/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
     match /feedback/{id} {
       allow create: if ownsIncoming();
       allow read: if ownsExisting() || isAdmin();
-      allow update: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+    match /feedbackNotes/{id} {
+      allow read, write: if isAdmin();
     }
   }
 }
