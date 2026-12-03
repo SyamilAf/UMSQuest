@@ -43,7 +43,7 @@ export default function DeleteUserDialog({ user, adminId, recordCounts, resuming
   const [progress, setProgress] = useState('');
   const inputRef = useRef(null);
   // Keep the sign-in details: the profile is wiped during deletion.
-  const [identity] = useState({ id: user.id, email: user.email, name: user.displayName });
+  const [identity] = useState({ id: user.id, email: user.email, name: user.displayName, isGuest: user.isGuest });
 
   useEffect(() => {
     if (phase === 'confirm') inputRef.current?.focus();
@@ -159,12 +159,19 @@ export default function DeleteUserDialog({ user, adminId, recordCounts, resuming
           <>
             <span className="modal-icon primary">✓</span>
             <h3 id="delete-title">Account data deleted</h3>
-            <p className="modal-message">
-              Last step: delete their sign-in in Firebase Console so the email address can be registered again.
-              Search for the email or User ID, then choose <strong>Delete account</strong>.
-            </p>
+            {identity.isGuest ? (
+              <p className="modal-message">
+                Last step: delete their guest sign-in in Firebase Console. Guests have no email, so search for the
+                User ID, then choose <strong>Delete account</strong>.
+              </p>
+            ) : (
+              <p className="modal-message">
+                Last step: delete their sign-in in Firebase Console so the email address can be registered again.
+                Search for the email or User ID, then choose <strong>Delete account</strong>.
+              </p>
+            )}
             <div className="copy-box">
-              <CopyRow label="Email" value={identity.email} />
+              {!identity.isGuest && <CopyRow label="Email" value={identity.email} />}
               <CopyRow label="User ID" value={identity.id} />
             </div>
             <div className="modal-actions">

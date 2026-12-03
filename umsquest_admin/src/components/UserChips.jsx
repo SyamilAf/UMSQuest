@@ -1,4 +1,6 @@
-export function TypeChip({ type }) {
+/** Pass guest for "Play as Guest" accounts (they are external underneath). */
+export function TypeChip({ type, guest = false }) {
+  if (guest) return <span className="chip chip-guest">Guest</span>;
   return (
     <span className={`chip ${type === 'student' ? 'chip-student' : 'chip-external'}`}>
       {type === 'student' ? 'Student' : 'External'}

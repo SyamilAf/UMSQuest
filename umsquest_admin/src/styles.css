@@ -454,6 +454,7 @@ code { background: var(--green-100); padding: 1px 6px; border-radius: 6px; }
 }
 .chip-student { background: #e8f0ff; color: #2952cc; }
 .chip-external { background: #f2eefe; color: #6b3fd4; }
+.chip-guest { background: #fff1e6; color: #b45309; }
 .chip-ok { background: var(--mint-soft); color: #0f8a5b; }
 .chip-danger { background: #fee2e2; color: #b91c1c; }
 .chip-muted { background: #f0f3f7; color: #5b6578; }
@@ -2168,3 +2169,8 @@ a.status-chip:hover { background: rgba(255, 255, 255, 0.22); }
   .st-about-hero { flex-direction: column; align-items: flex-start; }
 }
 .st-mt-spacer { margin-bottom: auto; }
+
+/* Users page: five summary cards (Total, Students, External, Guests, Suspended) */
+.stat-grid.five { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 1280px) { .stat-grid.five { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .stat-grid.five { grid-template-columns: 1fr; } }

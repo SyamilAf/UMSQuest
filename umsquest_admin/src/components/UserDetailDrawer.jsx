@@ -15,6 +15,7 @@ const dateOnly = (d) => (d ? d.toLocaleDateString('en-MY', { day: 'numeric', mon
 const fmt = (n) => (n ?? 0).toLocaleString('en-MY');
 
 function emailVerificationLabel(user) {
+  if (user.isGuest) return 'Not required';
   if (user.emailVerificationStatus === 'verified') {
     return user.verifiedAt ? `Verified · ${dateOnly(user.verifiedAt)}` : 'Verified';
   }
@@ -158,7 +159,7 @@ export default function UserDetailDrawer({ userId, user, usersLoading, onClose }
               <div>
                 <h2>{user.displayName}</h2>
                 <div className="drawer-chips">
-                  <TypeChip type={user.userType} />
+                  <TypeChip type={user.userType} guest={user.isGuest} />
                   <StatusChip status={user.accountStatus} />
                   {user.registrationStatus && user.registrationStatus !== 'complete' && (
                     <span className="chip chip-warn">Registration incomplete</span>
@@ -245,9 +246,15 @@ export default function UserDetailDrawer({ userId, user, usersLoading, onClose }
                 <dt>Full name</dt>
                 <dd>{user.displayName}</dd>
                 <dt>Email address</dt>
-                <dd>{user.email || '—'}</dd>
+                <dd>{user.email || (user.isGuest ? 'None (guest)' : '—')}</dd>
                 <dt>Account type</dt>
-                <dd>{isStudent ? 'Student' : 'External user'}</dd>
+                <dd>{isStudent ? 'Student' : user.isGuest ? 'Guest (account not saved yet)' : 'External user'}</dd>
+                {user.convertedFromGuestAt && (
+                  <>
+                    <dt>Saved from guest</dt>
+                    <dd>{dateTime(user.convertedFromGuestAt)}</dd>
+                  </>
+                )}
                 {isStudent && (
                   <>
                     <dt>Student ID</dt>
@@ -265,7 +272,12 @@ export default function UserDetailDrawer({ userId, user, usersLoading, onClose }
                 <dt>Last sign-in</dt>
                 <dd>{dateTime(user.lastSignInAt)}</dd>
                 <dt>Last active</dt>
-                <dd>{details.loading ? '—' : dateTime(data?.leaderboard?.updatedAt)}</dd>
+                {/* Guests have no leaderboard entry: fall back to their latest quest. */}
+                <dd>
+                  {details.loading
+                    ? '—'
+                    : dateTime(data?.leaderboard?.updatedAt ?? data?.completedQuests?.[0]?.at ?? null)}
+                </dd>
               </dl>
             </section>
 

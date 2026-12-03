@@ -12,6 +12,7 @@ const TYPE_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'student', label: 'Students' },
   { value: 'external', label: 'External' },
+  { value: 'guest', label: 'Guests' },
 ];
 const STATUS_FILTERS = [
   { value: 'all', label: 'Any status' },
@@ -59,7 +60,9 @@ export default function UsersPage() {
     return {
       total: live.length,
       students: live.filter((u) => u.userType === 'student').length,
-      external: live.filter((u) => u.userType === 'external').length,
+      // External = registered visitors; guests are counted on their own.
+      external: live.filter((u) => u.userType === 'external' && !u.isGuest).length,
+      guests: live.filter((u) => u.isGuest).length,
       suspended: live.filter((u) => u.accountStatus === 'suspended').length,
     };
   }, [users]);
@@ -67,7 +70,9 @@ export default function UsersPage() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return users.filter((u) => {
-      if (type !== 'all' && u.userType !== type) return false;
+      if (type === 'guest' && !u.isGuest) return false;
+      if (type === 'student' && u.userType !== 'student') return false;
+      if (type === 'external' && (u.userType !== 'external' || u.isGuest)) return false;
       if (status === 'active' && u.accountStatus === 'suspended') return false;
       if (status === 'suspended' && u.accountStatus !== 'suspended') return false;
       if (emailStatus !== 'all' && u.emailVerificationStatus !== emailStatus) return false;
@@ -90,7 +95,7 @@ export default function UsersPage() {
 
   return (
     <div className="page-stack">
-      <section className="stat-grid">
+      <section className="stat-grid five">
         <div className="stat-card static">
           <span className="stat-icon">👥</span>
           <span className="stat-label">Total Users</span>
@@ -105,6 +110,11 @@ export default function UsersPage() {
           <span className="stat-icon">🧳</span>
           <span className="stat-label">External Users</span>
           <strong className="stat-value">{loading ? '—' : fmt(counts.external)}</strong>
+        </div>
+        <div className="stat-card static">
+          <span className="stat-icon">🎮</span>
+          <span className="stat-label">Guests</span>
+          <strong className="stat-value">{loading ? '—' : fmt(counts.guests)}</strong>
         </div>
         <div className="stat-card static">
           <span className="stat-icon">⛔</span>
@@ -174,7 +184,7 @@ export default function UsersPage() {
                     <Avatar name={u.displayName} photoBase64={u.photoBase64} size={42} />
                     <span className="user-row-name">{u.displayName}</span>
                     <span className="user-row-tags">
-                      <TypeChip type={u.userType} />
+                      <TypeChip type={u.userType} guest={u.isGuest} />
                       {(u.accountStatus === 'suspended' || u.accountStatus === 'deleted') && (
                         <StatusChip status={u.accountStatus} />
                       )}
