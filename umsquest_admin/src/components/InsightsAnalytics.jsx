@@ -12,6 +12,7 @@ const fmt = (n) => (n ?? 0).toLocaleString('en-MY');
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 const STUDENT = '#3b82f6';
 const EXTERNAL = '#8b5cf6';
+const GUEST = '#f59e0b';
 
 const REPORTS = [
   { key: 'summary', label: 'Summary of key figures', blurb: 'One row per figure on this page' },
@@ -32,26 +33,35 @@ function Kpi({ label, value, sub }) {
   );
 }
 
-/** Two-part bar: students vs external users. */
-function SplitBar({ label, students, external }) {
-  const total = students + external;
+/** Three-part bar: students vs external users vs guests. */
+function SplitBar({ label, students, external, guests = 0 }) {
+  const total = students + external + guests;
+  const parts = [
+    ['Students', students, STUDENT],
+    ['External', external, EXTERNAL],
+    ['Guests', guests, GUEST],
+  ];
   return (
     <div className="an-split">
       <div className="an-split-head">
         <span>{label}</span>
         <strong>{fmt(total)}</strong>
       </div>
-      <div className="an-split-bar" role="img" aria-label={`${label}: ${students} students, ${external} external users`}>
-        {students > 0 && <i style={{ width: `${pct(students, total)}%`, background: STUDENT }} title={`Students: ${fmt(students)}`} />}
-        {external > 0 && <i style={{ width: `${pct(external, total)}%`, background: EXTERNAL }} title={`External: ${fmt(external)}`} />}
+      <div
+        className="an-split-bar"
+        role="img"
+        aria-label={`${label}: ${students} students, ${external} external users, ${guests} guests`}
+      >
+        {parts.map(([name, n, color]) =>
+          n > 0 ? <i key={name} style={{ width: `${pct(n, total)}%`, background: color }} title={`${name}: ${fmt(n)}`} /> : null,
+        )}
       </div>
       <div className="an-split-legend">
-        <span>
-          <b style={{ background: STUDENT }} /> Students {fmt(students)} ({pct(students, total)}%)
-        </span>
-        <span>
-          <b style={{ background: EXTERNAL }} /> External {fmt(external)} ({pct(external, total)}%)
-        </span>
+        {parts.map(([name, n, color]) => (
+          <span key={name}>
+            <b style={{ background: color }} /> {name} {fmt(n)} ({pct(n, total)}%)
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -152,7 +162,8 @@ export default function InsightsAnalytics() {
         columns = [
           { label: 'Name', value: (u) => u.displayName },
           { label: 'Email', value: (u) => u.email },
-          { label: 'Account type', value: (u) => (u.userType === 'student' ? 'Student' : 'External') },
+          { label: 'Account type', value: (u) => (u.isGuest ? 'Guest' : u.userType === 'student' ? 'Student' : 'External') },
+          { label: 'Saved from guest', value: (u) => csvDateTime(u.convertedFromGuestAt) },
           { label: 'Student ID', value: (u) => u.studentId ?? '' },
           { label: 'Faculty', value: (u) => u.faculty ?? '' },
           { label: 'Account status', value: (u) => u.accountStatus },
@@ -202,7 +213,10 @@ export default function InsightsAnalytics() {
           { label: 'Message', value: (x) => x.message },
           { label: 'Rating', value: (x) => x.rating ?? '' },
           { label: 'Player', value: (x) => usersById.get(x.userId)?.displayName ?? x.userName },
-          { label: 'Account type', value: (x) => (x.userType === 'student' ? 'Student' : 'External') },
+          {
+            label: 'Account type',
+            value: (x) => (usersById.get(x.userId)?.isGuest ? 'Guest' : x.userType === 'student' ? 'Student' : 'External'),
+          },
           { label: 'Related quest', value: (x) => x.relatedQuestName ?? '' },
           { label: 'Related location', value: (x) => x.relatedLocationName ?? '' },
         ];
@@ -213,10 +227,15 @@ export default function InsightsAnalytics() {
           ['Registered users', e.registered],
           ['Students', e.students],
           ['External users', e.external],
+          ['Guests', e.guests],
           ['New sign-ups', e.newUsers],
-          ['Active players (completed a quest)', e.active],
+          ['New guests', e.newGuests],
+          ['Guests who saved their account', e.guestsSaved],
+          ['Guests who saved their account (%)', pct(e.guestsSaved, e.guestPool)],
+          ['Active players (completed a quest, guests included)', e.active],
           ['Active students', e.activeStudents],
           ['Active external users', e.activeExternal],
+          ['Active guests', e.activeGuests],
           ['Returning players', e.returning],
           ['First-time players', e.firstTime],
           ['Quest completions', q.completions],
@@ -300,11 +319,15 @@ export default function InsightsAnalytics() {
               <h3>👥 User engagement</h3>
             </div>
             <div className="an-kpis">
-              <Kpi label="Registered users" value={fmt(a.engagement.registered)} sub={`${fmt(a.engagement.newUsers)} new in this period`} />
+              <Kpi
+                label="Registered users"
+                value={fmt(a.engagement.registered)}
+                sub={`${fmt(a.engagement.newUsers)} new in this period · ${fmt(a.engagement.guests)} guests`}
+              />
               <Kpi
                 label="Active players"
                 value={fmt(a.engagement.active)}
-                sub={`${pct(a.engagement.active, a.engagement.registered)}% of users completed a quest`}
+                sub={`${pct(a.engagement.active, a.engagement.accounts)}% of all accounts (guests included) completed a quest`}
               />
               <Kpi
                 label="Returning players"
@@ -312,6 +335,15 @@ export default function InsightsAnalytics() {
                 sub={a.engagement.active ? `${pct(a.engagement.returning, a.engagement.active)}% of active players had played before` : 'No active players'}
               />
               <Kpi label="Quests per active player" value={a.engagement.perActive.toFixed(1)} sub={`${fmt(a.engagement.firstTime)} played for the first time`} />
+              <Kpi
+                label="Guests who saved their account"
+                value={fmt(a.engagement.guestsSaved)}
+                sub={
+                  a.engagement.guestPool
+                    ? `${pct(a.engagement.guestsSaved, a.engagement.guestPool)}% of ${fmt(a.engagement.guestPool)} guest ${a.engagement.guestPool === 1 ? 'account' : 'accounts'} in this period`
+                    : 'No guest accounts in this period'
+                }
+              />
             </div>
             <div className="an-grid">
               <div>
@@ -328,12 +360,23 @@ export default function InsightsAnalytics() {
                 />
               </div>
               <div className="an-splits">
-                <h4 className="ins-sub">Students vs external users</h4>
-                <SplitBar label="Registered" students={a.engagement.students} external={a.engagement.external} />
-                <SplitBar label="Active in this period" students={a.engagement.activeStudents} external={a.engagement.activeExternal} />
-                <SplitBar label="Joined in this period" students={a.engagement.newStudents} external={a.engagement.newUsers - a.engagement.newStudents} />
+                <h4 className="ins-sub">Students vs external users vs guests</h4>
+                <SplitBar label="All accounts" students={a.engagement.students} external={a.engagement.external} guests={a.engagement.guests} />
+                <SplitBar
+                  label="Active in this period"
+                  students={a.engagement.activeStudents}
+                  external={a.engagement.activeExternal}
+                  guests={a.engagement.activeGuests}
+                />
+                <SplitBar
+                  label="Joined in this period"
+                  students={a.engagement.newStudents}
+                  external={a.engagement.newExternal}
+                  guests={a.engagement.newGuests}
+                />
                 <p className="tile-note">
-                  Active = completed at least one quest in the period. Returning = active and had completed a quest before it.{' '}
+                  Active = completed at least one quest in the period. Returning = active and had completed a quest before it.
+                  Guests are included in activity figures; a guest who saved their account is counted as external.{' '}
                   {fmt(a.engagement.seen)} users last signed in during this period.
                 </p>
               </div>

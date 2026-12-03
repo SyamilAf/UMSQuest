@@ -129,19 +129,46 @@ export function computeAnalytics({ range, users, records, quests, locations, fee
   const periodStarts = starts.filter((s) => inRange(s.at));
 
   // ---- user engagement ----
-  const typeOf = (id) => usersById.get(id)?.userType ?? 'external';
+  // Three groups: students, external (registered visitors) and guests
+  // ("Play as Guest", isGuest). Guests count in every activity figure; a guest
+  // who has saved their account counts as external from then on.
+  const groupOfUser = (u) => (u?.isGuest ? 'guest' : u?.userType === 'student' ? 'student' : 'external');
+  const groupOf = (id) => groupOfUser(usersById.get(id));
+  const countGroup = (list, group) => list.filter((u) => groupOfUser(u) === group).length;
   const activeIds = new Set(periodCompletions.map((c) => c.userId));
   const returningIds = [...activeIds].filter((id) => (firstCompletion.get(id) ?? Infinity) < start);
-  const newUsers = players.filter((u) => inRange(u.createdAt?.getTime()));
+  const newAccounts = players.filter((u) => inRange(u.createdAt?.getTime()));
+  const newUsers = newAccounts.filter((u) => !u.isGuest);
+  const registeredUsers = players.filter((u) => !u.isGuest);
+
+  // Guests who saved their account (linked Google or email) in the period,
+  // out of every guest account that existed during it: started before the
+  // period ended and not already saved before it began.
+  const savedInPeriod = players.filter((u) => inRange(u.convertedFromGuestAt?.getTime()));
+  const guestPool = players.filter((u) => {
+    const created = u.createdAt?.getTime();
+    if (created != null && created >= end) return false;
+    if (u.isGuest) return true;
+    const saved = u.convertedFromGuestAt?.getTime();
+    return saved != null && saved >= start;
+  });
+
   const engagement = {
-    registered: players.length,
-    students: players.filter((u) => u.userType === 'student').length,
-    external: players.filter((u) => u.userType !== 'student').length,
+    accounts: players.length,
+    registered: registeredUsers.length,
+    students: countGroup(players, 'student'),
+    external: countGroup(players, 'external'),
+    guests: countGroup(players, 'guest'),
     newUsers: newUsers.length,
-    newStudents: newUsers.filter((u) => u.userType === 'student').length,
+    newStudents: countGroup(newAccounts, 'student'),
+    newExternal: countGroup(newAccounts, 'external'),
+    newGuests: countGroup(newAccounts, 'guest'),
+    guestsSaved: savedInPeriod.length,
+    guestPool: guestPool.length,
     active: activeIds.size,
-    activeStudents: [...activeIds].filter((id) => typeOf(id) === 'student').length,
-    activeExternal: [...activeIds].filter((id) => typeOf(id) !== 'student').length,
+    activeStudents: [...activeIds].filter((id) => groupOf(id) === 'student').length,
+    activeExternal: [...activeIds].filter((id) => groupOf(id) === 'external').length,
+    activeGuests: [...activeIds].filter((id) => groupOf(id) === 'guest').length,
     returning: returningIds.length,
     firstTime: activeIds.size - returningIds.length,
     seen: players.filter((u) => inRange(u.lastSignInAt?.getTime())).length,
@@ -164,6 +191,7 @@ export function computeAnalytics({ range, users, records, quests, locations, fee
     }
   }
   for (const u of newUsers) {
+    // registered sign-ups only; guests are counted in "Joined in this period"
     const row = byDay.get(dayKey(u.createdAt.getTime()));
     if (row) row.signups += 1;
   }
