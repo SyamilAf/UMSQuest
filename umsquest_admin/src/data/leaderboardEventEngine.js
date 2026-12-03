@@ -33,6 +33,9 @@ const STALE_MS = 30 * 60 * 1000;
 const LOCK_MS = 5 * 60 * 1000;
 const QUESTS_MS = 10 * 60 * 1000;
 const USERS_MS = 60 * 60 * 1000;
+// Guest profiles are re-read sooner, so a guest who saves their account
+// starts counting on the next refresh instead of up to an hour later.
+const GUEST_USERS_MS = 5 * 60 * 1000;
 
 const millis = (v) => (v?.toMillis ? v.toMillis() : v instanceof Date ? v.getTime() : typeof v === 'number' ? v : null);
 
@@ -52,7 +55,8 @@ async function loadUsers(ids, force) {
   const now = Date.now();
   const missing = ids.filter((id) => {
     const c = userCache.get(id);
-    return force || !c || now - c.at > USERS_MS;
+    const ttl = c?.data?.isGuest === true ? GUEST_USERS_MS : USERS_MS;
+    return force || !c || now - c.at > ttl;
   });
   for (let i = 0; i < missing.length; i += 30) {
     const chunk = missing.slice(i, i + 30);
@@ -66,6 +70,9 @@ async function loadUsers(ids, force) {
 function eligible(user, eligibility) {
   if (!user || user.role === 'admin') return false;
   if ((user.accountStatus ?? 'active') !== 'active') return false;
+  // Guests are left out of standings and prizes while they are still guests;
+  // once they save their account (isGuest false) they count normally.
+  if (user.isGuest === true) return false;
   const type = user.userType === 'student' ? 'student' : 'external';
   return eligibility === 'all' || eligibility === type;
 }

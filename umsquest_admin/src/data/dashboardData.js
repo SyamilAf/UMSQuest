@@ -33,6 +33,7 @@ export function useNewFeedback() {
 
 /** Looks up display names for a set of user IDs, caching across renders. */
 const nameCache = new Map();
+const guestIds = new Set(); // ids whose profile says isGuest: true
 function useUserNames(userIds) {
   const key = [...new Set(userIds)].sort().join(',');
   const [, force] = useState(0);
@@ -45,7 +46,10 @@ function useUserNames(userIds) {
       missing.map(async (id) => {
         try {
           const snap = await getDoc(doc(db, 'users', id));
-          nameCache.set(id, snap.exists() ? snap.data().displayName || 'Player' : 'Player');
+          const data = snap.exists() ? snap.data() : null;
+          if (data?.isGuest === true) guestIds.add(id);
+          else guestIds.delete(id);
+          nameCache.set(id, data?.displayName || 'Player');
         } catch {
           nameCache.set(id, 'Player');
         }
@@ -105,7 +109,8 @@ export function useDashboardData() {
     [],
   );
   const topPlayers = useLiveQuery(
-    () => query(collection(db, 'leaderboardEntries'), orderBy('totalPoints', 'desc'), limit(5)),
+    // A few extra so the list still has five after guests are dropped.
+    () => query(collection(db, 'leaderboardEntries'), orderBy('totalPoints', 'desc'), limit(10)),
     [],
   );
 
@@ -129,8 +134,13 @@ export function useDashboardData() {
   const userIds = [
     ...recentCompletions.docs.map((d) => d.userId),
     ...recentClaims.docs.map((d) => d.userId),
+    ...topPlayers.docs.map((d) => d.id),
   ].filter(Boolean);
   const nameOf = useUserNames(userIds);
+
+  // Guests never appear in Top Players (wait until each profile is known).
+  const topChecked = topPlayers.docs.every((p) => nameCache.has(p.id));
+  const topNonGuests = topPlayers.docs.filter((p) => !guestIds.has(p.id)).slice(0, 5);
 
   const activity = useMemo(() => {
     const items = [];
@@ -204,7 +214,7 @@ export function useDashboardData() {
     },
     activity,
     activityLoading,
-    topPlayers: topPlayers.docs,
-    topPlayersLoading: topPlayers.loading,
+    topPlayers: topNonGuests,
+    topPlayersLoading: topPlayers.loading || !topChecked,
   };
 }

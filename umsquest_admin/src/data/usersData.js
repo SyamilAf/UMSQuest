@@ -28,6 +28,10 @@ function normalizeUser(d) {
     bio: d.bio ?? null,
     photoBase64: d.photoBase64 ?? null,
     role: d.role ?? null,
+    // "Play as Guest" accounts (Firebase Anonymous Auth). userType stays
+    // 'external'; isGuest turns false when the player saves their account.
+    isGuest: d.isGuest === true,
+    convertedFromGuestAt: toDate(d.convertedFromGuestAt),
   };
 }
 

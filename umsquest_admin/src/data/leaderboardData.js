@@ -92,8 +92,8 @@ function useEntries() {
 }
 
 /**
- * Both permanent leaderboards. Suspended, deleted and admin accounts are
- * left out, the same as in the app.
+ * Both permanent leaderboards. Suspended, deleted, admin and guest accounts
+ * are left out, the same as in the app.
  */
 export function useLeaderboards(period = 'all') {
   const { users, loading: usersLoading, error: usersError } = useUsers();
@@ -105,6 +105,7 @@ export function useLeaderboards(period = 'all') {
     for (const e of entries.entries) {
       const u = byId.get(e.id);
       if (!u || u.accountStatus !== 'active') continue;
+      if (u.isGuest) continue; // guests are ranked once they save their account
       list.push({
         id: e.id,
         name: u.displayName || e.displayName || 'Explorer',
