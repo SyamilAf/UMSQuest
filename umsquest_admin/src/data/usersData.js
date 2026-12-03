@@ -32,6 +32,8 @@ function normalizeUser(d) {
     // 'external'; isGuest turns false when the player saves their account.
     isGuest: d.isGuest === true,
     convertedFromGuestAt: toDate(d.convertedFromGuestAt),
+    // Written by the app once a day while a guest plays (guests never sign in again).
+    lastActiveAt: toDate(d.lastActiveAt),
   };
 }
 

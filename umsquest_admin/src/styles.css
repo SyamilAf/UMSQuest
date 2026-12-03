@@ -2174,3 +2174,14 @@ a.status-chip:hover { background: rgba(255, 255, 255, 0.22); }
 .stat-grid.five { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 1280px) { .stat-grid.five { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .stat-grid.five { grid-template-columns: 1fr; } }
+
+/* Users page: Clear inactive guests */
+.clear-guests-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: #344054; font-weight: 600; }
+.clear-guests-list {
+  list-style: none; margin: 0; padding: 4px 12px; max-height: 240px; overflow-y: auto;
+  border-radius: 14px; background: #fafbfc; border: 1px solid #eef1f5;
+}
+.clear-guests-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 9px 0; font-size: 13.5px; }
+.clear-guests-list li + li { border-top: 1px solid #eef1f5; }
+.clear-guests-list li strong { color: var(--navy-950); }
+.clear-guests-list li span { color: #7a8599; }

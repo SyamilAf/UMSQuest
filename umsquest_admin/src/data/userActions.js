@@ -121,3 +121,95 @@ export async function reactivateUser(userId, { adminId }) {
     suspensionReason: deleteField(),
   });
 }
+
+// ---------- Clear inactive guests ----------
+const DAY_MS = 24 * 60 * 60 * 1000;
+const millisOf = (v) => (v?.toMillis ? v.toMillis() : v instanceof Date ? v.getTime() : null);
+function latestMillis(...values) {
+  let best = null;
+  for (const v of values) {
+    const ms = millisOf(v);
+    if (ms != null && ms > 0 && (best == null || ms > best)) best = ms;
+  }
+  return best;
+}
+
+/**
+ * Guests ("Play as Guest", isGuest) with no activity for `days` days.
+ * Activity = the latest of: account started, last sign-in, lastActiveAt (the
+ * app writes it once a day while a guest plays), any quest started or
+ * completed, any quiz attempt and any reward claimed. A guest with no dates
+ * at all is left alone. Registered users (and guests who saved their
+ * account) are never included.
+ *
+ * users: from useUsers(). Returns { inactive: [{ user, lastActive, quests }],
+ * unfinished: [user] } where unfinished are guests whose deletion stopped.
+ */
+export async function findInactiveGuests(users, days) {
+  const cutoff = Date.now() - days * DAY_MS;
+  const unfinished = users.filter((u) => u.isGuest && u.accountStatus === 'deleted');
+  const activity = new Map();
+  for (const u of users) {
+    if (!u.isGuest || u.accountStatus === 'deleted') continue;
+    const last = latestMillis(u.createdAt, u.lastSignInAt, u.lastActiveAt);
+    // Only guests whose profile already looks old need their records checked.
+    if (last != null && last < cutoff) activity.set(u.id, { user: u, last, quests: 0 });
+  }
+
+  const ids = [...activity.keys()];
+  for (let i = 0; i < ids.length; i += 30) {
+    const chunk = ids.slice(i, i + 30);
+    const [progress, rewards] = await Promise.all([
+      getDocs(query(collection(db, 'questProgress'), where('userId', 'in', chunk))),
+      getDocs(query(collection(db, 'userRewards'), where('userId', 'in', chunk))),
+    ]);
+    progress.forEach((d) => {
+      const p = d.data();
+      const a = activity.get(p.userId);
+      if (!a) return;
+      const ms = latestMillis(
+        p.startedAt,
+        p.completedAt,
+        p.updatedAt,
+        ...(Array.isArray(p.completions) ? p.completions.map((c) => c?.completedAt) : []),
+        ...(Array.isArray(p.quizAttempts) ? p.quizAttempts.flatMap((t) => [t?.startedAt, t?.finishedAt]) : []),
+      );
+      if (ms != null && ms > a.last) a.last = ms;
+      if (p.isCompleted === true) a.quests += 1;
+    });
+    rewards.forEach((d) => {
+      const r = d.data();
+      const a = activity.get(r.userId);
+      const ms = latestMillis(r.claimedAt);
+      if (a && ms != null && ms > a.last) a.last = ms;
+    });
+  }
+
+  const inactive = [...activity.values()]
+    .filter((a) => a.last < cutoff)
+    .map((a) => ({ user: a.user, lastActive: new Date(a.last), quests: a.quests }))
+    .sort((x, y) => x.lastActive - y.lastActive);
+  return { inactive, unfinished };
+}
+
+/**
+ * Deletes each guest with deleteUserAccount (the same as Delete account),
+ * one after another. A guest that fails stays locked as "Deletion
+ * unfinished" and is picked up by the next run.
+ */
+export async function clearGuests(userIds, { adminId, onProgress = () => {} }) {
+  const failed = [];
+  let permissionDenied = false;
+  for (let i = 0; i < userIds.length; i += 1) {
+    onProgress(i, userIds.length);
+    try {
+      await deleteUserAccount(userIds[i], { adminId });
+    } catch (error) {
+      console.warn('[clear guests]', userIds[i], error);
+      if (error?.code === 'permission-denied') permissionDenied = true;
+      failed.push(userIds[i]);
+    }
+  }
+  onProgress(userIds.length, userIds.length);
+  return { cleared: userIds.length - failed.length, failed, permissionDenied };
+}

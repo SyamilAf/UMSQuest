@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
 import '../platform/google_popup_sign_in_io.dart'
@@ -461,6 +462,27 @@ class AuthService extends ChangeNotifier {
     _accountStatusSub = null;
   }
 
+  /// Guests stay signed in, so they never get a new "Last sign-in". Instead,
+  /// once a day when a guest opens the app, record lastActiveAt so the admin
+  /// portal's "Clear inactive guests" doesn't remove someone still playing.
+  /// Best-effort, like _recordSignIn.
+  Future<void> _recordGuestActivity(String userId) async {
+    try {
+      final now = DateTime.now();
+      final today = '${now.year}-${now.month}-${now.day}';
+      final key = 'guestActiveDay_$userId';
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(key) == today) return;
+      await _db.collection('users').doc(userId).set(
+        {'lastActiveAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+      await prefs.setString(key, today);
+    } catch (_) {
+      // Not critical.
+    }
+  }
+
   /// Records the time of a real sign-in for the admin portal's "Last sign-in".
   /// Best-effort: never blocks or fails a sign-in.
   Future<void> _recordSignIn(String userId) async {
@@ -631,6 +653,9 @@ class AuthService extends ChangeNotifier {
       _userProfile = profile;
       _profileMissing = profile == null && confirmedMissing;
       _startAccountStatusWatch(user.uid);
+      if (user.isAnonymous && profile != null && profile.isGuest) {
+        unawaited(_recordGuestActivity(user.uid));
+      }
     } finally {
       _loading = false;
       notifyListeners();

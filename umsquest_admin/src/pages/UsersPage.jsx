@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
+import ClearGuestsDialog from '../components/ClearGuestsDialog';
 import UserDetailDrawer from '../components/UserDetailDrawer';
+import { useAuth } from '../auth/AuthContext';
 import { StatusChip, TypeChip } from '../components/UserChips';
 import { useUsers } from '../data/usersData';
 
@@ -48,6 +50,8 @@ export default function UsersPage() {
   const { userId } = useParams();
   const navigate = useNavigate();
   const { users, loading, error } = useUsers();
+  const { user: admin } = useAuth();
+  const [clearing, setClearing] = useState(false);
 
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
@@ -126,11 +130,18 @@ export default function UsersPage() {
       <section className="panel">
         <div className="panel-head">
           <h3>User Directory</h3>
-          {!loading && (
-            <span className="pill">
-              {filtersActive ? `${fmt(filtered.length)} of ${fmt(users.length)}` : fmt(users.length)}
-            </span>
-          )}
+          <div className="lb-head-actions">
+            {!loading && users.some((u) => u.isGuest) && (
+              <button type="button" className="btn btn-ghost-danger" onClick={() => setClearing(true)}>
+                Clear inactive guests
+              </button>
+            )}
+            {!loading && (
+              <span className="pill">
+                {filtersActive ? `${fmt(filtered.length)} of ${fmt(users.length)}` : fmt(users.length)}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="toolbar">
@@ -202,6 +213,8 @@ export default function UsersPage() {
           </>
         )}
       </section>
+
+      {clearing && <ClearGuestsDialog users={users} adminId={admin?.uid ?? null} onClose={() => setClearing(false)} />}
 
       {userId && (
         <UserDetailDrawer
