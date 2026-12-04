@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'app_layout.dart';
 import 'user_avatar.dart';
 
 /// On-map panels for navigation mode: the "Head to ..." banner, the
@@ -153,16 +154,25 @@ class NavDistanceCard extends StatelessWidget {
         children: [
           const Icon(Icons.directions_walk_rounded, color: _green, size: 28),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(distance, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF10231D))),
-              Text(
-                straightLine ? '~$time · direct line' : '~$time',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
-              ),
-            ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  distance,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF10231D)),
+                ),
+                Text(
+                  straightLine ? '~$time · direct line' : '~$time',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -211,8 +221,9 @@ class NearbyPlaceCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: SizedBox(
-                  width: 92,
-                  height: 92,
+                  // A little smaller on narrow phones to leave room for the text.
+                  width: AppLayout.isCompact(context) ? 72 : 92,
+                  height: AppLayout.isCompact(context) ? 72 : 92,
                   child: thumb != null
                       ? Image.memory(thumb!, fit: BoxFit.cover, gaplessPlayback: true)
                       : Container(
@@ -312,21 +323,25 @@ class PlayerPlaceChip extends StatelessWidget {
             child: UserAvatar(photoBase64: photoBase64, initial: initial, backgroundColor: avatarColor, radius: 18),
           ),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('You', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF10231D))),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 170),
-                child: Text(
-                  place,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
+          // Flexible so the chip shrinks on narrow phones instead of
+          // running under the My-location button.
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('You', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF10231D))),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: Text(
+                    place,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -410,128 +425,152 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
             ),
           ),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  ScaleTransition(
-                    scale: pop,
-                    child: SizedBox(
-                      width: 260,
-                      height: 230,
-                      child: Stack(
-                        alignment: Alignment.topCenter,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Short screens get a smaller medallion; whatever is still
+                // too tall (landscape, large text) scrolls instead of overflowing.
+                final medal = constraints.maxHeight < 620 ? 0.75 : 1.0;
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight - 12),
+                    child: IntrinsicHeight(
+                      child: Column(
                         children: [
-                          // Gold medallion with the place's photo.
+                          const Spacer(flex: 2),
+                          ScaleTransition(
+                            scale: pop,
+                            child: SizedBox(
+                              width: 260 * medal,
+                              height: 230 * medal,
+                              child: FittedBox(
+                                child: SizedBox(
+                                  width: 260,
+                                  height: 230,
+                                  child: Stack(
+                                    alignment: Alignment.topCenter,
+                                    children: [
+                                      // Gold medallion with the place's photo.
+                                      Container(
+                                        width: 190,
+                                        height: 190,
+                                        padding: const EdgeInsets.all(7),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [Color(0xFFFFE08A), Color(0xFFE2A400), Color(0xFFFFD45C)],
+                                          ),
+                                          boxShadow: [BoxShadow(color: const Color(0xFFFFD45C).withValues(alpha: 0.5), blurRadius: 40, spreadRadius: 4)],
+                                        ),
+                                        child: ClipOval(
+                                          child: widget.thumb != null
+                                              ? Image.memory(widget.thumb!, fit: BoxFit.cover)
+                                              : Container(
+                                                  color: const Color(0xFFE3F6ED),
+                                                  child: Icon(widget.icon, color: _green, size: 80),
+                                                ),
+                                        ),
+                                      ),
+                                      // Ribbon banner across the bottom of the medallion.
+                                      Positioned(
+                                        top: 160,
+                                        child: Container(
+                                          constraints: const BoxConstraints(maxWidth: 260),
+                                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(colors: [Color(0xFFE2A400), Color(0xFFFFD45C), Color(0xFFE2A400)]),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: const Color(0xFFFFF3C4), width: 1.5),
+                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                                          ),
+                                          // Stays inside the medallion's width with large text.
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              widget.firstTime ? 'Location Discovered!' : 'You’ve Arrived!',
+                                              maxLines: 1,
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _deepGreen, fontStyle: FontStyle.italic),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            widget.name,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
+                          ),
+                          if (widget.rewardText != null) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.star_rounded, color: Color(0xFFFFD45C), size: 26),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    widget.rewardText!,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Color(0xFFFFD45C), fontWeight: FontWeight.w900, fontSize: 17),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 18),
                           Container(
-                            width: 190,
-                            height: 190,
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFFFFE08A), Color(0xFFE2A400), Color(0xFFFFD45C)],
-                              ),
-                              boxShadow: [BoxShadow(color: const Color(0xFFFFD45C).withValues(alpha: 0.5), blurRadius: 40, spreadRadius: 4)],
-                            ),
-                            child: ClipOval(
-                              child: widget.thumb != null
-                                  ? Image.memory(widget.thumb!, fit: BoxFit.cover)
-                                  : Container(
-                                      color: const Color(0xFFE3F6ED),
-                                      child: Icon(widget.icon, color: _green, size: 80),
-                                    ),
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                            child: Text(
+                              widget.message,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF30423C)),
                             ),
                           ),
-                          // Ribbon banner across the bottom of the medallion.
-                          Positioned(
-                            top: 160,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(colors: [Color(0xFFE2A400), Color(0xFFFFD45C), Color(0xFFE2A400)]),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFFFF3C4), width: 1.5),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
-                              ),
-                              child: Text(
-                                widget.firstTime ? 'Location Discovered!' : 'You’ve Arrived!',
-                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _deepGreen, fontStyle: FontStyle.italic),
+                          const Spacer(flex: 3),
+                          if (widget.primaryLabel != null && widget.onPrimary != null) ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: widget.onPrimary,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _gold,
+                                  padding: const EdgeInsets.symmetric(vertical: 15),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                ),
+                                child: Text(widget.primaryLabel!, style: const TextStyle(color: _deepGreen, fontWeight: FontWeight.w900, fontSize: 16)),
                               ),
                             ),
+                            const SizedBox(height: 10),
+                          ],
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: widget.onContinue,
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Colors.white, width: 1.6),
+                                padding: const EdgeInsets.symmetric(vertical: 15),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              ),
+                              child: const Text('Continue', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                            ),
                           ),
+                          const SizedBox(height: 20),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    widget.name,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
-                  ),
-                  if (widget.rewardText != null) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.star_rounded, color: Color(0xFFFFD45C), size: 26),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            widget.rewardText!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Color(0xFFFFD45C), fontWeight: FontWeight.w900, fontSize: 17),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-                    child: Text(
-                      widget.message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF30423C)),
-                    ),
-                  ),
-                  const Spacer(flex: 3),
-                  if (widget.primaryLabel != null && widget.onPrimary != null) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: widget.onPrimary,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _gold,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        ),
-                        child: Text(widget.primaryLabel!, style: const TextStyle(color: _deepGreen, fontWeight: FontWeight.w900, fontSize: 16)),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: widget.onContinue,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white, width: 1.6),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                      ),
-                      child: const Text('Continue', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],

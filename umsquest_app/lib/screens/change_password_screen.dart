@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 
 /// Change Password, as a real two-stage flow:
 ///   1. Verify the CURRENT password for real (Firebase has no separate
@@ -156,7 +157,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Widget _buildResetSentView(AppColors colors) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -196,7 +197,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Widget _buildFormView(AppColors colors) {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        AppLayout.pagePadding(context, regular: 20),
+        20,
+        AppLayout.pagePadding(context, regular: 20),
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         if (!_isVerified) ...[
           Text('Current Password', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),

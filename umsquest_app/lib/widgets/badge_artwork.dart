@@ -201,84 +201,92 @@ Future<void> showBadgeDetailSheet(
       final hidden = !earned && badge.isSecret;
       final color = rarityColor(badge.rarity);
       final p = progress;
+      // Scrolls and stays under 85% of the screen, for short phones,
+      // landscape and large text.
       return SafeArea(
         top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(color: colors.divider, borderRadius: BorderRadius.circular(2)),
-              ),
-              BadgeArtwork(badge: badge, earned: earned, size: 128),
-              const SizedBox(height: 16),
-              Text(
-                hidden ? 'Secret badge' : badge.name,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}${badge.isStudentOnly ? ' · Students' : ''}',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
-              ),
-              const SizedBox(height: 12),
-              if (!hidden && badge.description.isNotEmpty)
-                Text(
-                  badge.description,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, height: 1.4, color: colors.textPrimary),
-                ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: earned ? colors.successBackground : colors.cardBackgroundSubtle,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.cardBackground,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(color: colors.divider, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  BadgeArtwork(badge: badge, earned: earned, size: 128),
+                  const SizedBox(height: 16),
+                  Text(
+                    hidden ? 'Secret badge' : badge.name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}${badge.isStudentOnly ? ' · Students' : ''}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!hidden && badge.description.isNotEmpty)
                     Text(
-                      earned
-                          ? 'Earned${earnedAt != null ? ' on ${earnedAt.day} ${_months[earnedAt.month - 1]} ${earnedAt.year}' : ''}'
-                          : (hidden ? 'Keep exploring to discover this badge.' : requirement),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        color: earned ? colors.successText : colors.textPrimary,
-                      ),
+                      badge.description,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, height: 1.4, color: colors.textPrimary),
                     ),
-                    if (!earned && !hidden && p != null && p.$2 > 0) ...[
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: (p.$1 / p.$2).clamp(0, 1).toDouble(),
-                          minHeight: 7,
-                          backgroundColor: colors.progressTrack,
-                          valueColor: AlwaysStoppedAnimation(color),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: earned ? colors.successBackground : colors.cardBackgroundSubtle,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          earned
+                              ? 'Earned${earnedAt != null ? ' on ${earnedAt.day} ${_months[earnedAt.month - 1]} ${earnedAt.year}' : ''}'
+                              : (hidden ? 'Keep exploring to discover this badge.' : requirement),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            color: earned ? colors.successText : colors.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${p.$1 > p.$2 ? p.$2 : p.$1} / ${p.$2}',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textSecondary),
-                      ),
-                    ],
-                  ],
-                ),
+                        if (!earned && !hidden && p != null && p.$2 > 0) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: (p.$1 / p.$2).clamp(0, 1).toDouble(),
+                              minHeight: 7,
+                              backgroundColor: colors.progressTrack,
+                              valueColor: AlwaysStoppedAnimation(color),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${p.$1 > p.$2 ? p.$2 : p.$1} / ${p.$2}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textSecondary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );
@@ -305,66 +313,73 @@ Future<void> showBadgesUnlocked(BuildContext context, List<CampusBadge> badges) 
       pageBuilder: (dialogContext, _, __) {
         final colors = AppColors.of(dialogContext);
         final color = rarityColor(badge.rarity);
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Material(
-              color: colors.cardBackground,
-              borderRadius: BorderRadius.circular(26),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'BADGE UNLOCKED!',
-                      style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1.2),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]),
-                      ),
-                      child: BadgeArtwork(badge: badge, earned: true, size: 140),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      badge.name,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
-                    ),
-                    if (badge.description.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        badge.description,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13.5, height: 1.4, color: colors.textSecondary),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.brandGreen,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        // Scrolls when taller than the screen (landscape, large text) and
+        // keeps to a phone-card width.
+        return SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Material(
+                  color: colors.cardBackground,
+                  borderRadius: BorderRadius.circular(26),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'BADGE UNLOCKED!',
+                          style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1.2),
                         ),
-                        child: Text(
-                          isLast ? 'Awesome!' : 'Next (${badges.length - i - 1} more)',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]),
+                          ),
+                          child: BadgeArtwork(badge: badge, earned: true, size: 140),
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                        Text(
+                          badge.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
+                        ),
+                        if (badge.description.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            badge.description,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13.5, height: 1.4, color: colors.textSecondary),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.brandGreen,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            child: Text(
+                              isLast ? 'Awesome!' : 'Next (${badges.length - i - 1} more)',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

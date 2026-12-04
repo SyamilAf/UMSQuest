@@ -157,54 +157,75 @@ class QuestCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Row(
-                children: [
-                  Icon(Icons.location_on, size: 13, color: colors.textSecondary),
-                  const SizedBox(width: 3),
-                  Expanded(
-                    child: Text(
-                      quest.locationName.isNotEmpty ? quest.locationName : (quest.isQuiz ? 'Answer anywhere' : ''),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textSecondary),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
-                  const SizedBox(width: 3),
-                  Text('${quest.xpReward} XP', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
-                  const SizedBox(width: 3),
-                  Text('${quest.points}pts', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
-                  const SizedBox(width: 8),
-                  if (isCompleted)
-                    const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Done', style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.w800, fontSize: 12)),
-                      SizedBox(width: 3),
-                      Icon(Icons.check_circle, size: 14, color: Color(0xFF15803D)),
-                    ])
-                  else
-                    ElevatedButton(
-                      onPressed: isLocked ? null : onTap,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandGreen,
-                        disabledBackgroundColor: colors.progressTrack,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                        minimumSize: const Size(0, 0),
-                      ),
+              // On a narrow card (small phone or large text) the place name
+              // gets its own line, so the rewards and button don't squeeze
+              // it down to "...".
+              child: LayoutBuilder(builder: (context, constraints) {
+                final place = Row(
+                  children: [
+                    Icon(Icons.location_on, size: 13, color: colors.textSecondary),
+                    const SizedBox(width: 3),
+                    Expanded(
                       child: Text(
-                        isLocked ? 'Locked' : 'Go',
-                        style: TextStyle(color: isLocked ? colors.textSecondary : Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                        quest.locationName.isNotEmpty ? quest.locationName : (quest.isQuiz ? 'Answer anywhere' : ''),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textSecondary),
                       ),
                     ),
-                ],
-              ),
+                  ],
+                );
+                final stacked = constraints.maxWidth < MediaQuery.textScalerOf(context).scale(300);
+                if (!stacked) return Row(children: [Expanded(child: place), ..._rewardsAndAction(colors, isCompleted, isLocked)]);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    place,
+                    const SizedBox(height: 8),
+                    Row(children: _rewardsAndAction(colors, isCompleted, isLocked, pushRight: true)),
+                  ],
+                );
+              }),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// XP, points and the Go/Locked button (or "Done").
+  List<Widget> _rewardsAndAction(AppColors colors, bool isCompleted, bool isLocked, {bool pushRight = false}) {
+    return [
+      if (!pushRight) const SizedBox(width: 8),
+      const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
+      const SizedBox(width: 3),
+      Text('${quest.xpReward} XP', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+      const SizedBox(width: 8),
+      const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
+      const SizedBox(width: 3),
+      Text('${quest.points}pts', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
+      if (pushRight) const Spacer() else const SizedBox(width: 8),
+      if (isCompleted)
+        const Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('Done', style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.w800, fontSize: 12)),
+          SizedBox(width: 3),
+          Icon(Icons.check_circle, size: 14, color: Color(0xFF15803D)),
+        ])
+      else
+        ElevatedButton(
+          onPressed: isLocked ? null : onTap,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.brandGreen,
+            disabledBackgroundColor: colors.progressTrack,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            minimumSize: const Size(0, 0),
+          ),
+          child: Text(
+            isLocked ? 'Locked' : 'Go',
+            style: TextStyle(color: isLocked ? colors.textSecondary : Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+          ),
+        ),
+    ];
   }
 }
 

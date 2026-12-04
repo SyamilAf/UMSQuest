@@ -99,89 +99,93 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
           boxShadow: [BoxShadow(color: colors.shadow, blurRadius: 30, offset: const Offset(0, 12))],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Banner + avatar frame -- the "game card" part.
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: [rankColor, rankColor.withValues(alpha: 0.5)]),
+        // Scrolls when the card is taller than the screen (landscape,
+        // large text, a long bio).
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Banner + avatar frame -- the "game card" part.
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: [rankColor, rankColor.withValues(alpha: 0.5)]),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackground),
+                        child: _isPublic
+                            ? FramedAvatar(
+                                frameId: entry.frameId,
+                                photoBase64: entry.photoBase64,
+                                initial: entry.displayName.isNotEmpty ? entry.displayName[0].toUpperCase() : '?',
+                                backgroundColor: AppColors.headerGradientStart,
+                                radius: 40,
+                              )
+                            : CircleAvatar(
+                                radius: 40,
+                                backgroundColor: colors.progressTrack,
+                                child: Icon(Icons.lock, color: colors.iconMuted, size: 32),
+                              ),
+                      ),
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackground),
-                      child: _isPublic
-                          ? FramedAvatar(
-                              frameId: entry.frameId,
-                              photoBase64: entry.photoBase64,
-                              initial: entry.displayName.isNotEmpty ? entry.displayName[0].toUpperCase() : '?',
-                              backgroundColor: AppColors.headerGradientStart,
-                              radius: 40,
-                            )
-                          : CircleAvatar(
-                              radius: 40,
-                              backgroundColor: colors.progressTrack,
-                              child: Icon(Icons.lock, color: colors.iconMuted, size: 32),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(entry.displayName, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                  if (_isPublic) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.workspace_premium, size: 13, color: Color(0xFFF2A93B)),
-                              const SizedBox(width: 4),
-                              Text('Lvl ${entry.level}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-                            ],
-                          ),
-                        ),
-                        if (widget.rank != null) ...[
-                          const SizedBox(width: 8),
+                    const SizedBox(height: 12),
+                    Text(entry.displayName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                    if (_isPublic) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.emoji_events, size: 13, color: rankColor),
+                                const Icon(Icons.workspace_premium, size: 13, color: Color(0xFFF2A93B)),
                                 const SizedBox(width: 4),
-                                Text('Rank #${widget.rank}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                                Text('Lvl ${entry.level}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
                               ],
                             ),
                           ),
+                          if (widget.rank != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.emoji_events, size: 13, color: rankColor),
+                                  const SizedBox(width: 4),
+                                  Text('Rank #${widget.rank}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
 
-            // Body
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-              child: _isPublic ? _buildPublicBody(colors) : _buildPrivateBody(colors),
-            ),
-          ],
+              // Body
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: _isPublic ? _buildPublicBody(colors) : _buildPrivateBody(colors),
+              ),
+            ],
+          ),
         ),
       ),
     );

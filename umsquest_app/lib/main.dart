@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -12,11 +13,17 @@ import 'screens/app_root.dart';
 import 'services/auth_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_colors.dart';
+import 'widgets/app_layout.dart';
 import 'widgets/maintenance_gate.dart';
 import 'widgets/web_phone_frame.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The Android app is portrait only. (Browsers ignore this; the web build
+  // shows its centred phone frame in landscape instead.)
+  if (!kIsWeb) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   // Web: clean URLs and edge-to-edge on iPhones. Nothing on Android/iOS.
   setUpWebApp();
 
@@ -73,10 +80,15 @@ class UMSQuestApp extends StatelessWidget {
             // Maintenance mode (set by an admin) covers every screen,
             // including sign-in and anything pushed on top of AppRoot.
             builder: (context, child) {
-              final app = MaintenanceGate(child: child ?? const SizedBox.shrink());
+              // Follow the system text size up to 1.3x: larger accessibility
+              // sizes are shown at 1.3x so layouts don't break.
+              final app = MediaQuery.withClampedTextScaling(
+                maxScaleFactor: AppLayout.maxTextScale,
+                child: MaintenanceGate(child: child ?? const SizedBox.shrink()),
+              );
               // Web only: the iPhone's notch/home-bar insets for SafeArea,
-              // and a phone-width frame on wide screens. Android/iOS get
-              // `app` exactly as before.
+              // and a phone-width frame on wide screens. Android/iOS use
+              // `app` as it is.
               return kIsWeb ? WebSafeAreaInsets(child: WebPhoneFrame(child: app)) : app;
             },
           );

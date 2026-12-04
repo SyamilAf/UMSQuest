@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
 
 /// Lets the user change their display name, bio, and profile photo.
@@ -141,7 +142,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
-      body: Column(
+      // Header and form scroll together, so with the keyboard open on a
+      // short screen the header moves away instead of squeezing the fields.
+      body: ListView(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           Container(
             width: double.infinity,
@@ -201,9 +205,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
+          Padding(
+            padding: EdgeInsets.all(AppLayout.pagePadding(context, regular: 20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Display Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
                 const SizedBox(height: 6),

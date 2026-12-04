@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
@@ -300,7 +302,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
+      // expand: always the full screen width, whatever the content's width.
       body: Stack(
+        fit: StackFit.expand,
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 90),
@@ -325,7 +329,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Transform.translate(
                   offset: const Offset(0, -20),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
+                    padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 22, AppLayout.pagePadding(context), 8),
                     decoration: BoxDecoration(
                       color: colors.scaffoldBackground,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -547,8 +551,9 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final side = AppLayout.pagePadding(context, regular: 20);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: EdgeInsets.fromLTRB(side, 20, side, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -561,9 +566,11 @@ class _DashboardHeader extends StatelessWidget {
                   children: [
                     Icon(isStudent ? greeting.icon : Icons.explore, size: 16, color: const Color(0xFF14A06E)),
                     const SizedBox(width: 6),
-                    Text(
-                      isStudent ? greeting.text : 'Welcome Back',
-                      style: const TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w700, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        isStudent ? greeting.text : 'Welcome Back',
+                        style: const TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
@@ -653,8 +660,9 @@ class _LevelCard extends StatelessWidget {
     // it's already a dark green gradient brand element, not part of the
     // surrounding page chrome, so it doesn't need a theme-dependent
     // variant (same reasoning as the header banner across the app).
+    final side = AppLayout.pagePadding(context);
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      margin: EdgeInsets.fromLTRB(side, 16, side, 0),
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -679,8 +687,11 @@ class _LevelCard extends StatelessWidget {
                 child: const Icon(Icons.workspace_premium, color: Colors.white, size: 20),
               ),
               const SizedBox(width: 10),
-              Text('Level ${stats.level} Explorer', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-              const Spacer(),
+              // Takes the room left by the chip; wraps instead of overflowing.
+              Expanded(
+                child: Text('Level ${stats.level} Explorer', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
@@ -703,7 +714,10 @@ class _LevelCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Lvl ${stats.level} Explorer', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w600, fontSize: 13)),
+              Flexible(
+                child: Text('Lvl ${stats.level} Explorer', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+              const SizedBox(width: 8),
               Text('${stats.xpIntoCurrentLevel}/${stats.xpTargetForCurrentLevel} XP', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w600, fontSize: 13)),
             ],
           ),
@@ -760,22 +774,29 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      // Flexible: the same spacing as before when they fit; on a narrow
+      // phone with large text each gets an equal share and its label shrinks.
       children: actions.map((action) {
-        return InkWell(
-          onTap: () => onTap(action.label),
-          borderRadius: BorderRadius.circular(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(18)),
-                child: Icon(action.icon, color: AppColors.brandGreen, size: 22),
-              ),
-              const SizedBox(height: 8),
-              Text(action.label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-            ],
+        return Flexible(
+          child: InkWell(
+            onTap: () => onTap(action.label),
+            borderRadius: BorderRadius.circular(18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(18)),
+                  child: Icon(action.icon, color: AppColors.brandGreen, size: 22),
+                ),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(action.label, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                ),
+              ],
+            ),
           ),
         );
       }).toList(),
@@ -818,7 +839,9 @@ class _StudentFeaturesCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text('Student Features', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
+                        Flexible(
+                          child: Text('Student Features', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
+                        ),
                         if (unlocked) ...[
                           const SizedBox(width: 8),
                           Container(
@@ -890,8 +913,10 @@ class _DailyChallengeCard extends StatelessWidget {
             children: [
               const Icon(Icons.local_fire_department, color: Colors.white, size: 17),
               const SizedBox(width: 7),
-              const Text('Daily Challenge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              const Spacer(),
+              const Expanded(
+                child: Text('Daily Challenge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(999)),
@@ -936,13 +961,17 @@ class _FeaturedLocationsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Featured Locations', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            Flexible(
+              child: Text('Featured Locations', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            ),
+            const SizedBox(width: 8),
             TextButton(
               onPressed: () => openCampusMap(context),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
@@ -952,7 +981,9 @@ class _FeaturedLocationsSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 92,
+          // 92 at normal text size; taller with larger text, so a two-line
+          // name still fits.
+          height: math.max(92.0, 20 + 24 + textScaler.scale(13) * 1.2 * 2 + textScaler.scale(11) * 1.3 + 4),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _featuredLocations.length,
@@ -976,7 +1007,12 @@ class _FeaturedLocationsSection extends StatelessWidget {
                   children: [
                     Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 24)),
                     const Spacer(),
-                    Text(location.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                    Text(
+                      location.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                    ),
                     Text('${location.quests} quests', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11)),
                   ],
                 ),
@@ -1010,7 +1046,10 @@ class _TodaysQuestsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Today\'s Quests', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            Flexible(
+              child: Text('Today\'s Quests', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            ),
+            const SizedBox(width: 8),
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),

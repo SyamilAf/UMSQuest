@@ -8,6 +8,7 @@ import '../widgets/guest_save_sheet.dart';
 import '../services/leaderboard_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/player_profile_dialog.dart';
 import '../widgets/framed_avatar.dart';
@@ -165,7 +166,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -216,25 +217,33 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 : _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(child: Text(_error!, style: const TextStyle(color: Colors.red)))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                        ),
+                      )
                     : _entries.isEmpty
                         ? Center(
-                            child: Text(
-                              _mode == _LeaderboardMode.student
-                                  ? 'No student points earned yet -- be the first!'
-                                  : _period == LeaderboardPeriod.weekly
-                                      ? 'No points earned this week yet -- be the first!'
-                                      : _period == LeaderboardPeriod.monthly
-                                          ? 'No points earned this month yet -- be the first!'
-                                          : 'No one has scored any points yet -- be the first!',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                _mode == _LeaderboardMode.student
+                                    ? 'No student points earned yet -- be the first!'
+                                    : _period == LeaderboardPeriod.weekly
+                                        ? 'No points earned this week yet -- be the first!'
+                                        : _period == LeaderboardPeriod.monthly
+                                            ? 'No points earned this month yet -- be the first!'
+                                            : 'No one has scored any points yet -- be the first!',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
+                              ),
                             ),
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                              padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 20, AppLayout.pagePadding(context), 24),
                               children: [
                                 if (auth.isGuest) ...[
                                   _GuestLeaderboardCard(colors: colors),
@@ -301,10 +310,16 @@ class _PeriodTab extends StatelessWidget {
             color: selected ? Colors.white : Colors.white.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white),
+          // One line; shrinks slightly rather than wrapping on 320 px
+          // phones with large text.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white),
+            ),
           ),
         ),
       ),

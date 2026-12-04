@@ -7,6 +7,7 @@ import '../models/campus_quest.dart';
 import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
@@ -172,6 +173,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Leave this quiz?'),
         content: Text(
           widget.quest.maxAttempts != null
@@ -322,7 +324,7 @@ class _QuizScreenState extends State<QuizScreen> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 20, AppLayout.pagePadding(context, regular: 20), 12),
             children: [
               Text(
                 question.question,
@@ -477,7 +479,7 @@ class _QuizScreenState extends State<QuizScreen> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+            padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 24, AppLayout.pagePadding(context, regular: 20), 12),
             children: [
               Center(
                 child: SizedBox(
@@ -516,8 +518,10 @@ class _QuizScreenState extends State<QuizScreen> {
               ),
               if (_completedNow) ...[
                 const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     _RewardChip(
                       icon: Icons.bolt,
@@ -525,7 +529,6 @@ class _QuizScreenState extends State<QuizScreen> {
                       background: const Color(0xFFFEF3C7),
                       foreground: const Color(0xFFB45309),
                     ),
-                    const SizedBox(width: 8),
                     _RewardChip(
                       icon: Icons.star,
                       text: '+${widget.quest.points} pts',

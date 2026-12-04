@@ -10,6 +10,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/quest_card.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
@@ -148,7 +149,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -193,7 +194,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
             child: RefreshIndicator(
               onRefresh: _loadQuests,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
                 children: [
                   if (_selectedFrequency == 'daily')
                     Container(
@@ -207,11 +208,13 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         children: [
                           Icon(Icons.access_time, size: 16, color: colors.warningText),
                           const SizedBox(width: 8),
-                          Text(
-                            'Resets in ${_formatCountdown(_timeUntilReset)}',
-                            style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 12.5),
+                          Expanded(
+                            child: Text(
+                              'Resets in ${_formatCountdown(_timeUntilReset)}',
+                              style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 12.5),
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(
                             '$completedCount/${visibleQuests.length} done',
                             style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12.5),
@@ -290,12 +293,20 @@ class _FrequencyTab extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: selected ? AppColors.brandGreen : Colors.white),
               const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? AppColors.brandGreen : Colors.white,
+              // Shrinks a little rather than overflowing on 320 px phones
+              // with large text.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? AppColors.brandGreen : Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],

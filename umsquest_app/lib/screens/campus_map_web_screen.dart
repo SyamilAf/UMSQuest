@@ -770,9 +770,12 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     final showNearbyCard = navigating && _nearby && !_routing && _discovery == null;
     final trail = _trailPoints();
     final trailArt = _trailArt;
+    // Bottom buttons sit above the home bar / gesture bar on phones that have one.
+    final bottomGap = math.max(32.0, MediaQuery.viewPaddingOf(context).bottom + 16);
 
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           FlutterMap(
             mapController: _mapController,
@@ -881,43 +884,46 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
             ],
           ),
 
-          if (!navigating && (_locationNotice != null || _contentLoadError != null))
+          // Top: the back button (left) and exploration progress (right) in
+          // one row, with any notice underneath, so nothing covers anything.
+          if (!navigating)
             Positioned(
               top: 16,
               left: 16,
               right: 16,
               child: SafeArea(
-                child: MapInfoBanner(colors: colors, message: _contentLoadError ?? _locationNotice!),
-              ),
-            ),
-
-          // Only shown when the map was pushed on top of another screen.
-          if (!navigating && Navigator.of(context).canPop())
-            Positioned(
-              left: 16,
-              top: 16,
-              child: SafeArea(
-                child: FloatingActionButton(
-                  heroTag: 'umsquest_map_back',
-                  mini: true,
-                  backgroundColor: colors.cardBackground,
-                  foregroundColor: AppColors.brandGreen,
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Icon(Icons.arrow_back),
-                ),
-              ),
-            ),
-
-          if (!navigating && _mapQuests.isNotEmpty)
-            Positioned(
-              right: 16,
-              top: 16,
-              child: SafeArea(
-                child: ExplorationProgressCard(
-                  colors: colors,
-                  completed: completed.length,
-                  total: _mapQuests.length,
-                  xp: completedXp,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Only when the map was pushed on top of another screen.
+                        if (Navigator.of(context).canPop())
+                          FloatingActionButton(
+                            heroTag: 'umsquest_map_back',
+                            mini: true,
+                            backgroundColor: colors.cardBackground,
+                            foregroundColor: AppColors.brandGreen,
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Icon(Icons.arrow_back),
+                          ),
+                        const Spacer(),
+                        if (_mapQuests.isNotEmpty)
+                          ExplorationProgressCard(
+                            colors: colors,
+                            completed: completed.length,
+                            total: _mapQuests.length,
+                            xp: completedXp,
+                          ),
+                      ],
+                    ),
+                    if (_locationNotice != null || _contentLoadError != null) ...[
+                      if (Navigator.of(context).canPop() || _mapQuests.isNotEmpty) const SizedBox(height: 8),
+                      MapInfoBanner(colors: colors, message: _contentLoadError ?? _locationNotice!),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -935,22 +941,31 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
           if (navigating && !showNearbyCard && _route != null && _progress != null)
             Positioned(
               left: 16,
-              bottom: 32,
-              child: NavDistanceCard(
-                distance: formatDistance(_progress!.remainingMeters),
-                time: formatWalkTime(_progress!.remainingMeters, _route!.metersPerSecond),
-                straightLine: _route!.isStraightLine,
+              right: 16 + 56 + 12,
+              bottom: bottomGap,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: NavDistanceCard(
+                  distance: formatDistance(_progress!.remainingMeters),
+                  time: formatWalkTime(_progress!.remainingMeters, _route!.metersPerSecond),
+                  straightLine: _route!.isStraightLine,
+                ),
               ),
             )
           else if (!navigating && _nearPlace != null && profile != null)
             Positioned(
               left: 16,
-              bottom: 32,
-              child: PlayerPlaceChip(
-                photoBase64: profile.photoBase64,
-                initial: profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : 'E',
-                avatarColor: profile.userType == UserType.student ? AppColors.brandGreen : const Color(0xFF245BE8),
-                place: _nearPlace!,
+              // Stops before the My-location button on narrow phones.
+              right: 16 + 56 + 12,
+              bottom: bottomGap,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: PlayerPlaceChip(
+                  photoBase64: profile.photoBase64,
+                  initial: profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : 'E',
+                  avatarColor: profile.userType == UserType.student ? AppColors.brandGreen : const Color(0xFF245BE8),
+                  place: _nearPlace!,
+                ),
               ),
             ),
 
@@ -958,7 +973,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
             if (navigating)
               Positioned(
                 right: 16,
-                bottom: 96,
+                bottom: bottomGap + 64,
                 child: FloatingActionButton(
                   heroTag: 'umsquest_route_overview',
                   mini: true,
@@ -971,7 +986,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
               ),
             Positioned(
               right: 16,
-              bottom: 32,
+              bottom: bottomGap,
               child: FloatingActionButton(
                 heroTag: 'umsquest_recenter',
                 backgroundColor: colors.cardBackground,

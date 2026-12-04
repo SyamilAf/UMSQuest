@@ -118,10 +118,22 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(child: Text(_error!, style: const TextStyle(color: Colors.red)))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                        ),
+                      )
                     : _entries.isEmpty
                         ? Center(
-                            child: Text('No badges earned yet -- keep questing!', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'No badges earned yet -- keep questing!',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
@@ -172,7 +184,9 @@ class _BadgeHistoryRow extends StatelessWidget {
                   children: [
                     Icon(Icons.access_time, size: 12, color: colors.iconMuted),
                     const SizedBox(width: 4),
-                    Text('Earned ${formatHistoryTimestamp(entry.userBadge.earnedAt)}', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w700, fontSize: 12)),
+                    Flexible(
+                      child: Text('Earned ${formatHistoryTimestamp(entry.userBadge.earnedAt)}', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w700, fontSize: 12)),
+                    ),
                   ],
                 ),
               ],

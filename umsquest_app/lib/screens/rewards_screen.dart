@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,6 +22,7 @@ import '../services/rewards_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/reward_theme.dart';
@@ -193,6 +196,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Claim ${reward.name}?'),
         content: Text(
           'This uses ${reward.pointsCost} of your $available available points. '
@@ -386,7 +390,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -420,7 +424,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(child: Text(_error!, style: const TextStyle(color: Colors.red)))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                        ),
+                      )
                     : _selectedTab == 'rewards'
                         ? _buildRewardsTab(colors, visibleRewards)
                         : _buildBadgesTab(colors, visibleBadges, collectedCount),
@@ -444,7 +453,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       child: AbsorbPointer(
         absorbing: _isClaiming,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
           children: [
             Row(
               children: [
@@ -492,7 +501,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Available Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                Flexible(
+                  child: Text('Available Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                ),
+                const SizedBox(width: 8),
                 Text('$_availablePoints pts', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 13)),
               ],
             ),
@@ -532,7 +544,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
         children: [
           if (_recentlyUnlocked.isNotEmpty) ...[
             _RecentlyUnlockedBanner(colors: colors, badges: _recentlyUnlocked),
@@ -609,7 +621,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('$collectedCount/$_shownBadgeCount badges collected', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
+              Flexible(
+                child: Text('$collectedCount/$_shownBadgeCount badges collected', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -624,7 +638,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 36,
+            // 36 at normal text size; taller when the text is larger, so
+            // the chips aren't squeezed.
+            height: math.max(36.0, MediaQuery.textScalerOf(context).scale(12.5) * 1.4 + 20),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _categories.length,
@@ -650,19 +666,30 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: visibleBadges.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.78,
-            ),
-            itemBuilder: (context, index) {
-              final badge = visibleBadges[index];
-              return _BadgeGridItem(colors: colors, badge: badge, isEarned: _isEarned(badge.id), onTap: () => _openBadge(badge));
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Same shape as before (width / 0.78), but never shorter than
+              // the art, the name and two lines of description need, so
+              // large text doesn't overflow the cells.
+              final textScaler = MediaQuery.textScalerOf(context);
+              final cellWidth = (constraints.maxWidth - 2 * 12) / 3;
+              // Line heights vary by font, so allow 1.45x the font size per line.
+              final contentHeight = 4 + 60 + 8 + textScaler.scale(12) * 1.45 + 2 + textScaler.scale(10) * 1.45 * 2 + 4;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: visibleBadges.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 16,
+                  mainAxisExtent: math.max(cellWidth / 0.78, contentHeight),
+                ),
+                itemBuilder: (context, index) {
+                  final badge = visibleBadges[index];
+                  return _BadgeGridItem(colors: colors, badge: badge, isEarned: _isEarned(badge.id), onTap: () => _openBadge(badge));
+                },
+              );
             },
           ),
         ],
@@ -695,7 +722,12 @@ class _TabPill extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: selected ? AppColors.brandGreen : Colors.white),
               const SizedBox(width: 5),
-              Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white)),
+                ),
+              ),
             ],
           ),
         ),
@@ -729,7 +761,10 @@ class _StatCard extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: isTitle ? 13 : 16, color: colors.textPrimary),
           ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );
@@ -1186,15 +1221,19 @@ class _BadgeGridItem extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: isEarned ? colors.textPrimary : colors.iconMuted),
           ),
           const SizedBox(height: 2),
-          Text(
-            isEarned ? rarityLabel(badge.rarity) : (hidden ? 'Secret badge' : badge.description),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10,
-              color: isEarned ? rarityColor(badge.rarity) : colors.iconMuted,
-              fontWeight: isEarned ? FontWeight.w800 : FontWeight.w500,
+          // Flexible: if a font runs taller than expected, the description
+          // is cut short instead of overflowing the grid cell.
+          Flexible(
+            child: Text(
+              isEarned ? rarityLabel(badge.rarity) : (hidden ? 'Secret badge' : badge.description),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: isEarned ? rarityColor(badge.rarity) : colors.iconMuted,
+                fontWeight: isEarned ? FontWeight.w800 : FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -1224,7 +1263,9 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
             children: [
               const Text('🎉', style: TextStyle(fontSize: 14)),
               const SizedBox(width: 6),
-              Text('RECENTLY AUTO-UNLOCKED', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.3)),
+              Flexible(
+                child: Text('RECENTLY AUTO-UNLOCKED', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.3)),
+              ),
             ],
           ),
           const SizedBox(height: 10),

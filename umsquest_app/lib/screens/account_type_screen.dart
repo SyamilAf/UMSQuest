@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart';
 
 class AccountTypeScreen extends StatelessWidget {
@@ -98,6 +99,7 @@ class AccountTypeScreen extends StatelessWidget {
               child: Center(
                 child: Text(
                   'No account needed. Save your progress any time.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(color: kTextMuted, fontSize: 12.5),
                 ),
               ),
@@ -136,6 +138,8 @@ class _ChoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = colors.last;
+    // Compact phones (320 px): slightly tighter, so the text keeps room.
+    final compact = AppLayout.isCompact(context);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(18),
@@ -144,7 +148,7 @@ class _ChoiceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         // Ink (not Container) so the tap ripple shows over the gradient.
         child: Ink(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(compact ? 12 : 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: accent.withValues(alpha: 0.22), width: 1.5),
@@ -166,7 +170,7 @@ class _ChoiceCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: Colors.white, size: 28),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: compact ? 10 : 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

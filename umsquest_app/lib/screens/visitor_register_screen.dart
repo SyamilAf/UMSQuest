@@ -234,6 +234,7 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         icon: const Icon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
         title: const Text('Account already exists'),
         content: Text(

@@ -8,6 +8,7 @@ import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/leaderboard_events_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import 'event_leaderboard_screen.dart';
 
@@ -152,7 +153,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 12, AppLayout.pagePadding(context), 24),
         children: [
           section('Live now', live),
           section('Coming up', upcoming),

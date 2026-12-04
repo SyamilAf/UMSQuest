@@ -1,4 +1,4 @@
-import 'dart:math' show Random;
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -25,6 +25,7 @@ import '../services/quests_service.dart';
 import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
@@ -354,6 +355,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Save to your Memory Album?'),
         content: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -487,6 +489,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     final pending = await showDialog<Future<XFile?>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Take the challenge photo'),
         content: Text(
           quest.locationName.isEmpty
@@ -576,7 +579,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     final attempt = started;
     if (!mounted) return;
     final questions = [...?quest.quiz?.playableQuestions];
-    if (quest.quiz?.shuffleQuestions ?? false) questions.shuffle(Random());
+    if (quest.quiz?.shuffleQuestions ?? false) questions.shuffle(math.Random());
 
     final outcome = await Navigator.of(context).push<QuizOutcome>(
       MaterialPageRoute(
@@ -779,7 +782,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                 children: [
                   _QuestHeader(colors: colors, quest: quest, style: style, cover: _cover ?? quest.coverThumbBytes),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                    padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 18, AppLayout.pagePadding(context, regular: 20), 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -997,17 +1000,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                         const SizedBox(height: 20),
                         Text('Quest Mode', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                         const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            _ModePill(colors: colors, mode: 'gps', active: quest.mode == 'gps'),
-                            const SizedBox(width: 8),
-                            _ModePill(colors: colors, mode: 'photo', active: quest.mode == 'photo'),
-                            const SizedBox(width: 8),
-                            _ModePill(colors: colors, mode: 'explore', active: quest.mode == 'explore'),
-                            const SizedBox(width: 8),
-                            _ModePill(colors: colors, mode: 'quiz', active: quest.mode == 'quiz'),
-                          ],
-                        ),
+                        _ModePills(colors: colors, activeMode: quest.mode),
 
                         if (isExplore) ...[
                           const SizedBox(height: 20),
@@ -1020,6 +1013,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Text(
                                 '${quest.completedCheckpointCount.clamp(0, requiredCount).toInt()}/$requiredCount done',
                                 style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 13),
@@ -1139,7 +1133,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
             top: false,
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 12, AppLayout.pagePadding(context, regular: 20), 12),
               child: isExplore && !rewardLocked
                   ? Container(
                       width: double.infinity,
@@ -1241,18 +1235,24 @@ class _QuestHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = cover;
-    return SizedBox(
-      height: 230,
+    // At least 230 px tall, as designed. It grows only when it must (under
+    // a notch, or when large text makes the chips and title taller), so the
+    // title never runs up under the back button.
+    final topInset = MediaQuery.paddingOf(context).top;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 230),
       child: Stack(
-        fit: StackFit.expand,
+        alignment: Alignment.bottomLeft,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
+              ),
             ),
           ),
           if (photo != null)
-            Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true)
+            Positioned.fill(child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true))
           else
             Positioned(
               right: -20,
@@ -1288,79 +1288,83 @@ class _QuestHeader extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: difficultyBackground(quest.difficulty),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.local_fire_department, size: 13, color: difficultyForeground(quest.difficulty)),
-                          const SizedBox(width: 4),
-                          Text(
-                            difficultyLabel(quest.difficulty),
-                            style: TextStyle(color: difficultyForeground(quest.difficulty), fontWeight: FontWeight.w800, fontSize: 11.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(999)),
-                      child: Text(
-                        frequencyLabel(quest.frequency),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
-                      ),
-                    ),
-                    if (quest.isStudentOnly)
+          // Not positioned, so it sets the header's height: room for the
+          // back button (16 + 40 + 12) above, then the chips and title.
+          SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, topInset + 16 + 40 + 12, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: const Color(0xFF6D28D9), borderRadius: BorderRadius.circular(999)),
-                        child: const Text(
-                          'Student',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
+                        decoration: BoxDecoration(
+                          color: difficultyBackground(quest.difficulty),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.local_fire_department, size: 13, color: difficultyForeground(quest.difficulty)),
+                            const SizedBox(width: 4),
+                            Text(
+                              difficultyLabel(quest.difficulty),
+                              style: TextStyle(color: difficultyForeground(quest.difficulty), fontWeight: FontWeight.w800, fontSize: 11.5),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  quest.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
-                ),
-                if (quest.locationName.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, size: 14, color: Colors.white.withValues(alpha: 0.85)),
-                      const SizedBox(width: 4),
-                      Flexible(
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(999)),
                         child: Text(
-                          quest.locationName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13, fontWeight: FontWeight.w600),
+                          frequencyLabel(quest.frequency),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
                         ),
                       ),
+                      if (quest.isStudentOnly)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: const Color(0xFF6D28D9), borderRadius: BorderRadius.circular(999)),
+                          child: const Text(
+                            'Student',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
+                          ),
+                        ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Text(
+                    quest.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+                  ),
+                  if (quest.locationName.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on, size: 14, color: Colors.white.withValues(alpha: 0.85)),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            quest.locationName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
@@ -1394,11 +1398,70 @@ class _StatCard extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: foreground),
           const SizedBox(height: 8),
-          Text(label, style: TextStyle(fontSize: 11, color: foreground.withValues(alpha: 0.85), fontWeight: FontWeight.w700)),
+          // Three cards share one row: on 320 px phones with large text the
+          // label and value shrink slightly instead of wrapping.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, color: foreground.withValues(alpha: 0.85), fontWeight: FontWeight.w700)),
+          ),
           const SizedBox(height: 2),
-          Text(value, style: TextStyle(fontSize: 15, color: foreground, fontWeight: FontWeight.w800)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, maxLines: 1, style: TextStyle(fontSize: 15, color: foreground, fontWeight: FontWeight.w800)),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// The four quest-mode pills: one row when they fit at full size, otherwise
+/// two rows of two, so every label keeps the same size on narrow phones.
+class _ModePills extends StatelessWidget {
+  const _ModePills({required this.colors, required this.activeMode});
+  final AppColors colors;
+  final String activeMode;
+
+  static const _modes = ['gps', 'photo', 'explore', 'quiz'];
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(_ModePill.labelStyle);
+    final textScaler = MediaQuery.textScalerOf(context);
+    var widestLabel = 0.0;
+    for (final mode in _modes) {
+      final painter = TextPainter(
+        text: TextSpan(text: questModeLabel(mode), style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      widestLabel = math.max(widestLabel, painter.width);
+      painter.dispose();
+    }
+    // Icon 15 + gap 5 + side padding 12 + border 3, plus a little slack.
+    final pillNeeds = widestLabel + 15 + 5 + 12 + 3 + 2;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pills = [
+          for (final mode in _modes) _ModePill(colors: colors, mode: mode, active: activeMode == mode),
+        ];
+        if ((constraints.maxWidth - 3 * 8) / 4 >= pillNeeds) {
+          return Row(
+            children: [pills[0], const SizedBox(width: 8), pills[1], const SizedBox(width: 8), pills[2], const SizedBox(width: 8), pills[3]],
+          );
+        }
+        return Column(
+          children: [
+            Row(children: [pills[0], const SizedBox(width: 8), pills[1]]),
+            const SizedBox(height: 8),
+            Row(children: [pills[2], const SizedBox(width: 8), pills[3]]),
+          ],
+        );
+      },
     );
   }
 }
@@ -1409,30 +1472,34 @@ class _ModePill extends StatelessWidget {
   final String mode;
   final bool active;
 
+  static const labelStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800);
+
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
           color: active ? colors.successBackground : colors.cardBackground,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: active ? AppColors.brandGreen : colors.cardBorder, width: active ? 1.5 : 1),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(questModeIcon(mode), size: 15, color: active ? AppColors.brandGreen : colors.iconMuted),
-            const SizedBox(width: 5),
-            Text(
-              questModeLabel(mode),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: active ? AppColors.brandGreen : colors.iconMuted,
+        // Safety net only: _ModePills already uses two rows when one row
+        // would be too narrow.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(questModeIcon(mode), size: 15, color: active ? AppColors.brandGreen : colors.iconMuted),
+              const SizedBox(width: 5),
+              Text(
+                questModeLabel(mode),
+                maxLines: 1,
+                style: labelStyle.copyWith(color: active ? AppColors.brandGreen : colors.iconMuted),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

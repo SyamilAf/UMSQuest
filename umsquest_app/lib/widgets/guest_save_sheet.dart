@@ -36,6 +36,7 @@ Future<void> _offerSwitchToExisting(BuildContext context, AuthService auth, Gues
   final switchNow = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
       title: const Text('Account already exists'),
       content: Text(
@@ -96,6 +97,7 @@ Future<void> maybePromptGuestSave(BuildContext context, {required int questsComp
   final save = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.emoji_events_outlined, color: kBrandGreen, size: 32),
       title: const Text('Nice work, explorer!'),
       content: const Text(
@@ -173,7 +175,7 @@ class _GuestSaveSheetState extends State<_GuestSaveSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+        padding: EdgeInsets.fromLTRB(22, 14, 22, 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

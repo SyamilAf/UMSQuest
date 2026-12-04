@@ -332,7 +332,9 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
               children: [
                 SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                 SizedBox(width: 10),
-                Text('Waiting for verification...', style: TextStyle(color: kTextMuted, fontWeight: FontWeight.w700)),
+                Flexible(
+                  child: Text('Waiting for verification...', style: TextStyle(color: kTextMuted, fontWeight: FontWeight.w700)),
+                ),
               ],
             ),
           ),

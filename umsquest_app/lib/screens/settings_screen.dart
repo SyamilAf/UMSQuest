@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
 import 'account_information_screen.dart';
 import 'change_password_screen.dart';
@@ -43,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Sign out of UMSQuest?'),
         content: const Text('You\'ll need to sign in again to continue.'),
         actions: [
@@ -73,6 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 32),
         title: const Text('You\'ll lose your guest progress'),
         content: const Text(
@@ -143,7 +146,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                AppLayout.pagePadding(context),
+                16,
+                AppLayout.pagePadding(context),
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -161,8 +169,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(displayName, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                            Text(profile?.email ?? '', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                            Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                            Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -283,7 +291,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('App Version', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                        Flexible(child: Text('App Version', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary))),
+                        const SizedBox(width: 12),
                         Text('v2.0.0 (Beta)', style: TextStyle(color: colors.textMuted, fontSize: 13)),
                       ],
                     ),
@@ -465,10 +474,15 @@ class _LanguagePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: selected ? AppColors.brandGreen : colors.cardBorder),
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: selected ? AppColors.brandGreen : colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 12.5),
+        // One line; "Bahasa Melayu" shrinks a little on 320 px phones with large text.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: selected ? AppColors.brandGreen : colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 12.5),
+          ),
         ),
       ),
     );

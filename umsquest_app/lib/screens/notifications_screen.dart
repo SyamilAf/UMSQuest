@@ -261,8 +261,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    // One line; shrinks a little on a narrow phone with large
+                    // text instead of breaking the word.
                     const Expanded(
-                      child: Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('Notifications', maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                      ),
                     ),
                     if (hasUnread)
                       TextButton(
@@ -328,7 +334,9 @@ class _SectionLabel extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: colors.textSecondary),
           const SizedBox(width: 4),
-          Text(text.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+          Flexible(
+            child: Text(text.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+          ),
         ],
       ),
     );
@@ -398,16 +406,17 @@ class _NotificationRow extends StatelessWidget {
                         style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      // Wrap: on a narrow phone with large text, "Tap to
+                      // view" moves under the date instead of overflowing.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 2,
                         children: [
                           Text(formatHistoryTimestamp(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 11)),
-                          if (opens) ...[
-                            const SizedBox(width: 8),
-                            Text('Tap to view →', style: TextStyle(color: style.color, fontSize: 11, fontWeight: FontWeight.w700)),
-                          ] else if (item.isBroadcast) ...[
-                            const SizedBox(width: 8),
+                          if (opens)
+                            Text('Tap to view →', style: TextStyle(color: style.color, fontSize: 11, fontWeight: FontWeight.w700))
+                          else if (item.isBroadcast)
                             Text('Tap to read', style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
-                          ],
                         ],
                       ),
                     ],

@@ -11,6 +11,7 @@ import '../services/badges_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import 'badge_history_screen.dart';
@@ -174,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Text(displayName, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                            Text(displayName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 4),
                             Row(
                               mainAxisSize: MainAxisSize.min,
@@ -217,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(AppLayout.pagePadding(context)),
                     child: Column(
                       children: [
                         if (context.watch<AuthService>().isGuest) ...[
@@ -254,7 +255,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text('Lvl ${_stats.level} Explorer', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
+                                        Flexible(child: Text('Lvl ${_stats.level} Explorer', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary))),
+                                        const SizedBox(width: 8),
                                         Text('${_stats.xpIntoCurrentLevel}/${_stats.xpTargetForCurrentLevel} XP', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                                       ],
                                     ),
@@ -317,13 +319,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               if (_myBadges.isNotEmpty) ...[
                                 const SizedBox(height: 12),
-                                Row(
-                                  children: _myBadges.take(6).map((badge) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: BadgeArtwork(badge: badge, earned: true, size: 42),
-                                    );
-                                  }).toList(),
+                                // Up to six badges, as many as fit on one line
+                                // (five on 320 px phones).
+                                LayoutBuilder(
+                                  builder: (context, constraints) => Row(
+                                    children: _myBadges.take(((constraints.maxWidth + 8) / 50).floor().clamp(1, 6)).map((badge) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(right: 8),
+                                        child: BadgeArtwork(badge: badge, earned: true, size: 42),
+                                      );
+                                    }).toList(),
+                                  ),
                                 ),
                               ],
                             ],
@@ -368,8 +374,15 @@ class _StatTile extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: AppColors.brandGold),
         const SizedBox(height: 4),
-        Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
-        Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+        // Big totals shrink a little instead of wrapping in a quarter-width tile.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+        ),
       ],
     );
   }

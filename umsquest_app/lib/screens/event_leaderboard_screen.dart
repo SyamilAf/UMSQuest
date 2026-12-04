@@ -8,6 +8,7 @@ import '../models/quest_progress.dart';
 import '../services/auth_service.dart';
 import '../services/leaderboard_events_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/player_profile_dialog.dart';
@@ -190,7 +191,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                          padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 28),
                           children: [
                             _myScoreCard(colors, phase, now),
                             const SizedBox(height: 14),
@@ -276,15 +277,19 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
               children: [
                 Text(headline.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                 const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+                // A Wrap, not a Row: on narrow phones with large text the unit
+                // moves under a long score instead of overflowing.
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     Text(big, style: TextStyle(color: colors.textPrimary, fontSize: 30, fontWeight: FontWeight.w900)),
-                    if (phase != EventPhase.ended || finalRow == null) ...[
-                      const SizedBox(width: 6),
-                      Text(event.countsQuests ? 'quests' : 'points', style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w700)),
-                    ],
+                    if (phase != EventPhase.ended || finalRow == null)
+                      Padding(
+                        // Lines the unit up with the number's baseline.
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(event.countsQuests ? 'quests' : 'points', style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w700)),
+                      ),
                   ],
                 ),
                 for (final n in notes) ...[
@@ -436,7 +441,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
             _avatar(r, r.rank == 1 ? 26 : 22),
             const SizedBox(height: 6),
             Text(r.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: colors.textPrimary)),
-            Text('${formatCount(r.score)} ${_event.unit}', style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+            Text('${formatCount(r.score)} ${_event.unit}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: colors.textSecondary)),
             const SizedBox(height: 6),
             Container(
               height: height,

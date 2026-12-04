@@ -16,6 +16,7 @@ Future<String?> askForCaption(BuildContext context, {String initial = '', String
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(title),
       content: TextField(
         controller: controller,
@@ -244,8 +245,9 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                             ),
                           )
                         : _photos.isEmpty
+                            // Scrolls on short screens (landscape, large text).
                             ? Center(
-                                child: Padding(
+                                child: SingleChildScrollView(
                                   padding: const EdgeInsets.all(32),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -381,6 +383,7 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Delete this photo?'),
         content: const Text('It will be removed from your album for good.'),
         actions: [

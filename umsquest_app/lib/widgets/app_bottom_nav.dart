@@ -30,28 +30,35 @@ class AppBottomNav extends StatelessWidget {
         color: colors.cardBackground,
         border: Border(top: BorderSide(color: colors.cardBorder)),
       ),
+      // Five equal slots; a label shrinks a little rather than overflowing
+      // on 320 px phones with large text.
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: _items.map((item) {
           final isActive = item.label == activeLabel;
-          return InkWell(
-            onTap: () => onTap(item.label),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(item.icon, size: 20, color: isActive ? AppColors.brandGreen : colors.textMuted),
-                  const SizedBox(height: 3),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: isActive ? AppColors.brandGreen : colors.textMuted,
+          return Expanded(
+            child: InkWell(
+              onTap: () => onTap(item.label),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(item.icon, size: 20, color: isActive ? AppColors.brandGreen : colors.textMuted),
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: isActive ? AppColors.brandGreen : colors.textMuted,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

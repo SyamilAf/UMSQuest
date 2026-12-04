@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/app_status.dart';
 import '../services/app_status_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 
 /// Terms of Service or Privacy Policy, as written by an admin in the admin
 /// portal (Settings > About).
@@ -87,7 +88,12 @@ class _LegalScreenState extends State<LegalScreen> {
                 }
                 final updated = doc.updatedAt;
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                  padding: EdgeInsets.fromLTRB(
+                    AppLayout.pagePadding(context, regular: 20),
+                    20,
+                    AppLayout.pagePadding(context, regular: 20),
+                    32 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   children: [
                     if (updated != null)
                       Padding(
@@ -127,7 +133,7 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

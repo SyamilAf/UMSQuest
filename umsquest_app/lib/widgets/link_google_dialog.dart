@@ -62,6 +62,7 @@ class _LinkGoogleDialogState extends State<_LinkGoogleDialog> {
     final email = widget.email;
 
     return AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.link_rounded, color: kBrandGreen, size: 32),
       title: const Text('Connect Google to your account'),
       content: SingleChildScrollView(

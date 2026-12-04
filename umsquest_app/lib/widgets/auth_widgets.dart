@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'app_layout.dart';
 import 'campus_scene.dart';
 
 /// Shared visual building blocks for the auth screens, so
@@ -43,7 +44,14 @@ class AuthScaffold extends StatelessWidget {
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                // 16 at the sides (12 on compact phones such as the 320 px
+                // iPhone SE), so the card keeps room for its text.
+                padding: EdgeInsets.fromLTRB(
+                  AppLayout.pagePadding(context),
+                  12,
+                  AppLayout.pagePadding(context),
+                  20,
+                ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: math.max(0.0, constraints.maxHeight - 32)),
                   child: IntrinsicHeight(
@@ -99,6 +107,8 @@ class _AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A little less side padding inside the card on compact phones.
+    final side = AppLayout.isCompact(context) ? 18.0 : 22.0;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -121,7 +131,7 @@ class _AuthCard extends StatelessWidget {
                 gradient: LinearGradient(colors: [Color(0xFF16946A), Color(0xFF2BB47F), Color(0xFFF2C14E)]),
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(22, 18, 22, 18), child: child),
+            Padding(padding: EdgeInsets.fromLTRB(side, 18, side, 18), child: child),
           ],
         ),
       ),
@@ -149,12 +159,14 @@ class AuthTag extends StatelessWidget {
         children: [
           Icon(Icons.auto_awesome_rounded, size: 13, color: blue ? const Color(0xFF2452D9) : kBrandGreen),
           const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              color: blue ? const Color(0xFF2452D9) : kBrandGreen,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: blue ? const Color(0xFF2452D9) : kBrandGreen,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -316,9 +328,27 @@ class AuthDropdown extends StatelessWidget {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
-                hint: Text(hint ?? 'Select'),
+                hint: Text(hint ?? 'Select', maxLines: 1, overflow: TextOverflow.ellipsis),
                 isExpanded: true,
-                items: items.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
+                // Long names (e.g. "Faculty of Business, Economics and
+                // Accountancy") take one line with "..." in the field, and
+                // wrap in the open list instead of overflowing it.
+                itemHeight: null,
+                selectedItemBuilder: (context) => items
+                    .map((item) => Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ))
+                    .toList(),
+                items: items
+                    .map((item) => DropdownMenuItem(
+                          value: item,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(item),
+                          ),
+                        ))
+                    .toList(),
                 onChanged: onChanged,
               ),
             ),

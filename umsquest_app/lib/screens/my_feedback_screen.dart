@@ -5,6 +5,7 @@ import '../models/feedback_submission.dart';
 import '../services/auth_service.dart';
 import '../services/feedback_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import 'feedback_screen.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -202,7 +203,12 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
                                 ],
                               )
                             : ListView.separated(
-                                padding: const EdgeInsets.all(16),
+                                padding: EdgeInsets.fromLTRB(
+                                  AppLayout.pagePadding(context),
+                                  16,
+                                  AppLayout.pagePadding(context),
+                                  16 + MediaQuery.paddingOf(context).bottom,
+                                ),
                                 itemCount: _items.length,
                                 separatorBuilder: (context, index) => const SizedBox(height: 12),
                                 itemBuilder: (context, index) => _FeedbackCard(item: _items[index], onTap: () => _showDetails(_items[index])),
@@ -258,9 +264,11 @@ class _FeedbackCard extends StatelessWidget {
                       children: [
                         Icon(Icons.reply, size: 15, color: AppColors.brandGreen),
                         const SizedBox(width: 4),
-                        Text(
-                          item.replies.length == 1 ? 'The team replied' : 'The team replied ${item.replies.length} times',
-                          style: TextStyle(color: AppColors.brandGreen, fontSize: 12, fontWeight: FontWeight.w800),
+                        Flexible(
+                          child: Text(
+                            item.replies.length == 1 ? 'The team replied' : 'The team replied ${item.replies.length} times',
+                            style: TextStyle(color: AppColors.brandGreen, fontSize: 12, fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ],
                     ),
@@ -314,8 +322,8 @@ class _FeedbackDetailSheet extends StatelessWidget {
               children: [
                 Icon(type.icon, color: AppColors.brandGreen, size: 18),
                 const SizedBox(width: 6),
-                Text(type.label, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                const Spacer(),
+                Expanded(child: Text(type.label, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700))),
+                const SizedBox(width: 8),
                 _StatusChip(status: item.status),
               ],
             ),

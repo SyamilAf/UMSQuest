@@ -10,6 +10,7 @@ import '../services/feedback_service.dart';
 import '../services/locations_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_layout.dart';
 import 'my_feedback_screen.dart';
 
 const int _titleMax = 80;
@@ -197,8 +198,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     ),
                     const Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(left: 4),
-                        child: Text('Feedback', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                        padding: EdgeInsets.only(left: 4, right: 8),
+                        // One line; shrinks a little beside the My Feedback
+                        // button on 320 px phones with large text.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text('Feedback', maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                        ),
                       ),
                     ),
                     TextButton.icon(
@@ -227,7 +234,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Widget _buildSuccessView(AppColors colors) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -292,7 +299,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget _buildFormView(AppColors colors) {
     final type = feedbackTypeFor(_type);
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        AppLayout.pagePadding(context, regular: 20),
+        20,
+        AppLayout.pagePadding(context, regular: 20),
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         _label(colors, 'What is it about?'),
         LayoutBuilder(
@@ -390,16 +402,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           onTap: () => setState(() => _related = value),
           borderRadius: BorderRadius.circular(999),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 9),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
             decoration: BoxDecoration(
               color: selected ? colors.successBackground : colors.cardBackground,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: selected ? AppColors.brandGreen : colors.cardBorder),
             ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? AppColors.brandGreen : colors.textSecondary),
+            // One line; shrinks a little rather than wrapping on 320 px phones.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? AppColors.brandGreen : colors.textSecondary),
+              ),
             ),
           ),
         ),

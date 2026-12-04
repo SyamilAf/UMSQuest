@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'app_layout.dart';
 import 'campus_scene.dart';
 
 /// Web only (main.dart applies it when kIsWeb): on wide screens -- a laptop,
 /// a tablet, a phone turned sideways -- the app is shown in a centred,
 /// phone-width column over the campus scene from the splash screen, so the
-/// layouts look as they do on a phone. Phones (500 px wide or less) use the
+/// layouts look as they do on a phone. Phones (480 px wide or less) use the
 /// full width and are passed through unchanged.
 class WebPhoneFrame extends StatelessWidget {
   const WebPhoneFrame({super.key, required this.child});
@@ -13,10 +14,10 @@ class WebPhoneFrame extends StatelessWidget {
   final Widget child;
 
   /// Wider than this, the app goes in the frame.
-  static const double breakpoint = 500;
+  static const double breakpoint = AppLayout.webFrameBreakpoint;
 
   /// Width of the frame (a large phone).
-  static const double frameWidth = 430;
+  static const double frameWidth = AppLayout.webFrameWidth;
 
   @override
   Widget build(BuildContext context) {

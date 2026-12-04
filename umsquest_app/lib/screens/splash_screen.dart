@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../widgets/app_layout.dart';
 import '../widgets/campus_scene.dart';
 
 /// The game-style loading screen shown when the app starts: the animated
@@ -77,43 +78,61 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   Widget build(BuildContext context) {
     final pop = CurvedAnimation(parent: _intro, curve: Curves.easeOutBack);
     final fade = CurvedAnimation(parent: _intro, curve: Curves.easeOut);
+    // Short screens (iPhone SE 1st gen, phones in landscape): smaller gaps.
+    final gap = AppLayout.isShort(context) ? 12.0 : 28.0;
 
     return Scaffold(
       backgroundColor: const Color(0xFF8FD3EA),
+      // expand: fill the whole screen. Without it the Stack took the width
+      // of its widest text (about 370 px), so on phones wider than that the
+      // campus scene stopped short, leaving a sky-blue strip on the right.
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Positioned.fill(child: CampusScene(horizon: 0.55, zoom: 1.22)),
           SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 28),
-                ScaleTransition(scale: pop, child: const UmsQuestLogo(size: 80)),
-                FadeTransition(
-                  opacity: fade,
-                  child: const Column(
-                    children: [
-                      FittedBox(child: UmsQuestWordmark(fontSize: 46)),
-                      SizedBox(height: 6),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 24),
-                        child: Text(
-                          'Explore UMS. Earn Rewards. Be Part of the Journey.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF0F5A43),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                            shadows: [Shadow(color: Color(0xCCFFFFFF), blurRadius: 6)],
+            // Fills the screen like before; only scrolls when the screen is
+            // too short for everything (e.g. a phone in landscape).
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        SizedBox(height: gap),
+                        ScaleTransition(scale: pop, child: const UmsQuestLogo(size: 80)),
+                        FadeTransition(
+                          opacity: fade,
+                          child: const Column(
+                            children: [
+                              FittedBox(child: UmsQuestWordmark(fontSize: 46)),
+                              SizedBox(height: 6),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 24),
+                                child: Text(
+                                  'Explore UMS. Earn Rewards. Be Part of the Journey.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFF0F5A43),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    shadows: [Shadow(color: Color(0xCCFFFFFF), blurRadius: 6)],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        SizedBox(height: gap),
+                        FadeTransition(opacity: fade, child: _loadingCard()),
+                        SizedBox(height: gap),
+                      ],
+                    ),
                   ),
                 ),
-                const Spacer(),
-                FadeTransition(opacity: fade, child: _loadingCard()),
-                const SizedBox(height: 28),
-              ],
+              ),
             ),
           ),
         ],
@@ -128,8 +147,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         // Hold just short of full until sign-in is ready.
         final eased = Curves.easeInOut.transform(_progress.value);
         final shown = widget.ready ? eased : math.min(eased, 0.92);
+        // Room for a two-line tip at the user's text size, so the tips
+        // don't overflow at larger text sizes.
+        final tipHeight = MediaQuery.textScalerOf(context).scale(12) * 1.35 * 2 + 2;
         return Container(
-          width: 270,
+          // 270 wide, or less on a very narrow screen.
+          width: math.min(270, MediaQuery.sizeOf(context).width - 32),
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.9),
@@ -168,7 +191,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               ),
               const SizedBox(height: 6),
               SizedBox(
-                height: 34,
+                height: tipHeight,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 350),
                   child: Text(

@@ -157,7 +157,12 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(child: Text(_error!, style: const TextStyle(color: Colors.red)))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                        ),
+                      )
                     : _entries.isEmpty
                         ? Center(
                             child: Text('No quests completed yet.', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
@@ -233,19 +238,32 @@ class _HistoryRow extends StatelessWidget {
                   children: [
                     Icon(Icons.access_time, size: 12, color: colors.iconMuted),
                     const SizedBox(width: 4),
-                    Text(formatHistoryTimestamp(entry.completedAt), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                    Flexible(
+                      child: Text(formatHistoryTimestamp(entry.completedAt), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 2,
                   children: [
-                    const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
-                    const SizedBox(width: 3),
-                    Text('+${entry.xp} XP', style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    const SizedBox(width: 10),
-                    const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
-                    const SizedBox(width: 3),
-                    Text('+${entry.points} pts', style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
+                        const SizedBox(width: 3),
+                        Text('+${entry.xp} XP', style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
+                        const SizedBox(width: 3),
+                        Text('+${entry.points} pts', style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      ],
+                    ),
                   ],
                 ),
               ],
