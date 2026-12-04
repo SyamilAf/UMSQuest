@@ -38,6 +38,7 @@ export const SUGGESTED_TAGS = [
   'Indoor',
   'Outdoor',
   'Free Entry',
+  'Bike Rental', // the app's Bike mode suggests these places (name must match)
 ];
 
 export const STATUS_LABEL = { active: 'Active', draft: 'Draft', inactive: 'Inactive' };
