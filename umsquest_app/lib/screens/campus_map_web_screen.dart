@@ -1013,26 +1013,29 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   // 2D / 3D and the compass
   // ---------------------------------------------------------------------
 
-  /// 3D: tilted close behind the player with the game piece, following
-  /// them (the phone map's 3D view). 2D: back to the flat campus overview.
+  /// 3D: tilts the map right where the player is looking (zooming in a
+  /// little if needed, so the buildings show) and swaps in the game piece.
+  /// It doesn't jump to the player: the locate button does that, and then
+  /// keeps following them. 2D: flat and north up again, in the same place.
   void _toggle3D() {
     final map = _map;
     if (map == null) return;
     final next = !_is3D;
     setState(() {
       _is3D = next;
-      _followPaused = false;
+      // Following starts only when the player taps the locate button.
+      _followPaused = next;
     });
     _syncPlayer();
     if (next) {
-      final position = _position;
-      if (position != null) {
-        _follow3D(durationMs: 800, bearing: position.heading.isNaN ? map.getBearing() : position.heading);
-      } else {
-        map.easeCamera({'pitch': 60, 'zoom': math.max(map.getZoom(), 16.5), 'padding': _noPadding, 'duration': 800});
-      }
+      map.easeCamera({
+        'pitch': _threeDPitch,
+        'zoom': math.max(map.getZoom(), 16.5),
+        'padding': _noPadding,
+        'duration': 800,
+      });
     } else {
-      map.easeCamera({'zoom': _initialZoom, 'pitch': 0, 'bearing': 0, 'padding': _noPadding, 'duration': 800});
+      map.easeCamera({'pitch': 0, 'bearing': 0, 'padding': _noPadding, 'duration': 800});
     }
   }
 
@@ -1585,7 +1588,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               backgroundColor: colors.cardBackground,
                               foregroundColor: AppColors.brandGreen,
                               onPressed: _toggle3D,
-                              tooltip: _is3D ? 'Switch to 2D map view' : 'Switch to 3D follow view',
+                              tooltip: _is3D ? 'Switch to 2D map view' : 'Switch to 3D view',
                               child: Icon(_is3D ? Icons.map_outlined : Icons.view_in_ar),
                             ),
                     ),
