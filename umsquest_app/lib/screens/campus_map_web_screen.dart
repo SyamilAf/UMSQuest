@@ -1,18 +1,21 @@
 import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart' as geo;
-import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:web/web.dart' as web;
 
 import '../config/mapbox_config.dart';
 import '../map/map_pin_rules.dart';
+import '../map/mapbox_gl.dart';
 import '../map/web_links.dart';
-import '../map/web_trail_layer.dart';
+import '../map/web_map_data.dart';
+import '../map/web_nav_target.dart';
+import '../map/web_pointer_shield.dart';
 import '../map/web_wake_lock.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
@@ -21,8 +24,6 @@ import '../services/auth_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
 import '../services/locations_service.dart';
-import '../services/quest_progress_service.dart';
-import '../services/quests_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/location_info_card.dart';
@@ -30,22 +31,25 @@ import '../widgets/map_marker_art.dart';
 import '../widgets/map_overlays.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
-import '../widgets/quest_marker.dart';
+import 'campus_map_web_fallback_screen.dart';
 
 /// The campus map in the web build (the Android/iOS app keeps the Mapbox
 /// CampusMapScreen). Opened through openCampusMap(), never directly.
 ///
-/// The same campus Mapbox styles are shown as raster tiles through
-/// flutter_map, with the same pins (map_marker_art.dart), the same pin
-/// rules (map_pin_rules.dart) and the same LocationInfoCard/QuestInfoCard.
+/// The map itself is Mapbox GL JS (loaded by web/index.html), showing the
+/// same campus styles as the phone app, light and dark, in 3D: it can be
+/// turned and tilted with two fingers. Everything on top of it (cards,
+/// banners, buttons) is the same Flutter UI as before.
 ///
-/// Navigation happens inside this map, like on the phone app: the same
-/// walking route (DirectionsService, with its straight-line fallback), the
-/// same "nearby" (70 m), arrival (25 m) and reroute (40 m off the route)
-/// rules, the same banner, cards and "Location Discovered!" scene, and a
-/// glowing trail with sliding chevrons. The map is flat (flutter_map has no
-/// tilt), but it follows the player and turns so the way ahead points up.
-/// Google Maps is still offered from the banner's menu.
+/// Navigation works like the phone app's: the same walking route
+/// (DirectionsService, with its straight-line fallback), the same nearby
+/// (70 m), arrival (25 m) and reroute (40 m off the route) rules, a tilted
+/// camera following the player with the way ahead pointing up, and the
+/// same glowing trail with sliding arrows and coins. Google Maps is still
+/// offered from the banner's menu.
+///
+/// If this browser has no WebGL, or GL JS doesn't load, the flat map
+/// (CampusMapWebFallbackScreen) is shown instead, so the map always works.
 class CampusMapWebScreen extends StatefulWidget {
   const CampusMapWebScreen({super.key, this.focusLocationId});
 
@@ -57,201 +61,722 @@ class CampusMapWebScreen extends StatefulWidget {
   State<CampusMapWebScreen> createState() => _CampusMapWebScreenState();
 }
 
-class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProviderStateMixin {
+class _CampusMapWebScreenState extends State<CampusMapWebScreen> {
+  late bool _useFlatMap = !browserSupportsWebGl();
+
+  @override
+  Widget build(BuildContext context) {
+    if (_useFlatMap) return CampusMapWebFallbackScreen(focusLocationId: widget.focusLocationId);
+    return _GlCampusMap(
+      focusLocationId: widget.focusLocationId,
+      onUnavailable: () {
+        if (mounted && !_useFlatMap) setState(() => _useFlatMap = true);
+      },
+    );
+  }
+}
+
+class _GlCampusMap extends StatefulWidget {
+  const _GlCampusMap({required this.focusLocationId, required this.onUnavailable});
+
+  final String? focusLocationId;
+
+  /// GL JS couldn't start: show the flat map instead.
+  final VoidCallback onUnavailable;
+
+  @override
+  State<_GlCampusMap> createState() => _GlCampusMapState();
+}
+
+class _GlCampusMapState extends State<_GlCampusMap> {
   // Universiti Malaysia Sabah, Kota Kinabalu campus (same view as mobile).
-  static const LatLng _umsCenter = LatLng(6.0358, 116.1225);
+  static const double _umsLat = 6.0358;
+  static const double _umsLng = 116.1225;
   static const double _initialZoom = 15.5;
 
-  /// Close enough to see the paths around the player on a flat map.
-  static const double _followZoom = 18;
+  // The phone map's 3D view: close and tilted, following the player.
+  static const double _threeDZoom = 18.5;
+  static const double _threeDPitch = 65;
 
-  // The size createPinImage draws a pin at (logical pixels); its tip sits
-  // pinAnchorOffset above the bottom of the image.
-  static const double _pinWidth = 64;
-  static const double _pinHeight = 70;
-  static const double _pinTip = _pinHeight - pinAnchorOffset;
-  static const double _labelWidth = 130;
-
-  // createPlayerImage's size (logical pixels), centred on the player.
-  static const double _playerSize = 96;
+  /// Navigation's follow camera: the phone map's 2.5D view, close and
+  /// tilted behind the player.
+  static const double _followZoom = 18.5;
+  static const double _followPitch = 65;
 
   // Same distances as the mobile map.
   static const double _nearbyRadius = 70;
   static const double _arriveRadius = 25;
   static const double _rerouteMeters = 40;
 
-  final MapController _mapController = MapController();
-  final Completer<void> _mapReady = Completer<void>();
+  // Map sources, layers and images (all ours start with "umsq-").
+  static const _pinSource = 'umsq-pins';
+  static const _pinLayer = 'umsq-pins';
+  static const _pulseLayer = 'umsq-pins-pulse';
+  static const _playerSource = 'umsq-player';
+  static const _playerArrowLayer = 'umsq-player-arrow';
+  static const _playerExplorerLayer = 'umsq-player-explorer';
+  static const _playerArrowImage = 'umsq-player-arrow';
+  static const _explorerImage = 'umsq-explorer';
+  static const _trailSource = 'umsq-trail';
+  static const _trailGlowLayer = 'umsq-trail-glow';
+  static const _trailEdgeLayer = 'umsq-trail-edge';
+  static const _trailCoreLayer = 'umsq-trail-core';
+  static const _trailShineLayer = 'umsq-trail-shine';
+  static const _trailArrowLayer = 'umsq-trail-arrows';
+  static const _trailCoinLayer = 'umsq-trail-coins';
+  static const _trailChevronImage = 'umsq-trail-chevron';
+  static const _trailCoinImage = 'umsq-trail-coin';
+  static const _targetSource = 'umsq-target';
+  static const _targetGlowLayer = 'umsq-target-glow';
+  static const _targetRingLayer = 'umsq-target-ring';
 
+  /// Pixels between the trail's arrows (the phone map's).
+  static const double _trailSpacing = 46;
+
+  static const Map<String, Object?> _noFeatures = {'type': 'FeatureCollection', 'features': <Object?>[]};
+
+  /// The route overview leaves its padding on the camera; every other
+  /// camera move clears it, so the player stays where they should be.
+  static const Map<String, Object?> _noPadding = {'top': 0, 'bottom': 0, 'left': 0, 'right': 0};
+
+  // ---- The map
+  GlMap? _map;
+  web.HTMLElement? _mapElement;
+  bool _glReady = false;
+  bool _creatingMap = false;
+
+  /// The style (and our layers) can be drawn on. False while a new style
+  /// (dark mode) is loading: anything added then would be thrown away.
+  bool _styleReady = false;
+  bool _everStyleLoaded = false;
+  bool _styleIsDark = false;
+  Timer? _startTimeout;
+  Size? _lastMapSize;
+  bool _mapPointerEnabled = true;
+  double _pixelRatio = 2;
+
+  /// Images already added to the current style.
+  final Set<String> _imagesOnMap = {};
+  final Map<String, Uint8List> _imageBytes = {};
+  final Map<String, web.HTMLImageElement> _decodedImages = {};
+  int _pinSyncRun = 0;
+
+  /// The camera's compass direction, for the compass button and the
+  /// banner's arrow.
+  final ValueNotifier<double> _bearing = ValueNotifier<double>(0);
+  bool _is3D = false;
+
+  /// In 3D (or while navigating) the camera follows the player until they
+  /// move the map themselves; "My location" / "Follow me" resumes it.
+  bool _followPaused = false;
+
+  // ---- Content
   final LocationsService _locationsService = LocationsService();
-  final QuestsService _questsService = QuestsService();
-  final QuestProgressService _progressService = QuestProgressService();
-
+  WebMapData? _data;
+  bool _contentArrived = false;
+  Timer? _slowContentTimer;
+  bool _contentSlow = false;
+  bool _focusDone = false;
+  bool? _lastIsStudent;
+  int _contentRun = 0;
   List<CampusLocation> _locations = [];
-
-  /// Every quest with a place on the map, including those shown on a
-  /// landmark's pin rather than their own.
   List<CampusQuest> _mapQuests = [];
-  List<_Pin> _pins = [];
+  List<_GlPin>? _pins;
+  Map<String, _GlPin> _pinsByKey = {};
 
-  /// Drives the pulsing rings under pins with a playable quest -- the same
-  /// sine pulse as the mobile map (one cycle about every 4.8 seconds).
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 4833),
-  );
+  // The pulsing rings under pins with a playable quest (the same sine
+  // pulse as the mobile map, 10 steps a second).
+  Timer? _pulseTimer;
+  double _pulsePhase = 0;
 
+  // The trail's sliding arrows and pulsing glow, only while navigating.
+  Timer? _trailTimer;
+  double _trailOffset = 0;
+  int _trailTick = 0;
+
+  // ---- Player position
   StreamSubscription<geo.Position>? _positionSubscription;
   geo.Position? _position;
-  Uint8List? _playerImage;
   String? _nearPlace;
-
   bool _isLocating = false;
   String? _locationNotice;
   String? _contentLoadError;
 
-  // Navigation mode.
+  // ---- Navigation mode
   final DirectionsService _directions = DirectionsService();
   final DiscoveryService _discoveries = DiscoveryService();
   final WebWakeLock _wakeLock = WebWakeLock();
-  _NavTarget? _nav;
+  WebNavTarget? _nav;
   WalkingRoute? _route;
   RouteProgress? _progress;
   double? _directMeters;
   bool _routing = false;
   bool _nearby = false;
   bool _arrived = false;
-
-  /// The player moved the map themselves (or opened the route overview);
-  /// the camera stops following until "Follow me".
-  bool _followPaused = false;
-  _Discovery? _discovery;
+  WebDiscovery? _discovery;
   DateTime _lastReroute = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// The compass direction at the top of the screen while navigating.
+  /// The compass direction the follow camera faces while navigating.
   double _cameraBearing = 0;
 
-  // The trail's animation clock (seconds), ticking only while navigating.
-  late final Ticker _trailTicker = createTicker(_onTrailTick);
-  final ValueNotifier<double> _trailClock = ValueNotifier<double>(0);
-  TrailArt? _trailArt;
-
-  // Smooth camera moves (flutter_map has no fly-to animation of its own).
-  late final AnimationController _cameraAnimation = AnimationController(vsync: this)..addListener(_onCameraFrame);
-  LatLng _cameraFrom = _umsCenter;
-  LatLng _cameraTo = _umsCenter;
-  double _zoomFrom = _initialZoom;
-  double _zoomTo = _initialZoom;
-  double _rotationFrom = 0;
-  double _rotationTurn = 0;
+  /// The map screen is the top route and the page is showing: animations
+  /// only run then.
+  bool _routeIsCurrent = true;
 
   @override
   void initState() {
     super.initState();
-    // Pin art is drawn at the screen's pixel density, read from the context
-    // once the first frame is up.
+    _waitForGlJs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _loadPins();
+      _pixelRatio = MediaQuery.devicePixelRatioOf(context);
+      _startContent();
       _startPlayerTracking();
     });
   }
 
   @override
   void dispose() {
+    _startTimeout?.cancel();
+    _pulseTimer?.cancel();
+    _trailTimer?.cancel();
+    _slowContentTimer?.cancel();
+    _data?.dispose();
     _wakeLock.release();
-    _trailTicker.dispose();
-    _trailClock.dispose();
-    _trailArt?.dispose();
-    _cameraAnimation.dispose();
-    _pulse.dispose();
     _positionSubscription?.cancel();
-    _mapController.dispose();
+    _bearing.dispose();
+    // Frees the map's WebGL context straight away. Every visit to the map
+    // creates a new one, and iPhones only allow a few at a time.
+    try {
+      _map?.remove();
+    } catch (_) {}
+    _map = null;
     super.dispose();
   }
+
+  // ---------------------------------------------------------------------
+  // Starting the map
+  // ---------------------------------------------------------------------
+
+  Future<void> _waitForGlJs() async {
+    final loaded = await waitForGlJs();
+    if (!mounted) return;
+    if (!loaded) {
+      widget.onUnavailable();
+      return;
+    }
+    _glReady = true;
+    _createMapWhenPlaced();
+  }
+
+  void _onMapElementCreated(Object element) {
+    _mapElement = (element as web.HTMLElement)
+      ..style.width = '100%'
+      ..style.height = '100%'
+      // GL JS gives its logo and buttons a z-index. Without their own
+      // layer here they would show through Flutter cards and scenes
+      // drawn over the map.
+      ..style.isolation = 'isolate';
+    _createMapWhenPlaced();
+  }
+
+  /// GL JS measures its element when it starts, so the map is created only
+  /// once the element is on the page and has a size (Flutter adds it to
+  /// the page a moment after creating it), and once the screen has finished
+  /// opening: the opening animation can shrink the element for a moment,
+  /// and a map measured then stays too narrow.
+  Future<void> _createMapWhenPlaced() async {
+    final element = _mapElement;
+    if (!_glReady || element == null || _map != null || _creatingMap) return;
+    _creatingMap = true;
+    final opening = ModalRoute.of(context)?.animation;
+    for (var i = 0; i < 100 && mounted; i++) {
+      final opened = opening == null || opening.status == AnimationStatus.completed;
+      if (opened && element.isConnected && element.clientWidth > 0 && element.clientHeight > 0) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    if (!mounted) return;
+    if (!element.isConnected || element.clientWidth == 0) {
+      widget.onUnavailable();
+      return;
+    }
+
+    final isDark = context.read<ThemeService>().isDarkMode;
+    _styleIsDark = isDark;
+    try {
+      setGlAccessToken(MapboxConfig.webAccessToken);
+      final map = createGlMap(element, {
+        'style': isDark ? MapboxConfig.campusStyleUriDark : MapboxConfig.campusStyleUri,
+        'center': [_umsLng, _umsLat],
+        'zoom': _initialZoom,
+        'pitch': 0,
+        'bearing': 0,
+        'minZoom': 3,
+        'maxZoom': 20,
+        'maxPitch': 75,
+        // Pan, pinch zoom, two-finger rotate and two-finger tilt (and
+        // right-drag to rotate/tilt with a mouse).
+        'dragPan': true,
+        'touchZoomRotate': true,
+        'touchPitch': true,
+        'dragRotate': true,
+        'pitchWithRotate': true,
+        'attributionControl': true,
+        'logoPosition': 'bottom-left',
+        // Kinder to phone GPUs.
+        'antialias': false,
+      });
+      _map = map;
+      // Debug builds only: lets browser tests look at the camera.
+      if (kDebugMode) globalContext['umsqMap'] = map;
+      _listenToMap(map);
+    } catch (error) {
+      // No WebGL context (or GL JS refused to start): the flat map instead.
+      widget.onUnavailable();
+      return;
+    }
+
+    // A style that never arrives means GL JS can't work here.
+    _startTimeout = Timer(const Duration(seconds: 20), () {
+      if (mounted && !_everStyleLoaded) widget.onUnavailable();
+    });
+  }
+
+  void _listenToMap(GlMap map) {
+    map.listen('style.load', (_) => _onStyleLoaded());
+    map.listen('error', (event) {
+      // Before the style has loaded, an error means it never will (e.g. the
+      // token was refused). Later ones are single tiles: the map carries on.
+      if (!_everStyleLoaded && !map.isStyleLoaded()) widget.onUnavailable();
+    });
+    map.listen('rotate', (_) => _bearing.value = map.getBearing());
+    // The player moving the map stops the camera following them.
+    for (final type in ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart']) {
+      map.listen(type, (event) {
+        if (event.originalEvent != null) _onMapGesture();
+      });
+    }
+    map.listenLayer('click', _pinLayer, (event) {
+      final key = firstFeatureProperties(event)?['key'];
+      final pin = key is String ? _pinsByKey[key] : null;
+      if (pin != null) _onPinTap(pin);
+    });
+    map.listenLayer('mouseenter', _pinLayer, (_) => map.getCanvas().style.cursor = 'pointer');
+    map.listenLayer('mouseleave', _pinLayer, (_) => map.getCanvas().style.cursor = '');
+  }
+
+  /// Runs on the first style and after every style change (dark mode),
+  /// which wipes everything added to the old style: put it all back.
+  void _onStyleLoaded() {
+    final map = _map;
+    if (map == null || !mounted) return;
+    if (!_everStyleLoaded) map.resize(); // in case the element changed size while it loaded
+    _everStyleLoaded = true;
+    _startTimeout?.cancel();
+    _styleReady = true;
+    _imagesOnMap.clear();
+    try {
+      _installLayers(map);
+    } catch (error) {
+      setState(() => _contentLoadError = 'Could not set up the map: $error');
+      return;
+    }
+    _syncTrail();
+    _syncTarget();
+    _syncPins();
+    _syncPlayer();
+    _updatePulse();
+    _maybeFocusRequestedLocation();
+  }
+
+  /// Our sources and layers, from the bottom up: the route trail, the
+  /// destination's rings, the pulsing rings, the pins with their names,
+  /// and the player.
+  void _installLayers(GlMap map) {
+    final isDark = _styleIsDark;
+    map.addGeoJsonSource(_trailSource, _noFeatures);
+    map.addGeoJsonSource(_pinSource, _noFeatures);
+    map.addGeoJsonSource(_playerSource, _noFeatures);
+
+    map.addGeoJsonSource(_targetSource, _noFeatures);
+
+    // The route, drawn like the phone map's trail: a soft green glow that
+    // gently pulses, a dark-green edge, a bright core, a thin shine, ">>"
+    // arrows sliding towards the destination and gold coins along the way.
+    // Full brightness at night too ("emissive"), so it keeps glowing on the
+    // dark campus style.
+    const round = {'line-cap': 'round', 'line-join': 'round'};
+    map.addLayerIfMissing({
+      'id': _trailGlowLayer,
+      'type': 'line',
+      'source': _trailSource,
+      'layout': round,
+      'paint': {
+        'line-color': '#34D399',
+        'line-width': 26,
+        'line-blur': 14,
+        'line-opacity': 0.55,
+        'line-emissive-strength': 1,
+      },
+    });
+    map.addLayerIfMissing({
+      'id': _trailEdgeLayer,
+      'type': 'line',
+      'source': _trailSource,
+      'layout': round,
+      'paint': {'line-color': '#0B6B49', 'line-width': 12, 'line-emissive-strength': 1},
+    });
+    map.addLayerIfMissing({
+      'id': _trailCoreLayer,
+      'type': 'line',
+      'source': _trailSource,
+      'layout': round,
+      'paint': {'line-color': '#2BC07E', 'line-width': 8, 'line-emissive-strength': 1},
+    });
+    map.addLayerIfMissing({
+      'id': _trailShineLayer,
+      'type': 'line',
+      'source': _trailSource,
+      'layout': round,
+      'paint': {'line-color': '#C9F7DF', 'line-width': 2.2, 'line-opacity': 0.85, 'line-emissive-strength': 1},
+    });
+    map.addLayerIfMissing({
+      'id': _trailArrowLayer,
+      'type': 'symbol',
+      'source': _trailSource,
+      'layout': {
+        'symbol-placement': 'line',
+        'symbol-spacing': _trailSpacing,
+        'icon-image': _trailChevronImage,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-keep-upright': false,
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        // Slid along the line by the trail animation.
+        'icon-offset': [0, 0],
+      },
+      'paint': {'icon-emissive-strength': 1},
+    });
+    map.addLayerIfMissing({
+      'id': _trailCoinLayer,
+      'type': 'symbol',
+      'source': _trailSource,
+      'layout': {
+        'symbol-placement': 'line',
+        'symbol-spacing': 170,
+        'icon-image': _trailCoinImage,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        // Coins stand up facing the camera.
+        'icon-rotation-alignment': 'viewport',
+        'icon-pitch-alignment': 'viewport',
+      },
+      'paint': {'icon-emissive-strength': 1},
+    });
+
+    // Under the destination: a soft golden glow with a pulsing gold ring.
+    map.addLayerIfMissing({
+      'id': _targetGlowLayer,
+      'type': 'circle',
+      'source': _targetSource,
+      'paint': {
+        'circle-color': '#FFD45C',
+        'circle-radius': 46,
+        'circle-opacity': 0.5,
+        'circle-blur': 0.9,
+        'circle-pitch-alignment': 'map',
+        'circle-emissive-strength': 1,
+      },
+    });
+    map.addLayerIfMissing({
+      'id': _targetRingLayer,
+      'type': 'circle',
+      'source': _targetSource,
+      'paint': {
+        'circle-color': '#FFC83D',
+        'circle-radius': 24,
+        'circle-opacity': 0.3,
+        'circle-stroke-color': '#F2B705',
+        'circle-stroke-width': 2.5,
+        'circle-pitch-alignment': 'map',
+        'circle-emissive-strength': 1,
+      },
+    });
+
+    // Rings lying on the ground under pins with a playable quest.
+    map.addLayerIfMissing({
+      'id': _pulseLayer,
+      'type': 'circle',
+      'source': _pinSource,
+      'filter': ['has', 'pulse'],
+      'paint': {
+        'circle-color': ['get', 'pulse'],
+        'circle-radius': 20,
+        'circle-opacity': 0.3,
+        'circle-pitch-alignment': 'map',
+        'circle-emissive-strength': 1,
+      },
+    });
+
+    // The pins, anchored at their tip, with the name underneath -- the
+    // same settings as the phone map's pins.
+    map.addLayerIfMissing({
+      'id': _pinLayer,
+      'type': 'symbol',
+      'source': _pinSource,
+      'layout': {
+        'icon-image': ['get', 'image'],
+        'icon-anchor': 'bottom',
+        'icon-offset': [0, pinAnchorOffset],
+        'icon-allow-overlap': true,
+        'text-field': ['get', 'name'],
+        'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+        'text-size': 12.5,
+        'text-anchor': 'top',
+        'text-offset': [0, 0.5],
+        // Every pin stays; names that would collide are dropped instead.
+        'text-optional': true,
+      },
+      'paint': {
+        'text-color': isDark ? '#FFFFFF' : '#0F4D38',
+        'text-halo-color': isDark ? '#10201A' : '#FFFFFF',
+        'text-halo-width': 2,
+      },
+    });
+
+    // The player: a flat arrow that turns to face the way they walk, or in
+    // 3D the standing game piece (like the phone map).
+    map.addLayerIfMissing({
+      'id': _playerArrowLayer,
+      'type': 'symbol',
+      'source': _playerSource,
+      'filter': ['==', ['get', 'kind'], 'arrow'],
+      'layout': {
+        'icon-image': _playerArrowImage,
+        'icon-rotate': ['get', 'heading'],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    });
+    map.addLayerIfMissing({
+      'id': _playerExplorerLayer,
+      'type': 'symbol',
+      'source': _playerSource,
+      'filter': ['==', ['get', 'kind'], 'explorer'],
+      'layout': {
+        'icon-image': _explorerImage,
+        'icon-anchor': 'bottom',
+        'icon-offset': [0, explorerAnchorOffset],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    });
+  }
+
+  /// Adds one of our images to the current style, if it isn't there yet.
+  /// False if the style changed meanwhile (the next style load adds it).
+  Future<bool> _ensureImage(GlMap map, String id, Future<Uint8List> Function() draw) async {
+    if (_imagesOnMap.contains(id)) return true;
+    final bytes = _imageBytes[id] ??= await draw();
+    final image = _decodedImages[id] ??= await decodePng(bytes);
+    if (!mounted || _map != map || !_styleReady) return false;
+    if (!map.hasImage(id)) map.addImage(id, image, {'pixelRatio': _pixelRatio}.jsify()! as JSObject);
+    _imagesOnMap.add(id);
+    return true;
+  }
+
+  /// Dark mode: the dark campus style, with everything put back on top
+  /// (see [_onStyleLoaded]).
+  void _switchStyle(bool isDark) {
+    final map = _map;
+    if (map == null) return;
+    _styleIsDark = isDark;
+    _styleReady = false;
+    map.setStyle(isDark ? MapboxConfig.campusStyleUriDark : MapboxConfig.campusStyleUri, {'diff': false}.jsify()! as JSObject);
+  }
+
+  void _onMapResized(Size size) {
+    if (_lastMapSize == size) return;
+    _lastMapSize = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _map?.resize());
+  }
+
+  /// Off while something covers the map (a card, a dialog, the discovery
+  /// scene), so touches there can't move the map underneath.
+  void _setMapPointerEnabled(bool enabled) {
+    if (_mapPointerEnabled == enabled) return;
+    _mapPointerEnabled = enabled;
+    _mapElement?.style.pointerEvents = enabled ? 'auto' : 'none';
+  }
+
+  bool get _animationsAllowed => _routeIsCurrent && !web.document.hidden;
 
   // ---------------------------------------------------------------------
   // Pins
   // ---------------------------------------------------------------------
 
-  Future<void> _loadPins() async {
-    // Read everything that needs the context before the first await.
+  void _startContent() {
     final auth = context.read<AuthService>();
-    final userId = auth.currentUser?.uid;
-    final isStudent = auth.userProfile?.userType == UserType.student;
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    _data = WebMapData(
+      userId: auth.currentUser?.uid,
+      isStudent: () => auth.userProfile?.userType == UserType.student,
+      onContent: _showContent,
+      onError: (message) {
+        if (mounted) setState(() => _contentLoadError = message);
+      },
+    )..start();
+    _slowContentTimer = Timer(const Duration(seconds: 12), () {
+      if (mounted && !_contentArrived) setState(() => _contentSlow = true);
+    });
+  }
 
-    var locations = <CampusLocation>[];
-    try {
-      locations = await _locationsService.fetchAllLocations();
-    } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus locations: $error');
-    }
-
-    var quests = <CampusQuest>[];
-    try {
-      quests = await _questsService.fetchAllQuests();
-      quests = await _progressService.questsForPlayer(userId, quests);
-      // Student-only quests hidden from visitors, and quests with no place
-      // left off -- the same rules as the mobile map.
-      quests = questsForMap(quests, isStudent: isStudent);
-    } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus quests: $error');
-    }
-
-    // Each distinct pin is drawn once and reused.
-    final images = <String, Uint8List>{};
-    Future<Uint8List> pinImage(IconData icon, PinStyle style) async {
-      final key = '${icon.codePoint}|${style.name}';
-      return images[key] ??= await createPinImage(icon: icon, style: style, pixelRatio: pixelRatio);
-    }
-
-    final pins = <_Pin>[];
-
-    // Places: each pin carries the state of the quests that happen there.
-    final shownOnLandmark = <String>{};
-    for (final location in locations) {
-      final here = questsAtLocation(location, quests);
-      shownOnLandmark.addAll(here.map((q) => q.id));
-      final style = pinStyleForStates(here.map((q) => q.state));
-      pins.add(_Pin(
-        point: LatLng(location.latitude, location.longitude),
-        name: location.name,
-        style: style,
-        image: await pinImage(location.categoryInfo.icon, style),
-        location: location,
-      ));
-    }
-
-    // Quests that aren't at any listed place keep their own pin.
-    for (final quest in quests.where((q) => !shownOnLandmark.contains(q.id))) {
-      final style = pinStyleForStates([quest.state]);
-      pins.add(_Pin(
-        point: LatLng(quest.latitude, quest.longitude),
-        name: quest.name,
-        style: style,
-        image: await pinImage(questPinIcon(quest.mode), style),
-        quest: quest,
-      ));
-    }
-
+  /// New places/quests: work out the pins (the same rules as the phone
+  /// map), draw any new pin art, then put them on the map. Runs again
+  /// every time the data changes.
+  Future<void> _showContent(WebMapContent content) async {
     if (!mounted) return;
+    final run = ++_contentRun;
+    final locations = content.locations;
+    final quests = content.mapQuests;
+    final pixelRatio = _pixelRatio;
+
+    final pins = <_GlPin>[];
+    try {
+      Future<String> pinImage(IconData icon, PinStyle style) async {
+        final id = 'umsq-pin-${icon.codePoint}-${style.name}';
+        _imageBytes[id] ??= await createPinImage(icon: icon, style: style, pixelRatio: pixelRatio);
+        return id;
+      }
+
+      // Places: each pin carries the state of the quests that happen there.
+      final shownOnLandmark = <String>{};
+      for (final location in locations) {
+        final here = questsAtLocation(location, quests);
+        shownOnLandmark.addAll(here.map((q) => q.id));
+        final style = pinStyleForStates(here.map((q) => q.state));
+        pins.add(_GlPin(
+          key: 'location:${location.id}',
+          lat: location.latitude,
+          lng: location.longitude,
+          name: location.name,
+          style: style,
+          image: await pinImage(location.categoryInfo.icon, style),
+          location: location,
+        ));
+      }
+
+      // Quests that aren't at any listed place keep their own pin.
+      for (final quest in quests.where((q) => !shownOnLandmark.contains(q.id))) {
+        final style = pinStyleForStates([quest.state]);
+        pins.add(_GlPin(
+          key: 'quest:${quest.id}',
+          lat: quest.latitude,
+          lng: quest.longitude,
+          name: quest.name,
+          style: style,
+          image: await pinImage(questPinIcon(quest.mode), style),
+          quest: quest,
+        ));
+      }
+    } catch (error) {
+      if (mounted && run == _contentRun) setState(() => _contentLoadError = 'Could not draw the map pins: $error');
+      return;
+    }
+
+    if (!mounted || run != _contentRun) return;
+    _slowContentTimer?.cancel();
     setState(() {
+      _contentArrived = true;
+      _contentSlow = false;
       _locations = locations;
       _mapQuests = quests;
       _pins = pins;
+      _pinsByKey = {for (final pin in pins) pin.key: pin};
       final position = _position;
       if (position != null) _nearPlace = nearPlaceLabel(position.latitude, position.longitude, locations);
     });
-    if (pins.any((pin) => pinPulseColor(pin.style) != null) && !_pulse.isAnimating) _pulse.repeat();
-
-    await _focusRequestedLocation();
+    await _syncPins();
+    _updatePulse();
+    _maybeFocusRequestedLocation();
   }
 
-  /// Centres on [CampusMapWebScreen.focusLocationId] and opens its card.
-  Future<void> _focusRequestedLocation() async {
+  /// Puts the current pins on the map. Needs both the style and the data,
+  /// so it's called when either arrives; whichever comes last draws them.
+  Future<void> _syncPins() async {
+    final map = _map;
+    final pins = _pins;
+    if (map == null || pins == null || !_styleReady) return;
+    final run = ++_pinSyncRun;
+    try {
+      for (final id in {for (final pin in pins) pin.image}) {
+        final added = await _ensureImage(map, id, () async => _imageBytes[id]!);
+        if (!added || run != _pinSyncRun) return;
+      }
+      map.setGeoJson(_pinSource, {
+        'type': 'FeatureCollection',
+        'features': [
+          for (final pin in pins)
+            {
+              'type': 'Feature',
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [pin.lng, pin.lat],
+              },
+              'properties': {
+                'key': pin.key,
+                'name': pin.name,
+                'image': pin.image,
+                if (pinPulseColor(pin.style) case final color?) 'pulse': _hex(color),
+              },
+            },
+        ],
+      });
+    } catch (error) {
+      if (mounted) setState(() => _contentLoadError = 'Could not show the map pins: $error');
+    }
+  }
+
+  /// Starts or stops the pulsing rings: only while there are rings to
+  /// pulse, and only while the map is on screen.
+  void _updatePulse() {
+    final pinRings = _pins?.any((pin) => pinPulseColor(pin.style) != null) ?? false;
+    final targetRing = _nav != null && !_routing;
+    if (!pinRings && !targetRing) {
+      _pulseTimer?.cancel();
+      _pulseTimer = null;
+      return;
+    }
+    _pulseTimer ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
+      final map = _map;
+      if (map == null || !_styleReady || !_animationsAllowed) return;
+      _pulsePhase += 0.13;
+      final scale = (math.sin(_pulsePhase) + 1) / 2; // 0..1
+      final radius = (16 + scale * 12).toJS; // 16..28
+      final opacity = (0.35 - scale * 0.2).toJS; // fades as it grows
+      try {
+        map.setPaintProperty(_pulseLayer, 'circle-radius', radius);
+        map.setPaintProperty(_pulseLayer, 'circle-opacity', opacity);
+        // The destination's gold ring pulses with the pins' rings.
+        if (_nav != null) {
+          map.setPaintProperty(_targetRingLayer, 'circle-radius', radius);
+          map.setPaintProperty(_targetRingLayer, 'circle-opacity', opacity);
+        }
+      } catch (_) {
+        // The style is being swapped; the next step catches up.
+      }
+    });
+  }
+
+  /// Centres on [CampusMapWebScreen.focusLocationId] and opens its card,
+  /// once the map and the places are both there.
+  void _maybeFocusRequestedLocation() {
     final id = widget.focusLocationId;
-    if (id == null || !mounted) return;
+    final map = _map;
+    if (id == null || _focusDone || !_contentArrived || !_everStyleLoaded || map == null || !mounted) return;
+    _focusDone = true;
     CampusLocation? target;
     for (final location in _locations) {
       if (location.id == id) target = location;
@@ -263,13 +788,16 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
       );
       return;
     }
-    await _mapReady.future;
-    if (!mounted) return;
-    _mapController.move(LatLng(location.latitude, location.longitude), 17.5);
+    map.easeCamera({
+      'center': [location.longitude, location.latitude],
+      'zoom': 17.5,
+      'padding': _noPadding,
+      'duration': 900,
+    });
     _showLocationCard(location);
   }
 
-  void _onPinTap(_Pin pin) {
+  void _onPinTap(_GlPin pin) {
     final location = pin.location;
     if (location != null) {
       _showLocationCard(location);
@@ -295,7 +823,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
         },
         onNavigate: () {
           Navigator.of(sheetContext).pop();
-          _startNavigation(_NavTarget.forLocation(location, questsAtLocation(location, _mapQuests)));
+          _startNavigation(WebNavTarget.forLocation(location, questsAtLocation(location, _mapQuests)));
         },
       ),
     );
@@ -311,7 +839,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
         onNavigate: quest.hasMapPosition
             ? () {
                 Navigator.of(sheetContext).pop();
-                _startNavigation(_NavTarget.forQuest(quest));
+                _startNavigation(WebNavTarget.forQuest(quest));
               }
             : null,
       ),
@@ -349,9 +877,6 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
         return;
       }
 
-      if (!mounted) return;
-      _playerImage ??= await createPlayerImage(pixelRatio: MediaQuery.devicePixelRatioOf(context));
-
       // A one-off fix so the marker appears straight away, rather than
       // waiting for the first stream update.
       try {
@@ -384,9 +909,13 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
       _position = position;
       _nearPlace = nearPlaceLabel(position.latitude, position.longitude, _locations);
     });
+    _syncPlayer();
     if (_nav != null) {
       _updateNavigation(position);
       _followPlayer();
+    } else if (_is3D) {
+      // The 3D view chases the player, like the phone map's.
+      _follow3D();
     }
   }
 
@@ -401,11 +930,44 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     return position.heading.isNaN ? 0.0 : position.heading;
   }
 
+  /// Puts the player on the map: the arrow, or the game piece in 3D.
+  Future<void> _syncPlayer() async {
+    final map = _map;
+    final position = _position;
+    if (map == null || position == null || !_styleReady) return;
+    final explorer = _is3D;
+    try {
+      final added = explorer
+          ? await _ensureImage(map, _explorerImage, () => createExplorerImage(pixelRatio: _pixelRatio))
+          : await _ensureImage(map, _playerArrowImage, () => createPlayerImage(pixelRatio: _pixelRatio));
+      if (!added || !mounted) return;
+      final latest = _position ?? position;
+      map.setGeoJson(_playerSource, {
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [latest.longitude, latest.latitude],
+        },
+        'properties': {
+          'kind': _is3D ? 'explorer' : 'arrow',
+          'heading': _playerHeading(latest),
+        },
+      });
+    } catch (_) {
+      // The map was closed or its style swapped mid-update.
+    }
+  }
+
   Future<void> _recenterOnUser() async {
     // While navigating, recenter means "follow me again".
     if (_nav != null && _position != null) {
       setState(() => _followPaused = false);
-      _followPlayer(duration: const Duration(milliseconds: 700));
+      _followPlayer(durationMs: 700);
+      return;
+    }
+    if (_is3D && _position != null) {
+      setState(() => _followPaused = false);
+      _follow3D(durationMs: 700);
       return;
     }
 
@@ -431,8 +993,12 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
       _handlePosition(position);
       // Tracking may not have started yet if permission was only just given.
       if (_positionSubscription == null) unawaited(_startPlayerTracking());
-      await _mapReady.future;
-      if (mounted) _mapController.move(LatLng(position.latitude, position.longitude), 17);
+      _map?.easeCamera({
+        'center': [position.longitude, position.latitude],
+        'zoom': 17,
+        'padding': _noPadding,
+        'duration': 800,
+      });
     } catch (error) {
       if (mounted) setState(() => _locationNotice = 'Could not find your location: $error');
     } finally {
@@ -441,10 +1007,59 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
   }
 
   // ---------------------------------------------------------------------
+  // 2D / 3D and the compass
+  // ---------------------------------------------------------------------
+
+  /// 3D: tilted close behind the player with the game piece, following
+  /// them (the phone map's 3D view). 2D: back to the flat campus overview.
+  void _toggle3D() {
+    final map = _map;
+    if (map == null) return;
+    final next = !_is3D;
+    setState(() {
+      _is3D = next;
+      _followPaused = false;
+    });
+    _syncPlayer();
+    if (next) {
+      final position = _position;
+      if (position != null) {
+        _follow3D(durationMs: 800, bearing: position.heading.isNaN ? map.getBearing() : position.heading);
+      } else {
+        map.easeCamera({'pitch': 60, 'zoom': math.max(map.getZoom(), 16.5), 'padding': _noPadding, 'duration': 800});
+      }
+    } else {
+      map.easeCamera({'zoom': _initialZoom, 'pitch': 0, 'bearing': 0, 'padding': _noPadding, 'duration': 800});
+    }
+  }
+
+  void _follow3D({int durationMs = 600, double? bearing}) {
+    final map = _map;
+    final position = _position;
+    if (map == null || position == null || _followPaused) return;
+    final moving = !position.heading.isNaN && position.speed > 0.7;
+    map.easeCamera({
+      'center': [position.longitude, position.latitude],
+      'zoom': _threeDZoom,
+      'pitch': _threeDPitch,
+      'bearing': bearing ?? (moving ? position.heading : map.getBearing()),
+      'padding': _noPadding,
+      'duration': durationMs,
+    });
+  }
+
+  void _resetNorth() => _map?.easeCamera({'bearing': 0, 'duration': 500});
+
+  void _onMapGesture() {
+    if (_followPaused || (_nav == null && !_is3D)) return;
+    if (mounted) setState(() => _followPaused = true);
+  }
+
+  // ---------------------------------------------------------------------
   // Navigation mode
   // ---------------------------------------------------------------------
 
-  Future<void> _startNavigation(_NavTarget target) async {
+  Future<void> _startNavigation(WebNavTarget target) async {
     _endNavigation(resetView: false);
     // Asked for straight from the "Navigate" tap: some browsers only keep
     // the screen on when the request comes from the user.
@@ -454,7 +1069,6 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
       _routing = true;
       _locationNotice = null;
     });
-    unawaited(_prepareTrailArt());
 
     var position = _position;
     if (position == null) {
@@ -485,13 +1099,19 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     if (!mounted || _nav != target) return;
     _route = route;
     _lastReroute = DateTime.now();
-    _startTrailAnimation();
-    // The gold ring under the destination pulses with the pins' rings.
-    if (!_pulse.isAnimating) _pulse.repeat();
 
-    setState(() => _routing = false);
+    setState(() {
+      _routing = false;
+      // The phone map's navigation view: tilted, with the game piece.
+      _is3D = true;
+    });
     final here = _position ?? position;
     _updateNavigation(here);
+    _syncTrail();
+    _syncTarget();
+    _syncPlayer();
+    _startTrailAnimation();
+    _updatePulse();
     if (_arrived) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -511,7 +1131,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
 
     final next = _progress?.next;
     if (next != null) _cameraBearing = DirectionsService.bearingBetween(RoutePoint(here.latitude, here.longitude), next);
-    _followPlayer(duration: const Duration(milliseconds: 1400));
+    _followPlayer(durationMs: 1400);
   }
 
   void _updateNavigation(geo.Position position) {
@@ -523,12 +1143,13 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     final progress = DirectionsService.progress(route, here);
     final direct = DirectionsService.distanceBetween(here, RoutePoint(nav.lat, nav.lng));
     if (!mounted) return;
-    // The trail starts where the player is, so it shrinks as they walk.
     setState(() {
       _progress = progress;
       _directMeters = direct;
       if (direct <= _nearbyRadius) _nearby = true;
     });
+    // The trail starts where the player is, so it shrinks as they walk.
+    _syncTrail();
 
     if (direct <= _arriveRadius) {
       _arrive();
@@ -543,7 +1164,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     }
   }
 
-  Future<void> _reroute(RoutePoint from, _NavTarget nav) async {
+  Future<void> _reroute(RoutePoint from, WebNavTarget nav) async {
     _lastReroute = DateTime.now();
     final route = await _directions.walkingRoute(from, RoutePoint(nav.lat, nav.lng));
     if (!mounted || _nav != nav || _arrived) return;
@@ -559,11 +1180,11 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     final userId = context.read<AuthService>().currentUser?.uid;
     final firstTime = await _discoveries.markDiscovered(userId, nav.id);
     if (!mounted || _nav != nav) return;
-    setState(() => _discovery = _Discovery(nav, firstTime));
+    setState(() => _discovery = WebDiscovery(nav, firstTime));
   }
 
   /// Stops navigation, clears the route and lets the screen sleep again.
-  /// With [resetView], the map turns back to north-up around the player.
+  /// With [resetView], the map turns back to a flat, north-up view.
   void _endNavigation({bool resetView = true}) {
     final wasNavigating = _nav != null;
     _nav = null;
@@ -575,49 +1196,191 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     _arrived = false;
     _followPaused = false;
     _discovery = null;
-    if (_trailTicker.isActive) _trailTicker.stop();
     _wakeLock.release();
-    if (!_pins.any((pin) => pinPulseColor(pin.style) != null)) _pulse.stop();
+    _trailTimer?.cancel();
+    _trailTimer = null;
+    _syncTrail();
+    _syncTarget();
+    _updatePulse();
     if (!mounted) return;
-    if (wasNavigating && resetView && _mapReady.isCompleted) {
+    if (wasNavigating && resetView) {
       final position = _position;
-      _animateCamera(
-        center: position == null ? _mapController.camera.center : LatLng(position.latitude, position.longitude),
-        zoom: 17,
-        rotation: 0,
-        duration: const Duration(milliseconds: 900),
-      );
+      _is3D = false;
+      _syncPlayer();
+      _map?.easeCamera({
+        if (position != null) 'center': [position.longitude, position.latitude],
+        'zoom': 17,
+        'pitch': 0,
+        'bearing': 0,
+        'padding': _noPadding,
+        'duration': 900,
+      });
     }
     setState(() {});
   }
 
-  /// Shows the whole route; "Follow me" resumes following.
+  /// The part of the route still ahead (the whole route until the first
+  /// position update).
+  List<RoutePoint> _trailPoints() {
+    final route = _route;
+    if (_nav == null || route == null) return const [];
+    return _progress?.remainingPath ?? route.points;
+  }
+
+  /// Shows what's left of the route (nothing when not navigating). The
+  /// arrow and coin art goes on the map first.
+  Future<void> _syncTrail() async {
+    final map = _map;
+    if (map == null || !_styleReady) return;
+    final points = _trailPoints();
+    try {
+      if (points.length >= 2) {
+        final ready = await _ensureImage(
+              map,
+              _trailChevronImage,
+              () async => (await createTrailChevron(pixelRatio: _pixelRatio)).bytes,
+            ) &&
+            await _ensureImage(map, _trailCoinImage, () async => (await createTrailCoin(pixelRatio: _pixelRatio)).bytes);
+        if (!ready || !mounted) return;
+      }
+      // The latest path: the player may have moved while the art loaded.
+      final latest = _trailPoints();
+      map.setGeoJson(
+        _trailSource,
+        latest.length < 2
+            ? _noFeatures
+            : {
+                'type': 'Feature',
+                'properties': <String, Object?>{},
+                'geometry': {
+                  'type': 'LineString',
+                  'coordinates': [
+                    for (final p in latest) [p.lng, p.lat],
+                  ],
+                },
+              },
+      );
+    } catch (_) {
+      // The map was closed or its style swapped; the next update redraws it.
+    }
+  }
+
+  /// The gold rings under the destination, once the route is ready.
+  void _syncTarget() {
+    final map = _map;
+    if (map == null || !_styleReady) return;
+    final nav = _nav;
+    try {
+      map.setGeoJson(
+        _targetSource,
+        nav == null || _routing
+            ? _noFeatures
+            : {
+                'type': 'Feature',
+                'properties': <String, Object?>{},
+                'geometry': {
+                  'type': 'Point',
+                  'coordinates': [nav.lng, nav.lat],
+                },
+              },
+      );
+    } catch (_) {}
+  }
+
+  /// Slides the arrows towards the destination and gently pulses the glow,
+  /// at the phone map's speed (2.4 px every 70 ms), in smaller steps for a
+  /// smoother slide. Paused while the map isn't on screen.
+  void _startTrailAnimation() {
+    _trailTimer?.cancel();
+    _trailTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      final map = _map;
+      if (map == null || _nav == null) {
+        timer.cancel();
+        if (identical(_trailTimer, timer)) _trailTimer = null;
+        return;
+      }
+      if (!_styleReady || !_animationsAllowed) return;
+      // Moving exactly one spacing then wrapping looks like an endless flow.
+      _trailOffset = (_trailOffset + 2.4 * 50 / 70) % _trailSpacing;
+      _trailTick++;
+      try {
+        map.setLayoutProperty(_trailArrowLayer, 'icon-offset', [_trailOffset, 0].jsify());
+        if (_trailTick % 4 == 0) {
+          // The phone map's glow: 0.25..0.65, one breath about every 2.6 s.
+          final glow = 0.45 + 0.2 * math.sin(_trailTick * 50 / 420);
+          map.setPaintProperty(_trailGlowLayer, 'line-opacity', glow.toJS);
+        }
+      } catch (_) {
+        // The style is being swapped; the next step catches up.
+      }
+    });
+  }
+
+  /// The phone map's navigation camera: tilted behind the player, turned
+  /// so the next part of the route points up. The player sits a little
+  /// below the middle, so more of the way ahead shows.
+  void _followPlayer({int durationMs = 600}) {
+    final map = _map;
+    final position = _position;
+    if (map == null || position == null || _nav == null || _route == null || _followPaused) return;
+
+    final next = _progress?.next;
+    if (next != null) {
+      final bearing = DirectionsService.bearingBetween(RoutePoint(position.latitude, position.longitude), next);
+      // Small wobbles in the GPS position shouldn't swing the map around.
+      if (_angleBetween(bearing, _cameraBearing).abs() > 4) _cameraBearing = bearing;
+    }
+
+    final height = _lastMapSize?.height ?? 700;
+    map.easeCamera({
+      'center': [position.longitude, position.latitude],
+      'zoom': _followZoom,
+      'pitch': _followPitch,
+      'bearing': _cameraBearing,
+      'padding': {'top': height * 0.3, 'bottom': 0, 'left': 0, 'right': 0},
+      'duration': durationMs,
+    });
+  }
+
+  /// Shows the whole route from higher up; "Follow me" resumes following.
   void _showRouteOverview() {
+    final map = _map;
     final nav = _nav;
     final position = _position;
-    if (nav == null || position == null || !_mapReady.isCompleted) return;
+    if (map == null || nav == null || position == null) return;
     setState(() => _followPaused = true);
-    final camera = _mapController.camera;
-    final fitted = CameraFit.coordinates(
-      coordinates: [
-        LatLng(position.latitude, position.longitude),
-        LatLng(nav.lat, nav.lng),
-        ..._trailPoints(),
-      ],
-      // Room for the banner above and the buttons below.
-      padding: const EdgeInsets.fromLTRB(56, 150, 56, 170),
-      maxZoom: _followZoom,
-    ).fit(camera);
-    _animateCamera(
-      center: fitted.center,
-      zoom: fitted.zoom,
-      rotation: camera.rotation,
-      duration: const Duration(milliseconds: 900),
+    final points = [
+      RoutePoint(position.latitude, position.longitude),
+      RoutePoint(nav.lat, nav.lng),
+      ..._trailPoints(),
+    ];
+    var minLat = points.first.lat, maxLat = points.first.lat;
+    var minLng = points.first.lng, maxLng = points.first.lng;
+    for (final p in points) {
+      minLat = math.min(minLat, p.lat);
+      maxLat = math.max(maxLat, p.lat);
+      minLng = math.min(minLng, p.lng);
+      maxLng = math.max(maxLng, p.lng);
+    }
+    map.fitBounds(
+      [
+        [minLng, minLat],
+        [maxLng, maxLat],
+      ].jsify()!,
+      {
+        // Room for the banner above and the buttons below.
+        'padding': {'top': 150, 'bottom': 170, 'left': 56, 'right': 56},
+        'maxZoom': _followZoom,
+        // Seen from higher up, still facing the way to go (as on the phone).
+        'bearing': _cameraBearing,
+        'pitch': 40,
+        'duration': 900,
+      }.jsify()! as JSObject,
     );
   }
 
   /// "View Quest" / "View Place" from the nearby card or the celebration.
-  void _openTargetCard(_NavTarget nav) {
+  void _openTargetCard(WebNavTarget nav) {
     final quest = nav.quest;
     final location = nav.location;
     if (quest != null) {
@@ -627,261 +1390,61 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
     }
   }
 
-  /// The part of the route still ahead (the whole route until the first
-  /// position update), for the trail.
-  List<LatLng> _trailPoints() {
-    final route = _route;
-    if (_nav == null || route == null) return const [];
-    final points = _progress?.remainingPath ?? route.points;
-    return [for (final p in points) LatLng(p.lat, p.lng)];
-  }
-
-  Future<void> _prepareTrailArt() async {
-    if (_trailArt != null) return;
-    final art = await TrailArt.create(MediaQuery.devicePixelRatioOf(context));
-    if (!mounted || _trailArt != null) {
-      art.dispose();
-      return;
-    }
-    setState(() => _trailArt = art);
-  }
-
-  void _startTrailAnimation() {
-    if (_trailTicker.isActive) _trailTicker.stop();
-    _trailClock.value = 0;
-    _trailTicker.start();
-  }
-
-  /// About 30 updates a second is plenty for the sliding chevrons and the
-  /// glow, and kinder to phone batteries than every frame.
-  void _onTrailTick(Duration elapsed) {
-    final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    if ((seconds - _trailClock.value).abs() >= 1 / 30) _trailClock.value = seconds;
-  }
-
-  // ---------------------------------------------------------------------
-  // Camera
-  // ---------------------------------------------------------------------
-
-  /// Keeps the player on screen with the way ahead pointing up. The player
-  /// sits in the lower part of the screen, so more of the route shows.
-  void _followPlayer({Duration duration = const Duration(milliseconds: 600)}) {
-    final position = _position;
-    if (position == null || _nav == null || _route == null || _followPaused || !_mapReady.isCompleted) return;
-
-    final next = _progress?.next;
-    if (next != null) {
-      final bearing = DirectionsService.bearingBetween(RoutePoint(position.latitude, position.longitude), next);
-      // Small wobbles in the GPS position shouldn't swing the map around.
-      if (_angleBetween(bearing, _cameraBearing).abs() > 4) _cameraBearing = bearing;
-    }
-
-    final height = _mapController.camera.nonRotatedSize.height;
-    final metersPerPixel = 156543.03392 * math.cos(position.latitude * math.pi / 180) / math.pow(2, _followZoom);
-    final ahead = height * 0.2 * metersPerPixel;
-    final radians = _cameraBearing * math.pi / 180;
-    final center = LatLng(
-      position.latitude + ahead * math.cos(radians) / 111320,
-      position.longitude + ahead * math.sin(radians) / (111320 * math.cos(position.latitude * math.pi / 180)),
-    );
-    _animateCamera(center: center, zoom: _followZoom, rotation: -_cameraBearing, duration: duration);
-  }
-
-  /// [rotation] is flutter_map's (clockwise degrees); a compass bearing B at
-  /// the top of the screen is rotation -B.
-  void _animateCamera({
-    required LatLng center,
-    required double zoom,
-    required double rotation,
-    required Duration duration,
-  }) {
-    if (!_mapReady.isCompleted) return;
-    final camera = _mapController.camera;
-    _cameraFrom = camera.center;
-    _cameraTo = center;
-    _zoomFrom = camera.zoom;
-    _zoomTo = zoom;
-    _rotationFrom = camera.rotation;
-    _rotationTurn = _angleBetween(rotation, camera.rotation); // the short way round
-    _cameraAnimation
-      ..duration = duration
-      ..forward(from: 0);
-  }
-
-  void _onCameraFrame() {
-    final t = Curves.easeInOut.transform(_cameraAnimation.value);
-    _mapController.moveAndRotate(
-      LatLng(
-        _cameraFrom.latitude + (_cameraTo.latitude - _cameraFrom.latitude) * t,
-        _cameraFrom.longitude + (_cameraTo.longitude - _cameraFrom.longitude) * t,
-      ),
-      _zoomFrom + (_zoomTo - _zoomFrom) * t,
-      _rotationFrom + _rotationTurn * t,
-    );
-  }
-
   /// Signed difference a - b in degrees, between -180 and 180.
   static double _angleBetween(double a, double b) => ((a - b + 540) % 360) - 180;
 
-  static const _gestureSources = {
-    MapEventSource.dragStart,
-    MapEventSource.onDrag,
-    MapEventSource.multiFingerGestureStart,
-    MapEventSource.onMultiFinger,
-    MapEventSource.doubleTap,
-    MapEventSource.doubleTapHold,
-    MapEventSource.scrollWheel,
-    MapEventSource.keyboard,
-  };
-
-  /// Moving the map by hand while navigating stops the camera following,
-  /// so it doesn't snap back on the next position update.
-  void _onMapEvent(MapEvent event) {
-    if (_nav == null || _followPaused || !_gestureSources.contains(event.source)) return;
-    _cameraAnimation.stop();
-    setState(() => _followPaused = true);
-  }
+  static String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   // ---------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------
 
-  /// Raster tiles of a campus style, e.g. mapbox://styles/{owner}/{styleId}.
-  static String _tileUrl(String styleUri) {
-    final style = styleUri.replaceFirst('mapbox://styles/', '');
-    // The web build's own (domain-restricted) token; see MapboxConfig.
-    return 'https://api.mapbox.com/styles/v1/$style/tiles/256/{z}/{x}/{y}@2x?access_token=${MapboxConfig.webAccessToken}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final isDark = context.watch<ThemeService>().isDarkMode;
-    final styleUri = isDark ? MapboxConfig.campusStyleUriDark : MapboxConfig.campusStyleUri;
+    if (_map != null && isDark != _styleIsDark) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && isDark != _styleIsDark) _switchStyle(isDark);
+      });
+    }
     final profile = context.read<AuthService>().userProfile;
+    // A profile that loads after the map opened: filter the quests again
+    // (student-only quests are hidden from visitors).
+    final isStudent = context.select<AuthService, bool>((auth) => auth.userProfile?.userType == UserType.student);
+    if (isStudent != _lastIsStudent) {
+      _lastIsStudent = isStudent;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _data?.refresh());
+    }
+
+    // Cards, dialogs and the discovery scene on top: the map stops taking
+    // touches, and its animations pause while another screen covers it.
+    _routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final mapInteractive = _routeIsCurrent && _discovery == null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _setMapPointerEnabled(mapInteractive));
 
     final completed = _mapQuests.where((quest) => quest.state == 'completed');
     final completedXp = completed.fold(0, (sum, quest) => sum + quest.xpReward);
-    final position = _position;
-    final playerImage = _playerImage;
 
     final nav = _nav;
     final navigating = nav != null;
     final showNearbyCard = navigating && _nearby && !_routing && _discovery == null;
-    final trail = _trailPoints();
-    final trailArt = _trailArt;
     // Bottom buttons sit above the home bar / gesture bar on phones that have one.
     final bottomGap = math.max(32.0, MediaQuery.viewPaddingOf(context).bottom + 16);
+    final notice = _contentLoadError ??
+        (_contentSlow ? 'Still loading the campus places. Check your internet connection.' : _locationNotice);
 
     return Scaffold(
+      backgroundColor: colors.scaffoldBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _umsCenter,
-              initialZoom: _initialZoom,
-              minZoom: 3,
-              maxZoom: 20,
-              backgroundColor: colors.scaffoldBackground,
-              // No rotating by hand: the web map has no compass to turn it
-              // back. Navigation turns it, and turns it back afterwards.
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-              onMapEvent: _onMapEvent,
-              onMapReady: () {
-                if (!_mapReady.isCompleted) _mapReady.complete();
-              },
-            ),
-            children: [
-              TileLayer(
-                key: ValueKey(styleUri),
-                urlTemplate: _tileUrl(styleUri),
-                tileDimension: 256,
-                maxNativeZoom: 22,
-              ),
-              // The glowing trail, under everything else.
-              if (trail.length >= 2) ...[
-                RepaintBoundary(
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _trailClock,
-                    builder: (context, seconds, _) =>
-                        PolylineLayer(polylines: trailGlowLines(trail, trailGlowOpacity(seconds))),
-                  ),
-                ),
-                PolylineLayer(polylines: trailCoreLines(trail)),
-                if (trailArt != null)
-                  RepaintBoundary(child: TrailArrowsLayer(points: trail, clock: _trailClock, art: trailArt)),
-              ],
-              // Pulsing rings on the ground under pins with a playable quest,
-              // and the gold glow under the destination.
-              MarkerLayer(
-                markers: [
-                  for (final pin in _pins)
-                    if (pinPulseColor(pin.style) case final color?)
-                      Marker(
-                        point: pin.point,
-                        width: 60,
-                        height: 60,
-                        child: IgnorePointer(child: _PulseRing(animation: _pulse, color: color)),
-                      ),
-                  if (nav != null && !_routing)
-                    Marker(
-                      point: LatLng(nav.lat, nav.lng),
-                      width: 100,
-                      height: 100,
-                      child: IgnorePointer(child: _TargetRings(animation: _pulse)),
-                    ),
-                ],
-              ),
-              MarkerLayer(
-                // Pins and names stay upright when navigation turns the map.
-                rotate: true,
-                markers: [
-                  for (final pin in _pins)
-                    Marker(
-                      point: pin.point,
-                      // Centred on the pin's tip, with room for the name below.
-                      width: _labelWidth,
-                      height: _pinTip * 2,
-                      child: _PinMarker(
-                        pin: pin,
-                        isDark: isDark,
-                        onTap: () => _onPinTap(pin),
-                      ),
-                    ),
-                ],
-              ),
-              if (position != null && playerImage != null)
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: LatLng(position.latitude, position.longitude),
-                      width: _playerSize,
-                      height: _playerSize,
-                      child: IgnorePointer(
-                        // The arrow turns to face the way the player walks
-                        // (north while standing still; along the route
-                        // while navigating). It turns with the map.
-                        child: Transform.rotate(
-                          angle: _playerHeading(position) * math.pi / 180,
-                          child: Image.memory(
-                            playerImage,
-                            width: _playerSize,
-                            height: _playerSize,
-                            fit: BoxFit.contain,
-                            gaplessPlayback: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: _MapAttribution(colors: colors),
-              ),
-            ],
+          LayoutBuilder(
+            key: const ValueKey('umsq-gl-map'),
+            builder: (context, constraints) {
+              _onMapResized(constraints.biggest);
+              return HtmlElementView.fromTagName(tagName: 'div', onElementCreated: _onMapElementCreated);
+            },
           ),
 
           // Top: the back button (left) and exploration progress (right) in
@@ -901,27 +1464,31 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
                       children: [
                         // Only when the map was pushed on top of another screen.
                         if (Navigator.of(context).canPop())
-                          FloatingActionButton(
-                            heroTag: 'umsquest_map_back',
-                            mini: true,
-                            backgroundColor: colors.cardBackground,
-                            foregroundColor: AppColors.brandGreen,
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Icon(Icons.arrow_back),
+                          WebPointerShield(
+                            child: FloatingActionButton(
+                              heroTag: 'umsquest_map_back',
+                              mini: true,
+                              backgroundColor: colors.cardBackground,
+                              foregroundColor: AppColors.brandGreen,
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Icon(Icons.arrow_back),
+                            ),
                           ),
                         const Spacer(),
                         if (_mapQuests.isNotEmpty)
-                          ExplorationProgressCard(
-                            colors: colors,
-                            completed: completed.length,
-                            total: _mapQuests.length,
-                            xp: completedXp,
+                          WebPointerShield(
+                            child: ExplorationProgressCard(
+                              colors: colors,
+                              completed: completed.length,
+                              total: _mapQuests.length,
+                              xp: completedXp,
+                            ),
                           ),
                       ],
                     ),
-                    if (_locationNotice != null || _contentLoadError != null) ...[
+                    if (notice != null) ...[
                       if (Navigator.of(context).canPop() || _mapQuests.isNotEmpty) const SizedBox(height: 8),
-                      MapInfoBanner(colors: colors, message: _contentLoadError ?? _locationNotice!),
+                      WebPointerShield(child: MapInfoBanner(colors: colors, message: notice)),
                     ],
                   ],
                 ),
@@ -934,7 +1501,7 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
               top: 12,
               left: 12,
               right: 12,
-              child: SafeArea(child: _buildBanner(nav)),
+              child: SafeArea(child: WebPointerShield(child: _buildBanner(nav))),
             ),
 
           // Bottom-left: distance left while walking, else "You · Near ...".
@@ -945,10 +1512,12 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
               bottom: bottomGap,
               child: Align(
                 alignment: Alignment.bottomLeft,
-                child: NavDistanceCard(
-                  distance: formatDistance(_progress!.remainingMeters),
-                  time: formatWalkTime(_progress!.remainingMeters, _route!.metersPerSecond),
-                  straightLine: _route!.isStraightLine,
+                child: WebPointerShield(
+                  child: NavDistanceCard(
+                    distance: formatDistance(_progress!.remainingMeters),
+                    time: formatWalkTime(_progress!.remainingMeters, _route!.metersPerSecond),
+                    straightLine: _route!.isStraightLine,
+                  ),
                 ),
               ),
             )
@@ -960,45 +1529,79 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
               bottom: bottomGap,
               child: Align(
                 alignment: Alignment.bottomLeft,
-                child: PlayerPlaceChip(
-                  photoBase64: profile.photoBase64,
-                  initial: profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : 'E',
-                  avatarColor: profile.userType == UserType.student ? AppColors.brandGreen : const Color(0xFF245BE8),
-                  place: _nearPlace!,
+                child: WebPointerShield(
+                  child: PlayerPlaceChip(
+                    photoBase64: profile.photoBase64,
+                    initial: profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : 'E',
+                    avatarColor: profile.userType == UserType.student ? AppColors.brandGreen : const Color(0xFF245BE8),
+                    place: _nearPlace!,
+                  ),
                 ),
               ),
             ),
 
-          if (!showNearbyCard) ...[
-            if (navigating)
-              Positioned(
-                right: 16,
-                bottom: bottomGap + 64,
-                child: FloatingActionButton(
-                  heroTag: 'umsquest_route_overview',
-                  mini: true,
-                  backgroundColor: colors.cardBackground,
-                  foregroundColor: AppColors.brandGreen,
-                  onPressed: _showRouteOverview,
-                  tooltip: 'See the whole route',
-                  child: const Icon(Icons.alt_route_rounded),
-                ),
-              ),
+          // Bottom-right: compass (when turned), 3D / route overview, and
+          // my location / follow me.
+          if (!showNearbyCard)
             Positioned(
               right: 16,
               bottom: bottomGap,
-              child: FloatingActionButton(
-                heroTag: 'umsquest_recenter',
-                backgroundColor: colors.cardBackground,
-                foregroundColor: AppColors.brandGreen,
-                onPressed: _isLocating ? null : _recenterOnUser,
-                tooltip: navigating ? 'Follow me' : 'My location',
-                child: _isLocating
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(navigating ? Icons.navigation_rounded : Icons.my_location),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (!navigating)
+                    ValueListenableBuilder<double>(
+                      valueListenable: _bearing,
+                      builder: (context, bearing, _) {
+                        final turned = _angleBetween(bearing, 0).abs() > 1;
+                        if (!turned) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: WebPointerShield(child: _CompassButton(bearing: bearing, colors: colors, onPressed: _resetNorth)),
+                        );
+                      },
+                    ),
+                  // 64 above the big button's bottom edge, as before.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: WebPointerShield(
+                      child: navigating
+                          ? FloatingActionButton(
+                              heroTag: 'umsquest_route_overview',
+                              mini: true,
+                              backgroundColor: colors.cardBackground,
+                              foregroundColor: AppColors.brandGreen,
+                              onPressed: _showRouteOverview,
+                              tooltip: 'See the whole route',
+                              child: const Icon(Icons.alt_route_rounded),
+                            )
+                          : FloatingActionButton(
+                              heroTag: 'umsquest_3d_toggle',
+                              mini: true,
+                              backgroundColor: colors.cardBackground,
+                              foregroundColor: AppColors.brandGreen,
+                              onPressed: _toggle3D,
+                              tooltip: _is3D ? 'Switch to 2D map view' : 'Switch to 3D follow view',
+                              child: Icon(_is3D ? Icons.map_outlined : Icons.view_in_ar),
+                            ),
+                    ),
+                  ),
+                  WebPointerShield(
+                    child: FloatingActionButton(
+                      heroTag: 'umsquest_recenter',
+                      backgroundColor: colors.cardBackground,
+                      foregroundColor: AppColors.brandGreen,
+                      onPressed: _isLocating ? null : _recenterOnUser,
+                      tooltip: navigating || _is3D ? 'Follow me' : 'My location',
+                      child: _isLocating
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Icon(navigating ? Icons.navigation_rounded : Icons.my_location),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
 
           // Close to the place: what's here and a button to play it.
           if (nav != null && showNearbyCard)
@@ -1006,17 +1609,33 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
               left: 12,
               right: 12,
               bottom: 16,
-              child: SafeArea(top: false, child: _buildNearbyCard(nav)),
+              child: SafeArea(
+                top: false,
+                child: WebPointerShield(
+                  child: buildWebNearbyCard(nav, directMeters: _directMeters, onPressed: () => _openTargetCard(nav)),
+                ),
+              ),
             ),
 
-          // Arrived: the celebration.
-          if (_discovery != null) Positioned.fill(child: _buildDiscovery(_discovery!)),
+          // Arrived: the celebration (the map stops taking touches meanwhile).
+          if (_discovery != null)
+            Positioned.fill(
+              child: buildWebDiscoveryOverlay(
+                _discovery!,
+                onPrimary: () {
+                  final target = _discovery!.target;
+                  _endNavigation();
+                  _openTargetCard(target);
+                },
+                onContinue: _endNavigation,
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildBanner(_NavTarget nav) {
+  Widget _buildBanner(WebNavTarget nav) {
     final playable = nav.playableQuests;
     final direct = _directMeters;
     final route = _route;
@@ -1038,7 +1657,9 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
 
     var arrow = 0.0;
     if (progress != null && position != null) {
-      arrow = DirectionsService.bearingBetween(RoutePoint(position.latitude, position.longitude), progress.next) - _cameraBearing;
+      // Relative to the way the map is facing now (the player can turn it).
+      arrow = DirectionsService.bearingBetween(RoutePoint(position.latitude, position.longitude), progress.next) -
+          _bearing.value;
     }
 
     return NavigationBanner(
@@ -1058,135 +1679,14 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> with TickerProv
       ],
     );
   }
-
-  Widget _buildNearbyCard(_NavTarget nav) {
-    final playable = nav.playableQuests;
-    final String label;
-    if (nav.quest != null) {
-      label = 'View Quest';
-    } else if (playable.length == 1) {
-      label = 'View Quest';
-    } else if (playable.isNotEmpty) {
-      label = 'View ${playable.length} Quests';
-    } else {
-      label = 'View Place';
-    }
-    return NearbyPlaceCard(
-      name: nav.name,
-      category: nav.category,
-      icon: nav.icon,
-      distance: '${formatDistance(_directMeters ?? 0)} away',
-      description: nav.description,
-      thumb: nav.thumb,
-      buttonLabel: label,
-      onPressed: () => _openTargetCard(nav),
-    );
-  }
-
-  Widget _buildDiscovery(_Discovery discovery) {
-    final nav = discovery.target;
-    final playable = nav.playableQuests;
-    final xp = playable.fold<int>(0, (sum, q) => sum + q.xpReward);
-    final allDone = nav.quests.isNotEmpty && nav.quests.every((q) => q.state == 'completed');
-
-    final opening = discovery.firstTime ? 'You’ve discovered a new place on campus!' : 'You’re at ${nav.name}.';
-    final String follow;
-    if (playable.length == 1) {
-      follow = 'A quest is waiting here. Complete it to earn XP, badges and rewards.';
-    } else if (playable.isNotEmpty) {
-      follow = '${playable.length} quests are waiting here. Complete them to earn XP, badges and rewards.';
-    } else if (allDone) {
-      follow = 'You’ve completed every quest here. Great exploring!';
-    } else {
-      follow = 'Keep exploring to unlock more quests, badges and rewards.';
-    }
-
-    return DiscoveryOverlay(
-      name: nav.name,
-      icon: nav.icon,
-      thumb: nav.thumb,
-      firstTime: discovery.firstTime,
-      message: '$opening $follow',
-      rewardText: xp > 0 ? 'Up to +$xp XP here' : null,
-      primaryLabel: playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? 'View Quest' : 'View Quests'),
-      onPrimary: () {
-        _endNavigation();
-        _openTargetCard(nav);
-      },
-      onContinue: _endNavigation,
-    );
-  }
-}
-
-/// Where navigation is heading: a place (with its quests) or a quest's own
-/// spot when it isn't at any listed place. (Same as the mobile map's.)
-class _NavTarget {
-  _NavTarget({
-    required this.id,
-    required this.name,
-    required this.lat,
-    required this.lng,
-    required this.category,
-    required this.icon,
-    required this.description,
-    this.thumb,
-    this.location,
-    this.quest,
-    this.quests = const [],
-  });
-
-  factory _NavTarget.forLocation(CampusLocation location, List<CampusQuest> quests) => _NavTarget(
-        id: 'location_${location.id}',
-        name: location.name,
-        lat: location.latitude,
-        lng: location.longitude,
-        category: location.categoryInfo.label,
-        icon: location.categoryInfo.icon,
-        description: location.description,
-        thumb: location.coverThumbBytes,
-        location: location,
-        quests: quests,
-      );
-
-  factory _NavTarget.forQuest(CampusQuest quest) => _NavTarget(
-        id: 'quest_${quest.id}',
-        name: quest.name,
-        lat: quest.latitude,
-        lng: quest.longitude,
-        category: questCategoryLabel(quest.mode),
-        icon: questCategoryIcon(quest.mode),
-        description: quest.description,
-        quest: quest,
-        quests: [quest],
-      );
-
-  /// The key DiscoveryService remembers (the same as the phone app's).
-  final String id;
-  final String name;
-  final double lat;
-  final double lng;
-  final String category;
-  final IconData icon;
-  final String description;
-  final Uint8List? thumb;
-  final CampusLocation? location;
-  final CampusQuest? quest;
-  final List<CampusQuest> quests;
-
-  /// Quests here the player can play now.
-  List<CampusQuest> get playableQuests => quests.where((q) => q.state != 'completed' && q.state != 'locked').toList();
-}
-
-class _Discovery {
-  const _Discovery(this.target, this.firstTime);
-  final _NavTarget target;
-  final bool firstTime;
 }
 
 /// One pin on the map: a place (with its quests) or a quest of its own.
-class _Pin {
-  const _Pin({
-    required this.point,
+class _GlPin {
+  const _GlPin({
+    required this.key,
+    required this.lat,
+    required this.lng,
     required this.name,
     required this.style,
     required this.image,
@@ -1194,185 +1694,75 @@ class _Pin {
     this.quest,
   });
 
-  final LatLng point;
+  /// `location:ID` or `quest:ID`, carried by the map feature for taps.
+  final String key;
+  final double lat;
+  final double lng;
   final String name;
   final PinStyle style;
-  final Uint8List image;
+
+  /// The map image id of its pin art.
+  final String image;
   final CampusLocation? location;
   final CampusQuest? quest;
 }
 
-/// The pin image with its tip on the box's centre (the exact coordinate),
-/// and the place's name underneath, like the mobile map's pins.
-class _PinMarker extends StatelessWidget {
-  const _PinMarker({required this.pin, required this.isDark, required this.onTap});
+/// Shown while the map is turned away from north: the needle points north,
+/// and a tap turns the map back.
+class _CompassButton extends StatelessWidget {
+  const _CompassButton({required this.bearing, required this.colors, required this.onPressed});
 
-  final _Pin pin;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const left = (_CampusMapWebScreenState._labelWidth - _CampusMapWebScreenState._pinWidth) / 2;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: left,
-          top: 0,
-          child: GestureDetector(
-            onTap: onTap,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: Image.memory(
-                pin.image,
-                width: _CampusMapWebScreenState._pinWidth,
-                height: _CampusMapWebScreenState._pinHeight,
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: _CampusMapWebScreenState._pinTip + 6,
-          child: IgnorePointer(child: _PinLabel(text: pin.name, isDark: isDark)),
-        ),
-      ],
-    );
-  }
-}
-
-/// The place name under a pin, with a halo so it reads on any map colour
-/// (same colours as the mobile map's pin labels).
-class _PinLabel extends StatelessWidget {
-  const _PinLabel({required this.text, required this.isDark});
-
-  final String text;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    const base = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.15);
-    final halo = isDark ? const Color(0xFF10201A) : Colors.white;
-    final fill = isDark ? Colors.white : const Color(0xFF0F4D38);
-    Text label(TextStyle style) =>
-        Text(text, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: style);
-    return Stack(
-      children: [
-        label(base.copyWith(
-          foreground: Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 4
-            ..strokeJoin = StrokeJoin.round
-            ..color = halo,
-        )),
-        label(base.copyWith(color: fill)),
-      ],
-    );
-  }
-}
-
-/// The soft ring that pulses on the ground under quest pins.
-class _PulseRing extends StatelessWidget {
-  const _PulseRing({required this.animation, required this.color});
-
-  final Animation<double> animation;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, _) {
-        final scale = (math.sin(animation.value * 2 * math.pi) + 1) / 2; // 0..1
-        final radius = 16 + scale * 12; // grows/shrinks between 16 and 28
-        final opacity = 0.35 - scale * 0.2; // fades out as it grows
-        return Center(
-          child: Container(
-            width: radius * 2,
-            height: radius * 2,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: opacity)),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Under the destination pin: a soft golden glow with a pulsing gold ring
-/// on top (the mobile map's destination rings).
-class _TargetRings extends StatelessWidget {
-  const _TargetRings({required this.animation});
-
-  final Animation<double> animation;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 92,
-          height: 92,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [
-                const Color(0xFFFFD45C).withValues(alpha: 0.5),
-                const Color(0xFFFFD45C).withValues(alpha: 0.25),
-                const Color(0xFFFFD45C).withValues(alpha: 0),
-              ],
-              stops: const [0, 0.55, 1],
-            ),
-          ),
-        ),
-        AnimatedBuilder(
-          animation: animation,
-          builder: (context, _) {
-            final scale = (math.sin(animation.value * 2 * math.pi) + 1) / 2; // 0..1
-            final radius = 16 + scale * 12;
-            final opacity = 0.35 - scale * 0.2;
-            return Container(
-              width: radius * 2,
-              height: radius * 2,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFFFC83D).withValues(alpha: opacity),
-                border: Border.all(color: const Color(0xFFF2B705), width: 2.5),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-/// Credit for the map tiles, required by Mapbox's terms.
-class _MapAttribution extends StatelessWidget {
-  const _MapAttribution({required this.colors});
-
+  final double bearing;
   final AppColors colors;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => openInNewTab('https://www.mapbox.com/about/maps/'),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: colors.cardBackground.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text('© Mapbox © OpenStreetMap', style: TextStyle(fontSize: 10, color: colors.textSecondary)),
-        ),
+    return FloatingActionButton(
+      heroTag: 'umsquest_compass',
+      mini: true,
+      backgroundColor: colors.cardBackground,
+      onPressed: onPressed,
+      tooltip: 'Face north',
+      child: Transform.rotate(
+        angle: -bearing * math.pi / 180,
+        child: const _CompassNeedle(),
       ),
     );
   }
+}
+
+class _CompassNeedle extends StatelessWidget {
+  const _CompassNeedle();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(width: 22, height: 22, child: CustomPaint(painter: _NeedlePainter()));
+  }
+}
+
+class _NeedlePainter extends CustomPainter {
+  const _NeedlePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final half = size.height / 2;
+    const w = 5.0;
+    final north = Path()
+      ..moveTo(c.dx, c.dy - half)
+      ..lineTo(c.dx + w, c.dy)
+      ..lineTo(c.dx - w, c.dy)
+      ..close();
+    final south = Path()
+      ..moveTo(c.dx, c.dy + half)
+      ..lineTo(c.dx + w, c.dy)
+      ..lineTo(c.dx - w, c.dy)
+      ..close();
+    canvas.drawPath(north, Paint()..color = const Color(0xFFE53935));
+    canvas.drawPath(south, Paint()..color = const Color(0xFF9CA3AF));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

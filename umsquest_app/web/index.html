@@ -27,6 +27,17 @@
   <link rel="manifest" href="manifest.json">
   <title>UMSQuest</title>
 
+  <!--
+    Mapbox GL JS for the campus map (lib/screens/campus_map_web_screen.dart),
+    pinned to an exact version with integrity hashes. Update both URLs and
+    both hashes together. "defer" keeps it from slowing the app's start; the
+    map waits for it, and falls back to the flat map if it never loads.
+  -->
+  <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.35.4/mapbox-gl.css"
+        integrity="sha384-VGmZ8wDuI0rTlg6/nTK2nvL/m5SskkpZ/7AoUq/Zk3EnuPEbBkRza0p/Hi6LRw4S" crossorigin="anonymous">
+  <script defer src="https://api.mapbox.com/mapbox-gl-js/v3.35.4/mapbox-gl.js"
+          integrity="sha384-W0io+5W9yvNvtobF0oo3hazw2FH+6wl3hQYo9oisgjzm3GtfsYvC0ubR1ZfmxX1n" crossorigin="anonymous"></script>
+
   <style>
     /* The splash screen's sky, so there's no white flash while loading
        and the area behind the iPhone home bar matches. */
@@ -115,6 +126,12 @@
 
     @media (prefers-reduced-motion: reduce) {
       #umsquest-loading .bar::after { animation: none; left: 30%; }
+    }
+
+    /* The map's Mapbox logo and credits stay above the iPhone home bar. */
+    .mapboxgl-ctrl-bottom-left,
+    .mapboxgl-ctrl-bottom-right {
+      margin-bottom: env(safe-area-inset-bottom);
     }
   </style>
 </head>
