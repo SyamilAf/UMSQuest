@@ -35,10 +35,14 @@ class NavigationBanner extends StatelessWidget {
     this.nearby = false,
     this.loading = false,
     this.menuActions = const [],
+    this.modeIcon,
   });
 
   final String title;
   final String subtitle;
+
+  /// The travel mode's icon, before the subtitle.
+  final IconData? modeIcon;
   final VoidCallback onClose;
   final double arrowDegrees;
   final bool nearby;
@@ -93,11 +97,21 @@ class NavigationBanner extends StatelessWidget {
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600, fontSize: 13),
+                Row(
+                  children: [
+                    if (modeIcon != null) ...[
+                      Icon(modeIcon, size: 15, color: Colors.white.withValues(alpha: 0.85)),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -132,13 +146,22 @@ class NavigationBanner extends StatelessWidget {
   }
 }
 
-/// Bottom-left card: distance and walking time left.
+/// Bottom-left card: distance and travel time left.
 class NavDistanceCard extends StatelessWidget {
-  const NavDistanceCard({super.key, required this.distance, required this.time, this.straightLine = false});
+  const NavDistanceCard({
+    super.key,
+    required this.distance,
+    required this.time,
+    this.straightLine = false,
+    this.icon = Icons.directions_walk_rounded,
+  });
 
   final String distance;
   final String time;
   final bool straightLine;
+
+  /// The travel mode's icon.
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +175,7 @@ class NavDistanceCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.directions_walk_rounded, color: _green, size: 28),
+          Icon(icon, color: _green, size: 28),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
@@ -289,6 +312,83 @@ class NearbyPlaceCard extends StatelessWidget {
   }
 }
 
+/// Driving, close to the place: park, then walk the last part.
+class ParkAndWalkCard extends StatelessWidget {
+  const ParkAndWalkCard({
+    super.key,
+    required this.name,
+    required this.distance,
+    required this.onWalk,
+  });
+
+  final String name;
+  final String distance;
+  final VoidCallback onWalk;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: const Color(0xFFE3F6ED), borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.local_parking_rounded, color: _green, size: 30),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'You’re close. Park and walk the rest of the way',
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.3, color: Color(0xFF10231D)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$name is $distance away',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4B5F58)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onWalk,
+              icon: const Icon(Icons.directions_walk_rounded, color: Colors.white, size: 20),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _green,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              label: const Text(
+                'Walk the rest of the way',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Bottom-left chip outside navigation: the player's avatar and the place
 /// they're nearest to.
 class PlayerPlaceChip extends StatelessWidget {
@@ -362,11 +462,15 @@ class DiscoveryOverlay extends StatefulWidget {
     this.rewardText,
     this.primaryLabel,
     this.onPrimary,
+    this.continueLabel = 'Continue',
   });
 
   final String name;
   final IconData icon;
   final bool firstTime;
+
+  /// The outlined button under the primary one.
+  final String continueLabel;
   final String message;
   final VoidCallback onContinue;
   final Uint8List? thumb;
@@ -561,7 +665,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                                 padding: const EdgeInsets.symmetric(vertical: 15),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                               ),
-                              child: const Text('Continue', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                              child: Text(widget.continueLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
                             ),
                           ),
                           const SizedBox(height: 20),

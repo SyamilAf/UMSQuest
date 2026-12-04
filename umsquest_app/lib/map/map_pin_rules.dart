@@ -43,6 +43,64 @@ List<CampusQuest> questsAtLocation(CampusLocation location, List<CampusQuest> ma
   }).toList();
 }
 
+/// Places where bikes can be rented: tagged "Bike Rental" in the admin
+/// portal (any capitals and spaces). Never matched by name or position, so
+/// more can be added without changing the app.
+bool isBikeRental(CampusLocation location) =>
+    location.tags.any((tag) => tag.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ') == 'bike rental');
+
+/// The bike rental place nearest to [here], or null when none is tagged.
+CampusLocation? nearestBikeRental(Iterable<CampusLocation> locations, RoutePoint here) {
+  CampusLocation? nearest;
+  var best = double.infinity;
+  for (final location in locations.where(isBikeRental)) {
+    final d = DirectionsService.distanceBetween(here, RoutePoint(location.latitude, location.longitude));
+    if (d < best) {
+      best = d;
+      nearest = location;
+    }
+  }
+  return nearest;
+}
+
+/// The bike rental place to mention for a bike trip from [here] to
+/// [destination], and whether to suggest walking there first.
+class BikeRentalSuggestion {
+  const BikeRentalSuggestion({required this.location, required this.metersFromYou, required this.goThereFirst});
+
+  final CampusLocation location;
+  final double metersFromYou;
+
+  /// False when the player is already at the rental place, it's behind
+  /// them, or they're closer to the destination than to it: then only the
+  /// "Need a bike?" hint shows.
+  final bool goThereFirst;
+
+  /// Within this of the rental place counts as already there.
+  static const atRentalMeters = 50.0;
+
+  /// The nearest bike rental place, or null when none is tagged or the
+  /// destination is itself one. Straight-line distances, like the nearby
+  /// checks: good enough to tell "on the way" from "behind you".
+  static BikeRentalSuggestion? find(
+    Iterable<CampusLocation> locations, {
+    required RoutePoint here,
+    required RoutePoint destination,
+    String? destinationLocationId,
+  }) {
+    final rental = nearestBikeRental(locations, here);
+    if (rental == null || rental.id == destinationLocationId) return null;
+    final rentalPoint = RoutePoint(rental.latitude, rental.longitude);
+    final toRental = DirectionsService.distanceBetween(here, rentalPoint);
+    final toDestination = DirectionsService.distanceBetween(here, destination);
+    final rentalToDestination = DirectionsService.distanceBetween(rentalPoint, destination);
+    final goThereFirst = toRental > atRentalMeters && // not already there
+        toRental < toDestination && // closer to the rental than to the destination
+        rentalToDestination < toDestination; // not behind the player
+    return BikeRentalSuggestion(location: rental, metersFromYou: toRental, goThereFirst: goThereFirst);
+  }
+}
+
 /// "Near UMS Library" for the chip in the corner (within 150 m), otherwise
 /// "Exploring UMS".
 String nearPlaceLabel(double latitude, double longitude, Iterable<CampusLocation> locations) {

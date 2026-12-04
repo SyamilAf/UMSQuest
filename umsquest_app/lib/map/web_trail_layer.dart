@@ -96,9 +96,12 @@ List<Polyline<Object>> trailCoreLines(List<LatLng> points) => [
 /// Chevrons that slide along [points] towards the last one, and coins that
 /// stay upright. A flutter_map layer: put it in FlutterMap's children.
 class TrailArrowsLayer extends StatelessWidget {
-  const TrailArrowsLayer({super.key, required this.points, required this.clock, required this.art});
+  const TrailArrowsLayer({super.key, required this.points, required this.clock, required this.art, this.speed = 1});
 
   final List<LatLng> points;
+
+  /// How fast the chevrons slide, relative to walking.
+  final double speed;
 
   /// Seconds since the trail appeared; each change repaints (not rebuilds).
   final ValueListenable<double> clock;
@@ -113,16 +116,18 @@ class TrailArrowsLayer extends StatelessWidget {
     return IgnorePointer(
       child: CustomPaint(
         size: Size.infinite,
-        painter: _TrailArrowsPainter(points: screen, clock: clock, art: art),
+        painter: _TrailArrowsPainter(points: screen, clock: clock, art: art, speed: speed),
       ),
     );
   }
 }
 
 class _TrailArrowsPainter extends CustomPainter {
-  _TrailArrowsPainter({required this.points, required this.clock, required this.art}) : super(repaint: clock);
+  _TrailArrowsPainter({required this.points, required this.clock, required this.art, required this.speed})
+      : super(repaint: clock);
 
   final List<Offset> points;
+  final double speed;
   final ValueListenable<double> clock;
   final TrailArt art;
 
@@ -140,7 +145,7 @@ class _TrailArrowsPainter extends CustomPainter {
     }
 
     // Moving exactly one spacing then wrapping looks like an endless flow.
-    final offset = (clock.value * _chevronSpeed) % _chevronSpacing;
+    final offset = (clock.value * _chevronSpeed * speed) % _chevronSpacing;
     _along(_chevronSpacing, offset, length, (at, angle) {
       if (!visible.contains(at)) return;
       canvas
@@ -180,5 +185,5 @@ class _TrailArrowsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TrailArrowsPainter oldDelegate) =>
-      !listEquals(oldDelegate.points, points) || oldDelegate.art != art;
+      !listEquals(oldDelegate.points, points) || oldDelegate.art != art || oldDelegate.speed != speed;
 }

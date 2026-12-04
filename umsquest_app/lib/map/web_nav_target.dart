@@ -103,11 +103,15 @@ Widget buildWebNearbyCard(WebNavTarget nav, {required double? directMeters, requ
   );
 }
 
-/// Arrived: the "Location Discovered!" celebration.
+/// Arrived: the "Location Discovered!" celebration. With [bikeOnTo] (the
+/// player walked to a bike rental place first), the main button continues
+/// by bike to that destination instead.
 Widget buildWebDiscoveryOverlay(
   WebDiscovery discovery, {
   required VoidCallback onPrimary,
   required VoidCallback onContinue,
+  WebNavTarget? bikeOnTo,
+  VoidCallback? onBikeOn,
 }) {
   final nav = discovery.target;
   final playable = nav.playableQuests;
@@ -133,8 +137,11 @@ Widget buildWebDiscoveryOverlay(
     firstTime: discovery.firstTime,
     message: '$opening $follow',
     rewardText: xp > 0 ? 'Up to +$xp XP here' : null,
-    primaryLabel: playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? 'View Quest' : 'View Quests'),
-    onPrimary: onPrimary,
+    primaryLabel: bikeOnTo != null
+        ? 'Continue by bike to ${bikeOnTo.name}'
+        : (playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? 'View Quest' : 'View Quests')),
+    onPrimary: bikeOnTo != null ? onBikeOn : onPrimary,
+    continueLabel: bikeOnTo != null ? 'Not now' : 'Continue',
     onContinue: onContinue,
   );
 }

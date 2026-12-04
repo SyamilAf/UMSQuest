@@ -89,13 +89,26 @@ _PinColors _colorsFor(PinStyle style) {
   }
 }
 
+/// The bike badge on a bike rental place's pin.
+enum PinBikeBadge {
+  none,
+
+  /// A small bike on the pin's top-left.
+  small,
+
+  /// Bigger and glowing, while the player is choosing or using a bike.
+  highlighted,
+}
+
 /// A map pin for a landmark or a quest: [icon] in a white window on a
 /// coloured teardrop, a status badge, a soft shadow and, for quests,
-/// sparkles and a glowing ring on the ground.
+/// sparkles and a glowing ring on the ground. Bike rental places also get
+/// a [bikeBadge].
 Future<Uint8List> createPinImage({
   required IconData icon,
   required PinStyle style,
   required double pixelRatio,
+  PinBikeBadge bikeBadge = PinBikeBadge.none,
 }) {
   return _render(_pinW, _pinH, pixelRatio, (canvas) {
     final colors = _colorsFor(style);
@@ -188,12 +201,37 @@ Future<Uint8List> createPinImage({
         break;
     }
 
-    // Sparkles around quests that can be played.
+    // Sparkles around quests that can be played (not where the bike
+    // badge sits).
     if (active) {
       final sparkle = style == PinStyle.special ? const Color(0xFFFDE68A) : const Color(0xFFFFF3B0);
-      _sparkle(canvas, const Offset(cx - r - 5, cy - r + 2), 6, sparkle);
-      _sparkle(canvas, const Offset(cx - r + 2, cy - r - 7), 3.6, Colors.white);
+      if (bikeBadge == PinBikeBadge.none) {
+        _sparkle(canvas, const Offset(cx - r - 5, cy - r + 2), 6, sparkle);
+        _sparkle(canvas, const Offset(cx - r + 2, cy - r - 7), 3.6, Colors.white);
+      }
       _sparkle(canvas, const Offset(cx + r + 6, cy + 6), 4.5, sparkle);
+    }
+
+    // Bike rental: a bike badge on the top-left.
+    const bike = Offset(cx - r * 0.78, cy - r * 0.78);
+    const bikeBlue = Color(0xFF0284C7);
+    switch (bikeBadge) {
+      case PinBikeBadge.none:
+        break;
+      case PinBikeBadge.small:
+        _badge(canvas, bike, bikeBlue, icon: Icons.pedal_bike_rounded);
+      case PinBikeBadge.highlighted:
+        canvas.drawCircle(
+          bike,
+          15,
+          Paint()
+            ..color = const Color(0xFF38BDF8).withValues(alpha: 0.55)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        );
+        canvas.drawCircle(bike.translate(0, 1), 11.5, Paint()..color = const Color(0x40000000));
+        canvas.drawCircle(bike, 11.5, Paint()..color = Colors.white);
+        canvas.drawCircle(bike, 9.6, Paint()..color = bikeBlue);
+        _drawIcon(canvas, Icons.pedal_bike_rounded, 14, Colors.white, bike);
     }
   });
 }

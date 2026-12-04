@@ -23,13 +23,17 @@ import '../services/auth_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
 import '../services/locations_service.dart';
+import '../services/navigation_rules.dart';
+import '../services/route_options.dart';
 import '../services/theme_service.dart';
+import '../services/travel_mode_prefs.dart';
 import '../theme/app_colors.dart';
 import '../widgets/location_info_card.dart';
 import '../widgets/map_marker_art.dart';
 import '../widgets/map_overlays.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
+import '../widgets/route_preview_sheet.dart';
 
 /// The FLAT web campus map, used only when the 3D map (CampusMapWebScreen,
 /// Mapbox GL JS) can't run: no WebGL, or GL JS didn't load. Shown by
@@ -76,9 +80,6 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   static const double _playerSize = 96;
 
   // Same distances as the mobile map.
-  static const double _nearbyRadius = 70;
-  static const double _arriveRadius = 25;
-  static const double _rerouteMeters = 40;
 
   final MapController _mapController = MapController();
   final Completer<void> _mapReady = Completer<void>();
@@ -128,6 +129,23 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   final WebWakeLock _wakeLock = WebWakeLock();
   WebNavTarget? _nav;
   WalkingRoute? _route;
+  RouteOptions? _routeOptions;
+
+  /// How the player is travelling (walking outside navigation).
+  TravelMode _travelMode = TravelMode.walking;
+
+  /// Driving and close: "park and walk the rest of the way".
+  bool _parkAndWalk = false;
+
+  /// Walking to a bike rental place first: where to cycle on to after.
+  WebNavTarget? _bikeTo;
+
+  /// Bike is selected in the open route preview.
+  bool _previewBike = false;
+
+  /// The bike badge stands out while Bike is selected in the route preview,
+  /// while cycling, and while walking to a bike rental place first.
+  bool get _bikeBadgeWanted => _previewBike || _travelMode == TravelMode.cycling || _bikeTo != null;
   RouteProgress? _progress;
   double? _directMeters;
   bool _routing = false;
@@ -213,9 +231,10 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     final quests = content.mapQuests;
 
     // Each distinct pin is drawn once and reused.
-    Future<Uint8List> pinImage(IconData icon, PinStyle style) async {
-      final key = '${icon.codePoint}|${style.name}';
-      return _pinImages[key] ??= await createPinImage(icon: icon, style: style, pixelRatio: pixelRatio);
+    Future<Uint8List> pinImage(IconData icon, PinStyle style, [PinBikeBadge bike = PinBikeBadge.none]) async {
+      final key = '${icon.codePoint}|${style.name}|${bike.name}';
+      return _pinImages[key] ??=
+          await createPinImage(icon: icon, style: style, pixelRatio: pixelRatio, bikeBadge: bike);
     }
 
     final pins = <_Pin>[];
@@ -226,11 +245,14 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         final here = questsAtLocation(location, quests);
         shownOnLandmark.addAll(here.map((q) => q.id));
         final style = pinStyleForStates(here.map((q) => q.state));
+        // Bike rental places (tagged "Bike Rental") get a bike badge.
+        final rental = isBikeRental(location);
         pins.add(_Pin(
           point: LatLng(location.latitude, location.longitude),
           name: location.name,
           style: style,
-          image: await pinImage(location.categoryInfo.icon, style),
+          image: await pinImage(location.categoryInfo.icon, style, rental ? PinBikeBadge.small : PinBikeBadge.none),
+          bikeImage: rental ? await pinImage(location.categoryInfo.icon, style, PinBikeBadge.highlighted) : null,
           location: location,
         ));
       }
@@ -321,7 +343,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         },
         onNavigate: () {
           Navigator.of(sheetContext).pop();
-          _startNavigation(WebNavTarget.forLocation(location, questsAtLocation(location, _mapQuests)));
+          _previewNavigation(WebNavTarget.forLocation(location, questsAtLocation(location, _mapQuests)));
         },
       ),
     );
@@ -337,7 +359,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         onNavigate: quest.hasMapPosition
             ? () {
                 Navigator.of(sheetContext).pop();
-                _startNavigation(WebNavTarget.forQuest(quest));
+                _previewNavigation(WebNavTarget.forQuest(quest));
               }
             : null,
       ),
@@ -470,19 +492,101 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   // Navigation mode
   // ---------------------------------------------------------------------
 
-  Future<void> _startNavigation(WebNavTarget target) async {
+  /// "Navigate": the route preview with Walk / Bike / Car, then Start.
+  Future<void> _previewNavigation(WebNavTarget target) async {
+    var position = _position;
+    if (position == null) {
+      setState(() {
+        _isLocating = true;
+        _locationNotice = null;
+      });
+      final granted = await _ensureLocationPermission();
+      if (granted) {
+        try {
+          position = await geo.Geolocator.getCurrentPosition(
+            locationSettings: const geo.LocationSettings(accuracy: geo.LocationAccuracy.high),
+          );
+          _handlePosition(position);
+        } catch (_) {}
+        if (_positionSubscription == null) unawaited(_startPlayerTracking());
+      }
+      if (mounted) setState(() => _isLocating = false);
+    }
+    if (!mounted) return;
+    if (position == null) {
+      setState(() => _locationNotice = 'Allow location for this site in your browser settings to get directions.');
+      return;
+    }
+
+    final from = RoutePoint(position.latitude, position.longitude);
+    final cached = _routeOptions;
+    final options = cached != null && cached.fits(target.id, from)
+        ? cached
+        : RouteOptions.load(_directions, target.id, from, RoutePoint(target.lat, target.lng));
+    _routeOptions = options;
+    final prefs = await TravelModePrefs.load();
+    if (!mounted) return;
+    final startPosition = position;
+    // A bike rental place: "Go there first" when it's on the way.
+    final rental = BikeRentalSuggestion.find(
+      _locations,
+      here: from,
+      destination: RoutePoint(target.lat, target.lng),
+      destinationLocationId: target.location?.id,
+    );
+    await showRoutePreviewSheet(
+      context,
+      destinationName: target.name,
+      destinationIcon: target.icon,
+      options: options,
+      prefs: prefs,
+      bikeRental: rental == null
+          ? null
+          : BikeRentalOffer(
+              name: rental.location.name,
+              metersFromYou: rental.metersFromYou,
+              onGoThereFirst: !rental.goThereFirst
+                  ? null
+                  : () => _startNavigation(
+                        WebNavTarget.forLocation(rental.location, questsAtLocation(rental.location, _mapQuests)),
+                        mode: TravelMode.walking,
+                        position: startPosition,
+                        thenBikeTo: target,
+                      ),
+            ),
+      onModeChanged: (mode) {
+        if (mounted) setState(() => _previewBike = mode == TravelMode.cycling);
+      },
+      // Straight from the Start tap, so the screen can be kept on.
+      onStart: (mode, route) => _startNavigation(target, route: route, position: startPosition),
+    );
+    if (mounted) setState(() => _previewBike = false);
+  }
+
+  /// Starts navigating to [target] with [route] (from the preview), or
+  /// fetches a route for [mode]. With [thenBikeTo], [target] is a bike
+  /// rental place and arriving there offers to cycle on to [thenBikeTo].
+  Future<void> _startNavigation(
+    WebNavTarget target, {
+    TravelRoute? route,
+    TravelMode mode = TravelMode.walking,
+    geo.Position? position,
+    WebNavTarget? thenBikeTo,
+  }) async {
     _endNavigation(resetView: false);
-    // Asked for straight from the "Navigate" tap: some browsers only keep
-    // the screen on when the request comes from the user.
+    // Asked for straight from the tap (Start in the route preview): some
+    // browsers only keep the screen on when the request comes from the user.
     _wakeLock.acquire();
     setState(() {
       _nav = target;
+      _bikeTo = thenBikeTo;
+      _travelMode = route?.mode ?? mode;
       _routing = true;
       _locationNotice = null;
     });
     unawaited(_prepareTrailArt());
 
-    var position = _position;
+    position = _position ?? position;
     if (position == null) {
       final granted = await _ensureLocationPermission();
       if (granted) {
@@ -501,15 +605,29 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       setState(() {
         _nav = null;
         _routing = false;
-        _locationNotice = 'Allow location for this site in your browser settings to get walking directions.';
+        _travelMode = TravelMode.walking;
+        _bikeTo = null;
+        _locationNotice = 'Allow location for this site in your browser settings to get directions.';
       });
       return;
     }
 
     final from = RoutePoint(position.latitude, position.longitude);
-    final route = await _directions.walkingRoute(from, RoutePoint(target.lat, target.lng));
+    route ??= await _directions.route(from, RoutePoint(target.lat, target.lng), mode);
     if (!mounted || _nav != target) return;
+    if (route == null) {
+      _wakeLock.release();
+      setState(() {
+        _nav = null;
+        _routing = false;
+        _travelMode = TravelMode.walking;
+        _bikeTo = null;
+        _locationNotice = 'No ${mode.routeNoun} found to ${target.name}. Try walking instead.';
+      });
+      return;
+    }
     _route = route;
+    _travelMode = route.mode;
     _lastReroute = DateTime.now();
     _startTrailAnimation();
     // The gold ring under the destination pulses with the pins' rings.
@@ -521,17 +639,17 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     if (_arrived) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
-            Icon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Expanded(child: Text('Keep this screen open while walking')),
+            const Icon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(_travelMode.keepScreenOpenText)),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(16, 0, 16, 110),
-        duration: Duration(seconds: 4),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+        duration: const Duration(seconds: 4),
       ),
     );
 
@@ -549,30 +667,39 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     final progress = DirectionsService.progress(route, here);
     final direct = DirectionsService.distanceBetween(here, RoutePoint(nav.lat, nav.lng));
     if (!mounted) return;
+    // Distances for the travel mode (see TravelMode); walking as before.
+    final check = NavigationCheck.at(route, progress, direct);
     // The trail starts where the player is, so it shrinks as they walk.
     setState(() {
       _progress = progress;
       _directMeters = direct;
-      if (direct <= _nearbyRadius) _nearby = true;
+      if (check.nearby) _nearby = true;
+      if (check.parkAndWalk) _parkAndWalk = true;
     });
 
-    if (direct <= _arriveRadius) {
+    if (check.arrived) {
       _arrive();
       return;
     }
 
-    // Wandered off a real walking route: ask for a new one (at most every 20 s).
-    if (!route.isStraightLine &&
-        progress.offRouteMeters > _rerouteMeters &&
-        DateTime.now().difference(_lastReroute) > const Duration(seconds: 20)) {
+    // Wandered off a real route: ask for a new one (at most every 20 s).
+    if (check.offRoute && DateTime.now().difference(_lastReroute) > const Duration(seconds: 20)) {
       _reroute(here, nav);
     }
   }
 
+  /// Driving, close to the place: walking navigation for the last part
+  /// (straight from the tap, so the screen stays on).
+  void _parkAndWalkNow(WebNavTarget nav) {
+    _startNavigation(nav, mode: TravelMode.walking);
+  }
+
   Future<void> _reroute(RoutePoint from, WebNavTarget nav) async {
     _lastReroute = DateTime.now();
-    final route = await _directions.walkingRoute(from, RoutePoint(nav.lat, nav.lng));
-    if (!mounted || _nav != nav || _arrived) return;
+    final mode = _route?.mode ?? TravelMode.walking;
+    final route = await _directions.route(from, RoutePoint(nav.lat, nav.lng), mode);
+    // No new car route: keep following the current one.
+    if (!mounted || _nav != nav || _arrived || route == null) return;
     _route = route;
     final position = _position;
     if (position != null) _updateNavigation(position);
@@ -601,6 +728,9 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     _arrived = false;
     _followPaused = false;
     _discovery = null;
+    _parkAndWalk = false;
+    _travelMode = TravelMode.walking;
+    _bikeTo = null;
     if (_trailTicker.isActive) _trailTicker.stop();
     _wakeLock.release();
     if (!_pins.any((pin) => pinPulseColor(pin.style) != null)) _pulse.stop();
@@ -702,15 +832,17 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       if (_angleBetween(bearing, _cameraBearing).abs() > 4) _cameraBearing = bearing;
     }
 
+    // On a bike and in a car: a little further out, the player lower still.
+    final zoom = _followZoom + _travelMode.followZoomOffset;
     final height = _mapController.camera.nonRotatedSize.height;
-    final metersPerPixel = 156543.03392 * math.cos(position.latitude * math.pi / 180) / math.pow(2, _followZoom);
-    final ahead = height * 0.2 * metersPerPixel;
+    final metersPerPixel = 156543.03392 * math.cos(position.latitude * math.pi / 180) / math.pow(2, zoom);
+    final ahead = height * (0.2 + _travelMode.lookAheadShare) * metersPerPixel;
     final radians = _cameraBearing * math.pi / 180;
     final center = LatLng(
       position.latitude + ahead * math.cos(radians) / 111320,
       position.longitude + ahead * math.sin(radians) / (111320 * math.cos(position.latitude * math.pi / 180)),
     );
-    _animateCamera(center: center, zoom: _followZoom, rotation: -_cameraBearing, duration: duration);
+    _animateCamera(center: center, zoom: zoom, rotation: -_cameraBearing, duration: duration);
   }
 
   /// [rotation] is flutter_map's (clockwise degrees); a compass bearing B at
@@ -800,7 +932,10 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
 
     final nav = _nav;
     final navigating = nav != null;
-    final showNearbyCard = navigating && _nearby && !_routing && _discovery == null;
+    // Driving and close: the park-and-walk card instead of the nearby card.
+    final showParkCard = navigating && _parkAndWalk && !_routing && _discovery == null;
+    final showNearbyCard = navigating && _nearby && !showParkCard && !_routing && _discovery == null;
+    final showCard = showNearbyCard || showParkCard;
     final trail = _trailPoints();
     final trailArt = _trailArt;
     // Bottom buttons sit above the home bar / gesture bar on phones that have one.
@@ -844,7 +979,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 ),
                 PolylineLayer(polylines: trailCoreLines(trail)),
                 if (trailArt != null)
-                  RepaintBoundary(child: TrailArrowsLayer(points: trail, clock: _trailClock, art: trailArt)),
+                  RepaintBoundary(child: TrailArrowsLayer(points: trail, clock: _trailClock, art: trailArt, speed: _travelMode.arrowSpeed)),
               ],
               // Pulsing rings on the ground under pins with a playable quest,
               // and the gold glow under the destination.
@@ -879,6 +1014,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                       height: _pinTip * 2,
                       child: _PinMarker(
                         pin: pin,
+                        // Bike rental pins stand out while a bike is in play.
+                        image: _bikeBadgeWanted ? (pin.bikeImage ?? pin.image) : pin.image,
                         isDark: isDark,
                         onTap: () => _onPinTap(pin),
                       ),
@@ -977,7 +1114,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
             ),
 
           // Bottom-left: distance left while walking, else "You · Near ...".
-          if (navigating && !showNearbyCard && _route != null && _progress != null)
+          if (navigating && !showCard && _route != null && _progress != null)
             Positioned(
               left: 16,
               right: 16 + 56 + 12,
@@ -986,8 +1123,9 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 alignment: Alignment.bottomLeft,
                 child: NavDistanceCard(
                   distance: formatDistance(_progress!.remainingMeters),
-                  time: formatWalkTime(_progress!.remainingMeters, _route!.metersPerSecond),
+                  time: formatTravelTime(_progress!.remainingMeters, _route!.metersPerSecond),
                   straightLine: _route!.isStraightLine,
+                  icon: _travelMode.icon,
                 ),
               ),
             )
@@ -1008,7 +1146,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
               ),
             ),
 
-          if (!showNearbyCard) ...[
+          if (!showCard) ...[
             if (navigating)
               Positioned(
                 right: 16,
@@ -1048,6 +1186,22 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
               child: SafeArea(top: false, child: _buildNearbyCard(nav)),
             ),
 
+          // Driving and close: park, then walk the last part.
+          if (nav != null && showParkCard)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: ParkAndWalkCard(
+                  name: nav.name,
+                  distance: formatDistance(_directMeters ?? 0),
+                  onWalk: () => _parkAndWalkNow(nav),
+                ),
+              ),
+            ),
+
           // Arrived: the celebration.
           if (_discovery != null) Positioned.fill(child: _buildDiscovery(_discovery!)),
         ],
@@ -1066,13 +1220,16 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     String subtitle;
     if (_routing || route == null || progress == null) {
       title = 'Head to ${nav.name}';
-      subtitle = 'Finding a walking route...';
+      subtitle = 'Finding a ${_travelMode.routeNoun}...';
+    } else if (_parkAndWalk) {
+      title = 'You’re close';
+      subtitle = 'Park, then walk';
     } else if (_nearby) {
       title = playable.isNotEmpty ? 'Quest Nearby!' : 'Almost there!';
       subtitle = '${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away';
     } else {
       title = 'Head to ${nav.name}';
-      subtitle = '${formatDistance(progress.remainingMeters)} • ${formatWalkTime(progress.remainingMeters, route.metersPerSecond)}';
+      subtitle = '${formatDistance(progress.remainingMeters)} • ${formatTravelTime(progress.remainingMeters, route.metersPerSecond)}';
     }
 
     var arrow = 0.0;
@@ -1083,8 +1240,9 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     return NavigationBanner(
       title: title,
       subtitle: subtitle,
+      modeIcon: _travelMode.icon,
       arrowDegrees: arrow,
-      nearby: _nearby,
+      nearby: _nearby || _parkAndWalk,
       loading: _routing,
       onClose: _endNavigation,
       menuActions: [
@@ -1108,6 +1266,12 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
           _openTargetCard(discovery.target);
         },
         onContinue: _endNavigation,
+        // At the bike rental place: cycle on to where the player was going.
+        bikeOnTo: _bikeTo,
+        onBikeOn: () {
+          final to = _bikeTo;
+          if (to != null) _startNavigation(to, mode: TravelMode.cycling);
+        },
       );
 }
 
@@ -1118,6 +1282,7 @@ class _Pin {
     required this.name,
     required this.style,
     required this.image,
+    this.bikeImage,
     this.location,
     this.quest,
   });
@@ -1126,6 +1291,9 @@ class _Pin {
   final String name;
   final PinStyle style;
   final Uint8List image;
+
+  /// Bike rental places: the pin art with the highlighted bike badge.
+  final Uint8List? bikeImage;
   final CampusLocation? location;
   final CampusQuest? quest;
 }
@@ -1133,9 +1301,10 @@ class _Pin {
 /// The pin image with its tip on the box's centre (the exact coordinate),
 /// and the place's name underneath, like the mobile map's pins.
 class _PinMarker extends StatelessWidget {
-  const _PinMarker({required this.pin, required this.isDark, required this.onTap});
+  const _PinMarker({required this.pin, required this.image, required this.isDark, required this.onTap});
 
   final _Pin pin;
+  final Uint8List image;
   final bool isDark;
   final VoidCallback onTap;
 
@@ -1153,7 +1322,7 @@ class _PinMarker extends StatelessWidget {
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: Image.memory(
-                pin.image,
+                image,
                 width: _CampusMapWebFallbackScreenState._pinWidth,
                 height: _CampusMapWebFallbackScreenState._pinHeight,
                 fit: BoxFit.contain,
