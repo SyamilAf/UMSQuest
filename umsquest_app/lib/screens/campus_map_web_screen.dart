@@ -612,7 +612,10 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _mapElement?.style.pointerEvents = enabled ? 'auto' : 'none';
   }
 
-  bool get _animationsAllowed => _routeIsCurrent && !web.document.hidden;
+  /// The rings and the trail animate only while the map can be seen: not
+  /// under another screen or the discovery scene, nor with the app in the
+  /// background.
+  bool get _animationsAllowed => _routeIsCurrent && _discovery == null && !web.document.hidden;
 
   // ---------------------------------------------------------------------
   // Pins
