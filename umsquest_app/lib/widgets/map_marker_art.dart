@@ -519,12 +519,50 @@ class RouteLineColors {
 /// Campus shortcuts on the map: a faint dashed line for each active one, and
 /// on a route a small badge where each shortcut starts.
 class ShortcutArt {
-  static Color line(bool dark) => dark ? const Color(0xFF6EE7B7) : const Color(0xFF0B6B49);
-  static const lineOpacity = 0.45;
-  static const lineWidth = 2.5;
+  // Campus shortcuts on the map look like a walkway: a pale path with a
+  // soft green edge (a pale-green path for covered walkways), and stairs as
+  // steps: the path cut into rungs that show the edge between them.
 
-  /// Dash and gap, in line widths (Mapbox's unit).
-  static const dash = [1.6, 1.4];
+  /// The green edge on both sides of the path.
+  static Color edge(bool dark) => dark ? const Color(0xFF6EE7B7) : const Color(0xFF0B6B49);
+  static double edgeOpacity(bool dark) => dark ? 0.4 : 0.5;
+
+  /// The path itself.
+  static Color path(bool dark, {bool covered = false}) => covered
+      ? (dark ? const Color(0xFF3E6B5B) : const Color(0xFFDDF3EA))
+      : (dark ? const Color(0xFF55685F) : const Color(0xFFFFFCF2));
+
+  /// Stairs: rung and gap, in line widths (Mapbox's unit).
+  static const steps = [0.45, 0.45];
+
+  /// Widths by zoom: thin at the campus overview, a real path up close.
+  /// (zoom, width) pairs.
+  static const edgeWidths = [(15, 2.2), (17, 6.5), (19, 12.0)];
+  static const pathWidths = [(15, 0.9), (17, 3.6), (19, 7.5)];
+
+  /// The widths at zoom 17 (the flat web fallback map, which can't scale them).
+  static double get edgeWidth => edgeWidths[1].$2;
+  static double get pathWidth => pathWidths[1].$2;
+
+  /// A Mapbox zoom expression for [stops].
+  static List<Object> widthByZoom(List<(int, double)> stops) => [
+        'interpolate',
+        ['exponential', 1.5],
+        ['zoom'],
+        for (final (zoom, width) in stops) ...[zoom, width],
+      ];
+
+  /// Mapbox expression: the path colour for the feature's 'type'.
+  static List<Object> pathColorByType(bool dark) => [
+        'match',
+        ['get', 'type'],
+        'covered_walkway',
+        css(path(dark, covered: true)),
+        css(path(dark)),
+      ];
+
+  /// An opaque colour as Mapbox expressions take it: '#rrggbb'.
+  static String css(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
   static const badgeSize = 28.0;
   static Color badgeFill(bool dark) => dark ? const Color(0xFF10201A) : Colors.white;
   static const badgeRing = Color(0xFF0B6B49);

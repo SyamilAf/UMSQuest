@@ -471,17 +471,42 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     // Full brightness at night too ("emissive"), so it keeps glowing on the
     // dark campus style.
     const round = {'line-cap': 'round', 'line-join': 'round'};
-    // Campus shortcuts: faint dashed lines under every route.
+    // Campus shortcuts, drawn like walkways under every route: a green
+    // edge, the pale path on it, and stairs as rungs.
     map.addLayerIfMissing({
-      'id': 'umsq-shortcut-lines',
+      'id': 'umsq-shortcut-edge',
       'type': 'line',
       'source': _shortcutLineSource,
-      'layout': {'line-join': 'round'},
+      'layout': round,
       'paint': {
-        'line-color': _hex(ShortcutArt.line(isDark)),
-        'line-opacity': ShortcutArt.lineOpacity,
-        'line-width': ShortcutArt.lineWidth,
-        'line-dasharray': ShortcutArt.dash,
+        'line-color': _hex(ShortcutArt.edge(isDark)),
+        'line-opacity': ShortcutArt.edgeOpacity(isDark),
+        'line-width': ShortcutArt.widthByZoom(ShortcutArt.edgeWidths),
+        'line-emissive-strength': 1,
+      },
+    });
+    map.addLayerIfMissing({
+      'id': 'umsq-shortcut-path',
+      'type': 'line',
+      'source': _shortcutLineSource,
+      'filter': ['!=', ['get', 'type'], 'stairs'],
+      'layout': round,
+      'paint': {
+        'line-color': ShortcutArt.pathColorByType(isDark),
+        'line-width': ShortcutArt.widthByZoom(ShortcutArt.pathWidths),
+        'line-emissive-strength': 1,
+      },
+    });
+    map.addLayerIfMissing({
+      'id': 'umsq-shortcut-steps',
+      'type': 'line',
+      'source': _shortcutLineSource,
+      'filter': ['==', ['get', 'type'], 'stairs'],
+      'layout': {'line-cap': 'butt', 'line-join': 'round'},
+      'paint': {
+        'line-color': _hex(ShortcutArt.path(isDark)),
+        'line-width': ShortcutArt.widthByZoom(ShortcutArt.pathWidths),
+        'line-dasharray': ShortcutArt.steps,
         'line-emissive-strength': 1,
       },
     });

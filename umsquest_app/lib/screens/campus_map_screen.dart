@@ -1337,16 +1337,42 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         ),
         LayerPosition(below: _trailGlowLayer),
       );
-      // Campus shortcuts: faint dashed lines under every route.
+      // Campus shortcuts, drawn like walkways under every route: a green
+      // edge, the pale path on it, and stairs as rungs.
       await style.addSource(GeoJsonSource(id: _shortcutLineSource, data: _emptyGeoJson));
       await style.addLayerAt(
         LineLayer(
-          id: 'umsquest-shortcut-lines',
+          id: 'umsquest-shortcut-edge',
           sourceId: _shortcutLineSource,
-          lineColor: ShortcutArt.line(_isDark).toARGB32(),
-          lineOpacity: ShortcutArt.lineOpacity,
-          lineWidth: ShortcutArt.lineWidth,
-          lineDasharray: ShortcutArt.dash,
+          lineColor: ShortcutArt.edge(_isDark).toARGB32(),
+          lineOpacity: ShortcutArt.edgeOpacity(_isDark),
+          lineWidthExpression: ShortcutArt.widthByZoom(ShortcutArt.edgeWidths),
+          lineCap: LineCap.ROUND,
+          lineJoin: LineJoin.ROUND,
+        ),
+        LayerPosition(below: 'umsquest-route-alts-casing'),
+      );
+      await style.addLayerAt(
+        LineLayer(
+          id: 'umsquest-shortcut-path',
+          sourceId: _shortcutLineSource,
+          filter: ['!=', ['get', 'type'], 'stairs'],
+          lineColorExpression: ShortcutArt.pathColorByType(_isDark),
+          lineWidthExpression: ShortcutArt.widthByZoom(ShortcutArt.pathWidths),
+          lineCap: LineCap.ROUND,
+          lineJoin: LineJoin.ROUND,
+        ),
+        LayerPosition(below: 'umsquest-route-alts-casing'),
+      );
+      await style.addLayerAt(
+        LineLayer(
+          id: 'umsquest-shortcut-steps',
+          sourceId: _shortcutLineSource,
+          filter: ['==', ['get', 'type'], 'stairs'],
+          lineColor: ShortcutArt.path(_isDark).toARGB32(),
+          lineWidthExpression: ShortcutArt.widthByZoom(ShortcutArt.pathWidths),
+          lineDasharray: ShortcutArt.steps,
+          lineCap: LineCap.BUTT,
           lineJoin: LineJoin.ROUND,
         ),
         LayerPosition(below: 'umsquest-route-alts-casing'),

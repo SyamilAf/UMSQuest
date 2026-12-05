@@ -381,7 +381,10 @@ class DirectionsService {
   }
 
   static const straightLegMeters = 25.0;
-  static const shortLegMeters = 80.0;
+  // 150 m: a shortcut drawn up to a big building often stops at its edge,
+  // about 100 m from the place's pin in its middle; with 80 m, Mapbox sent
+  // that last bit round by the road (400+ m) and the shortcut was dropped.
+  static const shortLegMeters = 150.0;
 
   /// One Mapbox Directions request ([bias] for walking only).
   Future<_Answer> _request(RoutePoint from, RoutePoint to, TravelMode mode, double straight, WalkwayBias? bias) async {

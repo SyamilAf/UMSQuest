@@ -1179,25 +1179,53 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 tileDimension: 256,
                 maxNativeZoom: 22,
               ),
-              // Campus shortcuts: faint dashed lines under every route.
+              // Campus shortcuts, drawn like walkways under every route: a
+              // green edge, the pale path on it, and stairs as rungs.
               ValueListenableBuilder<ShortcutGraph?>(
                 valueListenable: CampusPathsService.instance.graph,
-                builder: (context, graph, _) => PolylineLayer(
-                  polylines: [
+                builder: (context, graph, _) {
+                  final shortcuts = [
                     for (final f in shortcutNetworkFeatures(graph))
-                      Polyline(
+                      (
+                        type: (f['properties']! as Map)['type'],
                         points: [
                           for (final c in (f['geometry']! as Map)['coordinates'] as List)
                             LatLng((c as List)[1] as double, c[0] as double),
                         ],
-                        color: ShortcutArt.line(isDark).withValues(alpha: ShortcutArt.lineOpacity),
-                        strokeWidth: ShortcutArt.lineWidth,
-                        pattern: StrokePattern.dashed(
-                          segments: [for (final d in ShortcutArt.dash) d * ShortcutArt.lineWidth],
-                        ),
                       ),
-                  ],
-                ),
+                  ];
+                  return PolylineLayer(
+                    polylines: [
+                      for (final s in shortcuts)
+                        Polyline(
+                          points: s.points,
+                          color: ShortcutArt.edge(isDark).withValues(alpha: ShortcutArt.edgeOpacity(isDark)),
+                          strokeWidth: ShortcutArt.edgeWidth,
+                          strokeCap: StrokeCap.round,
+                          strokeJoin: StrokeJoin.round,
+                        ),
+                      for (final s in shortcuts)
+                        if (s.type == 'stairs')
+                          Polyline(
+                            points: s.points,
+                            color: ShortcutArt.path(isDark),
+                            strokeWidth: ShortcutArt.pathWidth,
+                            strokeCap: StrokeCap.butt,
+                            pattern: StrokePattern.dashed(
+                              segments: [for (final d in ShortcutArt.steps) d * ShortcutArt.pathWidth],
+                            ),
+                          )
+                        else
+                          Polyline(
+                            points: s.points,
+                            color: ShortcutArt.path(isDark, covered: s.type == 'covered_walkway'),
+                            strokeWidth: ShortcutArt.pathWidth,
+                            strokeCap: StrokeCap.round,
+                            strokeJoin: StrokeJoin.round,
+                          ),
+                    ],
+                  );
+                },
               ),
               // Choosing a route: the other options, grey, under the trail.
               ..._routeChoiceLines(),
