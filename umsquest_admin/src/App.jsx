@@ -8,6 +8,8 @@ import DashboardPage from './pages/DashboardPage';
 import UsersPage from './pages/UsersPage';
 import LocationsPage from './pages/LocationsPage';
 import LocationFormPage from './pages/LocationFormPage';
+import CampusPathsPage from './pages/CampusPathsPage';
+import CampusPathFormPage from './pages/CampusPathFormPage';
 import QuestsPage from './pages/QuestsPage';
 import QuestFormPage from './pages/QuestFormPage';
 import RewardsPage from './pages/RewardsPage';
@@ -44,6 +46,10 @@ export default function App() {
           <Route path="/locations/new" element={<LocationFormPage />} />
           <Route path="/locations/:locationId" element={<LocationsPage />} />
           <Route path="/locations/:locationId/edit" element={<LocationFormPage key="edit" />} />
+          <Route path="/shortcuts" element={<CampusPathsPage />} />
+          <Route path="/shortcuts/new" element={<CampusPathFormPage />} />
+          <Route path="/shortcuts/:pathId/edit" element={<CampusPathFormPage key="edit" />} />
+          <Route path="/shortcuts/:pathId" element={<Navigate to="edit" replace />} />
           <Route path="/quests" element={<QuestsPage />} />
           <Route path="/quests/new" element={<QuestFormPage />} />
           <Route path="/quests/:questId" element={<QuestsPage />} />

@@ -2185,3 +2185,95 @@ a.status-chip:hover { background: rgba(255, 255, 255, 0.22); }
 .clear-guests-list li + li { border-top: 1px solid #eef1f5; }
 .clear-guests-list li strong { color: var(--navy-950); }
 .clear-guests-list li span { color: #7a8599; }
+
+/* ---------- Campus Shortcuts ---------- */
+.path-form-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.map-frame.path-map { height: 520px; }
+.map-frame.path-overview { height: 420px; }
+.path-map-hint { margin: -4px 0 14px; }
+.path-vertex {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fff; color: var(--navy-950); border: 2.5px solid var(--navy-950);
+  font-size: 11px; font-weight: 800; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  cursor: grab; user-select: none;
+}
+.path-vertex:active { cursor: grabbing; }
+.path-vertex.start { background: var(--mint); border-color: #0f8a5b; color: #fff; }
+.path-vertex.end { background: var(--navy-950); color: #fff; }
+/* A point shared with another shortcut (connected): filled, with a ring. */
+.path-vertex.linked { background: var(--navy-800); border-color: #fff; color: #fff; box-shadow: 0 0 0 2px var(--navy-800), 0 1px 4px rgba(0, 0, 0, 0.35); }
+.path-vertex.start.linked { background: #0f8a5b; box-shadow: 0 0 0 2px #0f8a5b, 0 1px 4px rgba(0, 0, 0, 0.35); }
+/* Where a point will snap onto another shortcut's point. Never catches the
+   mouse (PathMap also sets it inline: Mapbox overrides markers' pointer events). */
+.snap-ring * { pointer-events: none; }
+.snap-ring {
+  --snap: #16b97a; pointer-events: none; width: 38px; height: 38px; border-radius: 50%;
+  border: 3px solid var(--snap); background: color-mix(in srgb, var(--snap) 22%, transparent);
+  box-shadow: 0 0 0 2px #fff, 0 0 12px var(--snap);
+}
+.snap-label {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 9px; border-radius: 8px; background: var(--navy-950); color: #fff; font-size: 12.5px; font-weight: 600;
+  max-width: 240px; overflow: hidden; text-overflow: ellipsis;
+}
+.snap-ring.below .snap-label { bottom: auto; top: calc(100% + 8px); }
+.path-joint { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 2.5px solid #64748b; background: #fff; flex: none; }
+.path-joint.join { background: var(--navy-800); border-color: #fff; box-shadow: 0 0 0 1px var(--navy-800); }
+.path-name small.path-links { color: #475467; }
+.path-links a { color: inherit; font-weight: 600; }
+.path-connections { margin: 0; font-size: 13.5px; color: var(--navy-950); }
+.path-connections .muted { color: #7a8599; }
+.path-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.path-length { margin-left: auto; font-size: 14px; color: #5b6578; }
+.path-length strong { color: var(--navy-950); font-size: 16px; margin-left: 4px; }
+.path-swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; flex: none; }
+.path-swatch.dashed { background: repeating-linear-gradient(90deg, #94a3b8 0 4px, transparent 4px 7px); }
+.path-type-picker button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.path-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #5b6578; font-weight: 600; }
+.path-legend span { display: inline-flex; align-items: center; }
+.path-popup .mapboxgl-popup-content { padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--navy-950); }
+
+.path-table { display: grid; margin-top: 8px; }
+.path-row {
+  display: grid; align-items: center; gap: 12px;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 0.9fr) 64px minmax(0, 1fr) auto;
+  padding: 12px 10px; border-top: 1px solid #eef1f5;
+}
+.path-row.head { border-top: none; padding-top: 4px; padding-bottom: 8px; font-size: 12px; font-weight: 700; color: #98a2b3; text-transform: uppercase; letter-spacing: 0.04em; }
+.path-row:not(.head):hover { background: #f6f9f8; border-radius: 12px; }
+.path-row.off .path-name a, .path-row.off .path-num { color: #98a2b3; }
+.path-name { display: grid; gap: 2px; min-width: 0; }
+.path-name a { font-weight: 700; color: var(--navy-950); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path-name a:hover { text-decoration: underline; }
+.path-name small, .path-num small { font-size: 12.5px; color: #7a8599; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path-num { display: grid; gap: 2px; font-weight: 600; color: #344054; }
+.path-updated { font-size: 13.5px; color: #5b6578; }
+.path-actions { display: flex; gap: 4px; justify-content: flex-end; }
+
+.switch {
+  position: relative; width: 44px; height: 26px; padding: 0; flex: none;
+  border: none; border-radius: 999px; background: #cbd5e1; transition: background 0.15s;
+}
+.switch.on { background: var(--mint); }
+.switch-knob {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.switch.on .switch-knob { transform: translateX(18px); }
+.switch:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .path-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .path-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .path-row.head { display: none; }
+  .path-name { grid-column: 1 / -1; }
+  .path-actions { justify-content: flex-start; }
+}
+@media (max-width: 640px) {
+  .map-frame.path-map { height: 420px; }
+  .map-frame.path-overview { height: 320px; }
+  .path-length { margin-left: 0; width: 100%; }
+}

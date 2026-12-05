@@ -95,6 +95,23 @@ service cloud.firestore {
     match /broadcastNotifications/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /broadcastImages/{id}        { allow read: if signedIn(); allow write: if isAdmin(); }
 
+    // Campus Shortcuts: walking paths admins draw where Mapbox's map data is
+    // missing them. Everyone signed in (guests too) reads them for walking
+    // routes; only admins write, and a saved shortcut must be well formed.
+    function validCampusPath(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.type in ['stairs', 'footpath', 'covered_walkway']
+        && d.points is list && d.points.size() >= 2 && d.points.size() <= 500
+        && d.lengthMeters is number && d.lengthMeters >= 0
+        && d.active is bool
+        && d.get('note', '') is string && d.get('note', '').size() <= 500;
+    }
+    match /campusPaths/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && validCampusPath(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     match /appConfig/{id} {
       allow read: if signedIn() || id in ['status', 'general', 'legal'];
       allow write: if isAdmin();
