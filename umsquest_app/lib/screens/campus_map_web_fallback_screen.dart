@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui show Path;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -20,11 +21,13 @@ import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
+import '../services/campus_paths_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
 import '../services/locations_service.dart';
 import '../services/navigation_rules.dart';
 import '../services/route_options.dart';
+import '../services/shortcut_routes.dart';
 import '../services/theme_service.dart';
 import '../services/travel_mode_prefs.dart';
 import '../theme/app_colors.dart';
@@ -143,6 +146,18 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   /// Bike is selected in the open route preview.
   bool _previewBike = false;
 
+  /// The route-selection step: a flat overview with every route option,
+  /// from "Navigate" until Start or Cancel.
+  _FbRouteChoice? _choice;
+  double _choicePanelHeight = 0;
+  int _choiceFitted = -1;
+  double _choiceFittedPanel = 0;
+  /// The zoom the route overview was fitted at: where the labels go
+  /// depends on how big they are next to the routes.
+  double? _choiceLabelZoom;
+  Timer? _choiceFitTimer;
+  final LayerHitNotifier<int> _routeHits = ValueNotifier(null);
+
   /// The bike badge stands out while Bike is selected in the route preview,
   /// while cycling, and while walking to a bike rental place first.
   bool get _bikeBadgeWanted => _previewBike || _travelMode == TravelMode.cycling || _bikeTo != null;
@@ -178,6 +193,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   @override
   void initState() {
     super.initState();
+    // Admin-drawn walking shortcuts, kept up to date for walking routes.
+    CampusPathsService.instance.start();
     // Pin art is drawn at the screen's pixel density, read from the context
     // once the first frame is up.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -194,6 +211,9 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     _wakeLock.release();
     _trailTicker.dispose();
     _trailClock.dispose();
+    _choiceFitTimer?.cancel();
+    _choice?.selection.dispose();
+    _routeHits.dispose();
     _trailArt?.dispose();
     _cameraAnimation.dispose();
     _pulse.dispose();
@@ -318,6 +338,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   }
 
   void _onPinTap(_Pin pin) {
+    // Choosing a route: the pins stay on the map but don't open cards.
+    if (_choice != null) return;
     final location = pin.location;
     if (location != null) {
       _showLocationCard(location);
@@ -534,33 +556,213 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       destination: RoutePoint(target.lat, target.lng),
       destinationLocationId: target.location?.id,
     );
-    await showRoutePreviewSheet(
-      context,
-      destinationName: target.name,
-      destinationIcon: target.icon,
-      options: options,
-      prefs: prefs,
-      bikeRental: rental == null
-          ? null
-          : BikeRentalOffer(
-              name: rental.location.name,
-              metersFromYou: rental.metersFromYou,
-              onGoThereFirst: !rental.goThereFirst
-                  ? null
-                  : () => _startNavigation(
-                        WebNavTarget.forLocation(rental.location, questsAtLocation(rental.location, _mapQuests)),
-                        mode: TravelMode.walking,
-                        position: startPosition,
-                        thenBikeTo: target,
-                      ),
-            ),
-      onModeChanged: (mode) {
-        if (mounted) setState(() => _previewBike = mode == TravelMode.cycling);
-      },
-      // Straight from the Start tap, so the screen can be kept on.
-      onStart: (mode, route) => _startNavigation(target, route: route, position: startPosition),
+    _openRouteChoice(
+      _FbRouteChoice(
+        target: target,
+        position: startPosition,
+        selection: RouteSelection(options, prefs.lastMode),
+        showCarNote: !prefs.carNoteSeen,
+        centerBefore: _mapReady.isCompleted ? _mapController.camera.center : null,
+        zoomBefore: _mapReady.isCompleted ? _mapController.camera.zoom : null,
+        bikeRental: rental == null
+            ? null
+            : BikeRentalOffer(
+                name: rental.location.name,
+                metersFromYou: rental.metersFromYou,
+                // Straight from the tap, so the screen can be kept on.
+                onGoThereFirst: !rental.goThereFirst
+                    ? null
+                    : () {
+                        _closeRouteChoice();
+                        _startNavigation(
+                          WebNavTarget.forLocation(rental.location, questsAtLocation(rental.location, _mapQuests)),
+                          mode: TravelMode.walking,
+                          position: startPosition,
+                          thenBikeTo: target,
+                        );
+                      },
+              ),
+      ),
     );
-    if (mounted) setState(() => _previewBike = false);
+  }
+
+  // ---------------------------------------------------------------------
+  // Route selection: a flat, north-up overview of every route option
+  // ---------------------------------------------------------------------
+
+  void _openRouteChoice(_FbRouteChoice choice) {
+    choice.selection.addListener(_onRouteChoiceChanged);
+    setState(() {
+      _choice = choice;
+      _choiceFitted = -1;
+      _choiceLabelZoom = null;
+      _choicePanelHeight = 0;
+      _previewBike = choice.selection.mode == TravelMode.cycling;
+    });
+    _prepareTrailArt();
+    _startTrailAnimation();
+    _onRouteChoiceChanged();
+  }
+
+  /// Leaves the route selection. [cancelled]: back to the map as it was
+  /// (otherwise navigation is about to start and takes over the camera).
+  void _closeRouteChoice({bool cancelled = false}) {
+    final choice = _choice;
+    if (choice == null) return;
+    choice.selection.removeListener(_onRouteChoiceChanged);
+    choice.selection.dispose();
+    _choiceFitTimer?.cancel();
+    setState(() {
+      _choice = null;
+      _choicePanelHeight = 0;
+      _previewBike = false;
+    });
+    if (cancelled) {
+      if (_trailTicker.isActive) _trailTicker.stop();
+      final center = choice.centerBefore;
+      if (center != null) {
+        _animateCamera(
+          center: center,
+          zoom: choice.zoomBefore ?? _mapController.camera.zoom,
+          rotation: 0,
+          duration: const Duration(milliseconds: 700),
+        );
+      }
+    }
+  }
+
+  /// "Try again" after the routes couldn't be loaded.
+  void _retryRouteChoice() {
+    final choice = _choice;
+    if (choice == null) return;
+    final old = choice.selection.options;
+    final fresh = RouteOptions.load(_directions, old.destinationId, old.from, old.to);
+    _routeOptions = fresh;
+    choice.selection.retry(fresh);
+  }
+
+  void _onRouteChoiceChanged() {
+    final choice = _choice;
+    if (choice == null || !mounted) return;
+    // Redraws the routes and labels (they're built from the selection).
+    setState(() => _previewBike = choice.selection.mode == TravelMode.cycling);
+    _scheduleRouteChoiceFit();
+  }
+
+  /// Fits the routes again for another mode, new routes, or a panel that
+  /// changed height (not when only another route of the same mode is picked).
+  void _scheduleRouteChoiceFit() {
+    final choice = _choice;
+    if (choice == null || _choicePanelHeight == 0) return;
+    if (choice.selection.fitVersion == _choiceFitted && (_choicePanelHeight - _choiceFittedPanel).abs() < 8) return;
+    _choiceFitTimer?.cancel();
+    _choiceFitTimer = Timer(const Duration(milliseconds: 120), _fitRouteChoice);
+  }
+
+  /// North up, every route (or the player and the place while they load)
+  /// between the top of the screen and the panel.
+  void _fitRouteChoice() {
+    final choice = _choice;
+    if (choice == null || !mounted || !_mapReady.isCompleted) return;
+    final selection = choice.selection;
+    _choiceFitted = selection.fitVersion;
+    _choiceFittedPanel = _choicePanelHeight;
+    final (southWest, northEast) = routeBounds(selection.routes, selection.options.from, selection.options.to);
+    // Room above for the labels, which stand on top of their routes.
+    final top = MediaQuery.viewPaddingOf(context).top + 56;
+    final fitted = CameraFit.bounds(
+      bounds: LatLngBounds(LatLng(southWest.lat, southWest.lng), LatLng(northEast.lat, northEast.lng)),
+      padding: EdgeInsets.fromLTRB(40, top, 40, _choicePanelHeight + 24),
+      maxZoom: 18,
+    ).fit(_mapController.camera.withRotation(0));
+    // The labels again, placed for this zoom.
+    setState(() => _choiceLabelZoom = fitted.zoom);
+    _animateCamera(center: fitted.center, zoom: fitted.zoom, rotation: 0, duration: const Duration(milliseconds: 700));
+  }
+
+  /// The other route options: grey lines under the trail, tappable.
+  List<Widget> _routeChoiceLines() {
+    final selection = _choice?.selection;
+    if (selection == null) return const [];
+    final dark = context.read<ThemeService>().isDarkMode;
+    final routes = selection.routes;
+    final others = [
+      for (var i = 0; i < routes.length; i++)
+        if (i != selection.selectedIndex)
+          Polyline<int>(
+            points: [for (final p in routes[i].points) LatLng(p.lat, p.lng)],
+            color: RouteLineColors.line(dark),
+            strokeWidth: 6,
+            borderColor: RouteLineColors.casing(dark),
+            borderStrokeWidth: 2,
+            strokeCap: StrokeCap.round,
+            strokeJoin: StrokeJoin.round,
+            hitValue: i,
+          ),
+    ];
+    if (others.isEmpty) return const [];
+    return [
+      // Kept out of the semantics tree: as a tap target it would be a button
+      // the size of the map, in front of the panel for a screen reader. The
+      // route cards are the accessible way to pick a route.
+      ExcludeSemantics(
+        child: GestureDetector(
+          onTap: () {
+            final hit = _routeHits.value;
+            if (hit != null && hit.hitValues.isNotEmpty) selection.selectRoute(hit.hitValues.first);
+          },
+          child: PolylineLayer<int>(polylines: others, hitNotifier: _routeHits, minimumHitbox: 16),
+        ),
+      ),
+    ];
+  }
+
+  /// "6 min · 450 m" on each route; tapping one picks that route.
+  Widget? _routeChoiceLabels() {
+    final selection = _choice?.selection;
+    if (selection == null || selection.routes.isEmpty) return null;
+    final dark = context.read<ThemeService>().isDarkMode;
+    final routes = selection.routes;
+    final texts = [for (final route in routes) routeSummary(route)];
+    final spots = routeLabelSpots(
+      routes,
+      selectedIndex: selection.selectedIndex,
+      sizes: [for (var i = 0; i < routes.length; i++) routeLabelSize(texts[i], selected: i == selection.selectedIndex)],
+      // flutter_map's zoom is for 256 px tiles.
+      metersPerPixel: metersPerPixel(routes.first.points.first.lat, _choiceLabelZoom ?? _mapController.camera.zoom, tileSize: 256),
+      from: selection.options.from,
+      to: selection.options.to,
+    );
+    final order = [
+      for (var i = 0; i < routes.length; i++)
+        if (i != selection.selectedIndex) i,
+      // The chosen route's label last, on top.
+      if (selection.selectedIndex < routes.length) selection.selectedIndex,
+    ];
+    return MarkerLayer(
+      markers: [
+        for (final i in order)
+          Marker(
+            point: LatLng(spots[i].at.lat, spots[i].at.lng),
+            width: 150,
+            height: 40,
+            // Stands on its point (or hangs under it), the tail touching the route.
+            alignment: spots[i].below ? Alignment.bottomCenter : Alignment.topCenter,
+            child: Align(
+              alignment: spots[i].below ? Alignment.topCenter : Alignment.bottomCenter,
+              child: GestureDetector(
+                onTap: () => selection.selectRoute(i),
+                child: _RouteLabelBubble(
+                  text: texts[i],
+                  selected: i == selection.selectedIndex,
+                  dark: dark,
+                  below: spots[i].below,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   /// Starts navigating to [target] with [route] (from the preview), or
@@ -613,7 +815,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     }
 
     final from = RoutePoint(position.latitude, position.longitude);
-    route ??= await _directions.route(from, RoutePoint(target.lat, target.lng), mode);
+    // Walking includes the campus shortcuts (the best option, no choosing).
+    route ??= await bestRoute(_directions, from, RoutePoint(target.lat, target.lng), mode);
     if (!mounted || _nav != target) return;
     if (route == null) {
       _wakeLock.release();
@@ -697,7 +900,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   Future<void> _reroute(RoutePoint from, WebNavTarget nav) async {
     _lastReroute = DateTime.now();
     final mode = _route?.mode ?? TravelMode.walking;
-    final route = await _directions.route(from, RoutePoint(nav.lat, nav.lng), mode);
+    // Walking includes the campus shortcuts again; the best option is taken.
+    final route = await bestRoute(_directions, from, RoutePoint(nav.lat, nav.lng), mode);
     // No new car route: keep following the current one.
     if (!mounted || _nav != nav || _arrived || route == null) return;
     _route = route;
@@ -786,6 +990,10 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
   /// The part of the route still ahead (the whole route until the first
   /// position update), for the trail.
   List<LatLng> _trailPoints() {
+    final choice = _choice;
+    if (choice != null) {
+      return [for (final p in choice.selection.selected?.points ?? const <RoutePoint>[]) LatLng(p.lat, p.lng)];
+    }
     final route = _route;
     if (_nav == null || route == null) return const [];
     final points = _progress?.remainingPath ?? route.points;
@@ -940,6 +1148,9 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     final trailArt = _trailArt;
     // Bottom buttons sit above the home bar / gesture bar on phones that have one.
     final bottomGap = math.max(32.0, MediaQuery.viewPaddingOf(context).bottom + 16);
+    final choice = _choice;
+    final choosing = choice != null;
+    final routeLabels = _routeChoiceLabels();
 
     return Scaffold(
       body: Stack(
@@ -968,6 +1179,28 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 tileDimension: 256,
                 maxNativeZoom: 22,
               ),
+              // Campus shortcuts: faint dashed lines under every route.
+              ValueListenableBuilder<ShortcutGraph?>(
+                valueListenable: CampusPathsService.instance.graph,
+                builder: (context, graph, _) => PolylineLayer(
+                  polylines: [
+                    for (final f in shortcutNetworkFeatures(graph))
+                      Polyline(
+                        points: [
+                          for (final c in (f['geometry']! as Map)['coordinates'] as List)
+                            LatLng((c as List)[1] as double, c[0] as double),
+                        ],
+                        color: ShortcutArt.line(isDark).withValues(alpha: ShortcutArt.lineOpacity),
+                        strokeWidth: ShortcutArt.lineWidth,
+                        pattern: StrokePattern.dashed(
+                          segments: [for (final d in ShortcutArt.dash) d * ShortcutArt.lineWidth],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              // Choosing a route: the other options, grey, under the trail.
+              ..._routeChoiceLines(),
               // The glowing trail, under everything else.
               if (trail.length >= 2) ...[
                 RepaintBoundary(
@@ -979,7 +1212,14 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 ),
                 PolylineLayer(polylines: trailCoreLines(trail)),
                 if (trailArt != null)
-                  RepaintBoundary(child: TrailArrowsLayer(points: trail, clock: _trailClock, art: trailArt, speed: _travelMode.arrowSpeed)),
+                  RepaintBoundary(
+                    child: TrailArrowsLayer(
+                      points: trail,
+                      clock: _trailClock,
+                      art: trailArt,
+                      speed: (choice?.selection.mode ?? _travelMode).arrowSpeed,
+                    ),
+                  ),
               ],
               // Pulsing rings on the ground under pins with a playable quest,
               // and the gold glow under the destination.
@@ -1022,6 +1262,25 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                     ),
                 ],
               ),
+              // Where each shortcut on the route starts (the chosen option,
+              // or the part still ahead while navigating): above the pins (a
+              // shortcut often starts right by a place), under the player.
+              if (trail.length >= 2)
+                MarkerLayer(
+                  rotate: true,
+                  markers: [
+                    for (final start in shortcutStarts(
+                      choice != null ? choice.selection.selected : _route,
+                      fromIndex: choice != null ? 0 : (_progress?.nextIndex ?? 0),
+                    ))
+                      Marker(
+                        point: LatLng(start.at.lat, start.at.lng),
+                        width: 28,
+                        height: 28,
+                        child: IgnorePointer(child: ShortcutBadge(stairs: start.stairs, dark: isDark)),
+                      ),
+                  ],
+                ),
               if (position != null && playerImage != null)
                 MarkerLayer(
                   markers: [
@@ -1047,6 +1306,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                     ),
                   ],
                 ),
+              ?routeLabels,
               Align(
                 alignment: Alignment.bottomCenter,
                 child: _MapAttribution(colors: colors),
@@ -1056,7 +1316,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
 
           // Top: the back button (left) and exploration progress (right) in
           // one row, with any notice underneath, so nothing covers anything.
-          if (!navigating)
+          if (!navigating && !choosing)
             Positioned(
               top: 16,
               left: 16,
@@ -1129,7 +1389,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 ),
               ),
             )
-          else if (!navigating && _nearPlace != null && profile != null)
+          else if (!navigating && !choosing && _nearPlace != null && profile != null)
             Positioned(
               left: 16,
               // Stops before the My-location button on narrow phones.
@@ -1146,7 +1406,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
               ),
             ),
 
-          if (!showCard) ...[
+          if (!showCard && !choosing) ...[
             if (navigating)
               Positioned(
                 right: 16,
@@ -1198,6 +1458,50 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                   name: nav.name,
                   distance: formatDistance(_directMeters ?? 0),
                   onWalk: () => _parkAndWalkNow(nav),
+                ),
+              ),
+            ),
+
+          // Back while choosing a route: cancel, back to the map.
+          PopScope(
+            canPop: !choosing,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && _choice != null) _closeRouteChoice(cancelled: true);
+            },
+            child: const SizedBox.shrink(),
+          ),
+
+          // Choosing a route: the options under the map.
+          if (choice != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                // Wide windows: a panel of phone width, centred.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: RoutePreviewPanel(
+                    key: ObjectKey(choice),
+                    selection: choice.selection,
+                    destinationName: choice.target.name,
+                    destinationIcon: choice.target.icon,
+                    showCarNote: choice.showCarNote,
+                    bikeRental: choice.bikeRental,
+                    // Straight from the Start tap, so the screen can be kept on.
+                    onStart: (mode, route) {
+                      _closeRouteChoice();
+                      _startNavigation(choice.target, route: route, position: choice.position);
+                    },
+                    onCancel: () => _closeRouteChoice(cancelled: true),
+                    onRetry: _retryRouteChoice,
+                    onHeightChanged: (height) {
+                      if (_choice != choice) return;
+                      _choicePanelHeight = height;
+                      _scheduleRouteChoiceFit();
+                    },
+                  ),
                 ),
               ),
             ),
@@ -1472,4 +1776,100 @@ class _MapAttribution extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The open route selection: where to, from where, and the options.
+class _FbRouteChoice {
+  _FbRouteChoice({
+    required this.target,
+    required this.position,
+    required this.selection,
+    required this.showCarNote,
+    this.centerBefore,
+    this.zoomBefore,
+    this.bikeRental,
+  });
+
+  final WebNavTarget target;
+  final geo.Position position;
+  final RouteSelection selection;
+  final bool showCarNote;
+
+  /// Where the camera was, for Cancel.
+  final LatLng? centerBefore;
+  final double? zoomBefore;
+  final BikeRentalOffer? bikeRental;
+}
+
+/// The "6 min · 450 m" bubble on a route (the same look as the GL map's
+/// label art): trail green for the chosen route, a plain card otherwise.
+class _RouteLabelBubble extends StatelessWidget {
+  const _RouteLabelBubble({required this.text, required this.selected, required this.dark, this.below = false});
+
+  final String text;
+  final bool selected;
+  final bool dark;
+
+  /// Hangs under its point: the tail on top, pointing up.
+  final bool below;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = selected ? const Color(0xFF0B6B49) : (dark ? const Color(0xFF1B2C25) : Colors.white);
+    final border = selected ? const Color(0xFF2BC07E) : (dark ? const Color(0xFF3B4F47) : const Color(0xFFCBD5E1));
+    final foreground = selected ? Colors.white : (dark ? const Color(0xFFEFF7F2) : const Color(0xFF1F2937));
+    final tail = CustomPaint(size: const Size(12, 6), painter: _BubbleTail(background, up: below));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (below) tail,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: border, width: 1.2),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.1,
+              fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+              color: foreground,
+            ),
+          ),
+        ),
+        if (!below) tail,
+      ],
+    );
+  }
+}
+
+class _BubbleTail extends CustomPainter {
+  const _BubbleTail(this.color, {this.up = false});
+
+  final Color color;
+  final bool up;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = up
+        ? (ui.Path()
+          ..moveTo(0, size.height)
+          ..lineTo(size.width / 2, 0)
+          ..lineTo(size.width, size.height)
+          ..close())
+        : (ui.Path()
+          ..moveTo(0, 0)
+          ..lineTo(size.width / 2, size.height)
+          ..lineTo(size.width, 0)
+          ..close());
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTail old) => old.color != color || old.up != up;
 }

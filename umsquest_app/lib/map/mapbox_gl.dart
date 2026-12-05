@@ -65,12 +65,19 @@ extension type GlMap._(JSObject _) implements JSObject {
   external void easeTo(JSObject options);
   external void flyTo(JSObject options);
   external void fitBounds(JSAny bounds, [JSObject? options]);
+
+  /// The camera [fitBounds] would move to (null if the bounds don't fit).
+  external GlCameraOptions? cameraForBounds(JSAny bounds, [JSObject? options]);
   external void stop();
   external double getBearing();
   external double getPitch();
   external double getZoom();
   external GlLngLat getCenter();
   external web.HTMLElement getCanvas();
+}
+
+extension type GlCameraOptions._(JSObject _) implements JSObject {
+  external double? get zoom;
 }
 
 extension type GlLngLat._(JSObject _) implements JSObject {
@@ -103,9 +110,10 @@ extension GlMapHelpers on GlMap {
     addSource(id, {'type': 'geojson', 'data': data}.jsify()! as JSObject);
   }
 
-  void addLayerIfMissing(Map<String, Object?> layer) {
+  /// Adds [layer] unless it's there; with [beforeId], under that layer.
+  void addLayerIfMissing(Map<String, Object?> layer, [String? beforeId]) {
     if (getLayer(layer['id']! as String) != null) return;
-    addLayer(layer.jsify()! as JSObject);
+    addLayer(layer.jsify()! as JSObject, beforeId);
   }
 
   void easeCamera(Map<String, Object?> options) => easeTo(options.jsify()! as JSObject);

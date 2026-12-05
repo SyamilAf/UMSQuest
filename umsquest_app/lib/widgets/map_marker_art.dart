@@ -509,6 +509,154 @@ Future<StyleImage> createTrailCoin({required double pixelRatio}) async {
   return StyleImage(bytes, (size * pixelRatio).ceil(), (size * pixelRatio).ceil());
 }
 
+/// Route colours in the route-selection step: the chosen route is the trail
+/// (its own greens); the other options are a grey line under it.
+class RouteLineColors {
+  static Color line(bool dark) => dark ? const Color(0xFF71857D) : const Color(0xFF98A4AE);
+  static Color casing(bool dark) => dark ? const Color(0xFF16241F) : Colors.white;
+}
+
+/// Campus shortcuts on the map: a faint dashed line for each active one, and
+/// on a route a small badge where each shortcut starts.
+class ShortcutArt {
+  static Color line(bool dark) => dark ? const Color(0xFF6EE7B7) : const Color(0xFF0B6B49);
+  static const lineOpacity = 0.45;
+  static const lineWidth = 2.5;
+
+  /// Dash and gap, in line widths (Mapbox's unit).
+  static const dash = [1.6, 1.4];
+  static const badgeSize = 28.0;
+  static Color badgeFill(bool dark) => dark ? const Color(0xFF10201A) : Colors.white;
+  static const badgeRing = Color(0xFF0B6B49);
+  static Color badgeIcon(bool dark) => dark ? const Color(0xFF2BC07E) : const Color(0xFF0B6B49);
+  static IconData icon(bool stairs) => stairs ? Icons.stairs_rounded : Icons.route_rounded;
+}
+
+/// The badge where a shortcut starts on a route: a stairs or path icon in a
+/// white disc with the trail's dark-green ring.
+Future<StyleImage> createShortcutBadge({required bool stairs, required bool dark, required double pixelRatio}) async {
+  const size = ShortcutArt.badgeSize;
+  final bytes = await _render(size, size, pixelRatio, (canvas) {
+    const c = Offset(size / 2, size / 2);
+    canvas.drawCircle(c + const Offset(0, 1), 11.5, Paint()..color = const Color(0x40000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    canvas.drawCircle(c, 11.5, Paint()..color = ShortcutArt.badgeFill(dark));
+    canvas.drawCircle(
+      c,
+      11.5,
+      Paint()
+        ..color = ShortcutArt.badgeRing
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+    _drawIcon(canvas, ShortcutArt.icon(stairs), 15, ShortcutArt.badgeIcon(dark), c);
+  });
+  return StyleImage(bytes, (size * pixelRatio).ceil(), (size * pixelRatio).ceil());
+}
+
+/// The same badge as a widget (the flat web fallback map).
+class ShortcutBadge extends StatelessWidget {
+  const ShortcutBadge({super.key, required this.stairs, required this.dark});
+
+  final bool stairs;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 23,
+      height: 23,
+      decoration: BoxDecoration(
+        color: ShortcutArt.badgeFill(dark),
+        shape: BoxShape.circle,
+        border: Border.all(color: ShortcutArt.badgeRing, width: 2.2),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
+      ),
+      alignment: Alignment.center,
+      child: Icon(ShortcutArt.icon(stairs), size: 14, color: ShortcutArt.badgeIcon(dark)),
+    );
+  }
+}
+
+/// The "6 min · 450 m" bubble next to a route in the route-selection step,
+/// with a small tail at the bottom centre (anchor it there), or at the top
+/// centre when it hangs [below] its point. The chosen route's label is
+/// trail green; the others are plain cards. Its size is [routeLabelSize].
+Future<StyleImage> createRouteLabel(
+  String text, {
+  required bool selected,
+  required bool dark,
+  required double pixelRatio,
+  bool below = false,
+}) async {
+  final background = selected ? const Color(0xFF0B6B49) : (dark ? const Color(0xFF1B2C25) : Colors.white);
+  final border = selected ? const Color(0xFF2BC07E) : (dark ? const Color(0xFF3B4F47) : const Color(0xFFCBD5E1));
+  final foreground = selected ? Colors.white : (dark ? const Color(0xFFEFF7F2) : const Color(0xFF1F2937));
+  final painter = _routeLabelPainter(text, selected: selected, color: foreground);
+  final size = _routeLabelSizeFor(painter);
+  final w = size.width;
+  final h = size.height;
+  final bytes = await _render(w, h, pixelRatio, (canvas) {
+    // Tail down: bubble on top, the tail's tip [_labelShadowRoom] above the
+    // bottom. Tail up: the tip at the top, the bubble under it.
+    final body = below
+        ? RRect.fromLTRBR(_labelShadowRoom, _labelTail + 1, w - _labelShadowRoom, h - _labelShadowRoom + 1, const Radius.circular(9))
+        : RRect.fromLTRBR(_labelShadowRoom, 1, w - _labelShadowRoom, h - _labelTail - _labelShadowRoom + 1, const Radius.circular(9));
+    final bubble = Path()..addRRect(body);
+    if (below) {
+      bubble
+        ..moveTo(w / 2 - 6, body.top + 0.5)
+        ..lineTo(w / 2, 1)
+        ..lineTo(w / 2 + 6, body.top + 0.5)
+        ..close();
+    } else {
+      bubble
+        ..moveTo(w / 2 - 6, body.bottom - 0.5)
+        ..lineTo(w / 2, h - _labelShadowRoom)
+        ..lineTo(w / 2 + 6, body.bottom - 0.5)
+        ..close();
+    }
+    canvas.drawShadow(bubble, Colors.black, 2, false);
+    canvas.drawPath(bubble, Paint()..color = background);
+    canvas.drawRRect(
+      body.deflate(0.6),
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    painter.paint(canvas, Offset(_labelShadowRoom + _labelPadX, body.top + _labelPadY));
+  });
+  painter.dispose();
+  return StyleImage(bytes, (w * pixelRatio).ceil(), (h * pixelRatio).ceil());
+}
+
+/// The size of [createRouteLabel]'s bubble for [text], tail included, in
+/// logical pixels: what the label placement keeps clear of the routes.
+Size routeLabelSize(String text, {required bool selected}) {
+  final painter = _routeLabelPainter(text, selected: selected, color: Colors.black);
+  final size = _routeLabelSizeFor(painter);
+  painter.dispose();
+  return size;
+}
+
+const _labelPadX = 9.0;
+const _labelPadY = 5.0;
+const _labelTail = 6.0;
+const _labelShadowRoom = 3.0;
+
+TextPainter _routeLabelPainter(String text, {required bool selected, required Color color}) => TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: text,
+        style: TextStyle(fontSize: 12.5, fontWeight: selected ? FontWeight.w900 : FontWeight.w700, color: color, height: 1.1),
+      ),
+    )..layout();
+
+Size _routeLabelSizeFor(TextPainter painter) => Size(
+      painter.width + _labelPadX * 2 + _labelShadowRoom * 2,
+      painter.height + _labelPadY * 2 + _labelTail + _labelShadowRoom,
+    );
+
 // ------------------------------------------------------------------ helpers
 
 Future<Uint8List> _render(double width, double height, double pixelRatio, void Function(Canvas canvas) draw) async {

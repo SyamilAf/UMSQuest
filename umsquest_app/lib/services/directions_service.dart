@@ -121,6 +121,50 @@ enum TravelMode {
 /// Older name, kept so existing code still reads the same.
 typedef WalkingRoute = TravelRoute;
 
+/// Mapbox's walkway_bias for walking routes. Mapbox gives no alternatives
+/// for walking, so the walking options come from asking with each bias (in
+/// parallel) and dropping the duplicates.
+enum WalkwayBias {
+  /// Prefer footpaths and walkways.
+  footpaths('1', 'Footpath'),
+
+  /// Mapbox's own choice.
+  standard('0', null),
+
+  /// Prefer the roadside.
+  road('-1', 'Along the road');
+
+  const WalkwayBias(this.value, this.label);
+
+  /// The walkway_bias query value.
+  final String value;
+
+  /// What a route found only with this bias is called on its card.
+  final String? label;
+}
+
+/// The part of a route that follows one admin-drawn campus shortcut
+/// (points [startIndex]..[endIndex] of the route).
+class RouteShortcutPart {
+  const RouteShortcutPart({
+    required this.shortcutId,
+    required this.name,
+    required this.typeKey,
+    required this.startIndex,
+    required this.endIndex,
+  });
+
+  final String shortcutId;
+  final String name;
+
+  /// 'stairs', 'footpath' or 'covered_walkway'.
+  final String typeKey;
+  final int startIndex;
+  final int endIndex;
+
+  bool get isStairs => typeKey == 'stairs';
+}
+
 /// A route from the player to a place.
 class TravelRoute {
   const TravelRoute({
@@ -129,7 +173,20 @@ class TravelRoute {
     required this.durationSeconds,
     required this.isStraightLine,
     this.mode = TravelMode.walking,
+    this.via,
+    this.shortcutParts = const [],
   });
+
+  /// The same route, described as [via].
+  TravelRoute withVia(String? via) => TravelRoute(
+        points: points,
+        distanceMeters: distanceMeters,
+        durationSeconds: durationSeconds,
+        isStraightLine: isStraightLine,
+        mode: mode,
+        via: via,
+        shortcutParts: shortcutParts,
+      );
 
   final List<RoutePoint> points;
   final double distanceMeters;
@@ -141,11 +198,66 @@ class TravelRoute {
   /// driving.
   final bool isStraightLine;
 
+  /// What the route keeps to, shown on its card ("Footpath", "Along the
+  /// road"), or null when there's nothing to say.
+  final String? via;
+
+  /// Where the route follows campus shortcuts (walking only), in order.
+  final List<RouteShortcutPart> shortcutParts;
+
+  bool get usesShortcuts => shortcutParts.isNotEmpty;
+
   /// Travel speed implied by the route, used to turn the remaining
   /// distance into minutes.
   double get metersPerSecond {
     if (durationSeconds <= 0 || distanceMeters <= 0) return mode.fallbackSpeed;
     return (distanceMeters / durationSeconds).clamp(mode.minSpeed, mode.maxSpeed).toDouble();
+  }
+
+  /// Travel time as the app shows it (distance at [metersPerSecond]), so
+  /// "Fastest" always matches the times on the cards.
+  double get travelSeconds => distanceMeters / metersPerSecond;
+}
+
+/// What a route option is best at, shown on its card.
+enum RouteTag { fastest, shortest, alternative }
+
+/// The usable routes for one travel mode, fastest first (at most
+/// [DirectionsService.maxRoutes]).
+class RouteAlternatives {
+  const RouteAlternatives({required this.mode, required this.routes, this.requestFailed = false});
+
+  final TravelMode mode;
+
+  /// Fastest first. Walking and cycling always have at least one (the direct
+  /// line when Mapbox has none); driving is empty when there's no car route.
+  final List<TravelRoute> routes;
+
+  /// Mapbox couldn't be reached or refused the request (offline, timeout,
+  /// bad token), as opposed to answering that there is no route.
+  final bool requestFailed;
+
+  bool get isEmpty => routes.isEmpty;
+
+  /// The route to use when the player doesn't choose: the fastest.
+  TravelRoute? get best => routes.isEmpty ? null : routes.first;
+
+  /// The shortest route, by distance (the first one on a tie).
+  int get shortestIndex {
+    var best = 0;
+    for (var i = 1; i < routes.length; i++) {
+      if (routes[i].distanceMeters < routes[best].distanceMeters) best = i;
+    }
+    return best;
+  }
+
+  /// "Fastest" for the first route; "Shortest" for the shortest when it's a
+  /// different route (when the fastest is also the shortest it's only
+  /// "Fastest"); "Alternative" for the rest.
+  RouteTag tagAt(int index) {
+    if (index == 0) return RouteTag.fastest;
+    if (index == shortestIndex) return RouteTag.shortest;
+    return RouteTag.alternative;
   }
 }
 
@@ -156,7 +268,11 @@ class RouteProgress {
     required this.offRouteMeters,
     required this.next,
     required this.remainingPath,
+    this.nextIndex = 0,
   });
+
+  /// The first of the route's points still ahead of the player.
+  final int nextIndex;
 
   /// The part of the route still ahead, starting where the player is
   /// (so the trail on the map shrinks as they move).
@@ -183,19 +299,103 @@ class DirectionsService {
   Future<TravelRoute> walkingRoute(RoutePoint from, RoutePoint to) async =>
       (await route(from, to, TravelMode.walking))!;
 
-  /// A route for [mode]. Walking and cycling always return a route (a
-  /// straight "direct line" when Mapbox has none). Driving returns null when
-  /// there's no usable car route (none found, too long a detour, offline),
-  /// so the UI can offer walking instead.
-  Future<TravelRoute?> route(RoutePoint from, RoutePoint to, TravelMode mode) async {
+  /// At most this many route options per mode.
+  static const maxRoutes = 3;
+
+  /// The best (fastest) route for [mode]. Walking and cycling always return
+  /// a route (a straight "direct line" when Mapbox has none). Driving returns
+  /// null when there's no usable car route (none found, too long a detour,
+  /// offline), so the UI can offer walking instead.
+  Future<TravelRoute?> route(RoutePoint from, RoutePoint to, TravelMode mode) async =>
+      (await routes(from, to, mode)).best;
+
+  /// Every usable route for [mode] (Mapbox alternatives), fastest first.
+  /// Walking asks once per [WalkwayBias], in parallel, since Mapbox gives no
+  /// walking alternatives. Each route passes the mode's detour check;
+  /// near-duplicates are dropped (the faster one stays). When none is left,
+  /// walking and cycling get the direct line and driving gets an empty list.
+  /// [requestFailed] means every request failed.
+  Future<RouteAlternatives> routes(RoutePoint from, RoutePoint to, TravelMode mode) async {
     final straight = distanceBetween(from, to);
+    final biases = mode == TravelMode.walking ? WalkwayBias.values : const <WalkwayBias?>[null];
+    final answers = await Future.wait([for (final bias in biases) _request(from, to, mode, straight, bias)]);
+    final failed = answers.every((a) => a.failed);
+    final found = [for (final a in answers) ...a.routes];
+
+    found.sort((a, b) {
+      final byTime = a.route.travelSeconds.compareTo(b.route.travelSeconds);
+      return byTime != 0 ? byTime : a.route.distanceMeters.compareTo(b.route.distanceMeters);
+    });
+    // Duplicates join the faster route's group: a route that only the
+    // footpath bias (or only the road bias) found is named after it.
+    final kept = <TravelRoute>[];
+    final keptBiases = <Set<WalkwayBias?>>[];
+    for (final item in found) {
+      final same = kept.indexWhere((k) => nearlySameRoute(k, item.route));
+      if (same >= 0) {
+        keptBiases[same].add(item.bias);
+      } else if (kept.length < maxRoutes) {
+        kept.add(item.route);
+        keptBiases.add({item.bias});
+      }
+    }
+    for (var i = 0; i < kept.length; i++) {
+      final named = keptBiases[i].where((b) => b?.label != null).toList();
+      if (named.length == 1) kept[i] = kept[i].withVia(named.single!.label);
+    }
+    if (kept.isEmpty && mode.allowsStraightLine) {
+      kept.add(TravelRoute(
+        points: [from, to],
+        distanceMeters: straight,
+        durationSeconds: straight / mode.fallbackSpeed,
+        isStraightLine: true,
+        mode: mode,
+      ));
+    }
+    return RouteAlternatives(mode: mode, routes: List.unmodifiable(kept), requestFailed: failed);
+  }
+
+  /// One walking leg (Mapbox's own choice, no alternatives), for joining
+  /// onto a campus shortcut. A leg under [straightLegMeters] is just a
+  /// straight line (no request). A short leg ([shortLegMeters]) is also
+  /// walked straight when Mapbox has no route, or only a long way round (a
+  /// shortcut that ends at a building's door, far from the road Mapbox
+  /// knows, shouldn't send the player round by that road). Otherwise null
+  /// when Mapbox fails or has no route.
+  Future<TravelRoute?> walkingLeg(RoutePoint from, RoutePoint to) async {
+    final straight = distanceBetween(from, to);
+    TravelRoute line() => TravelRoute(
+          points: [from, to],
+          distanceMeters: straight,
+          durationSeconds: straight / TravelMode.walking.fallbackSpeed,
+          isStraightLine: true,
+        );
+    if (straight < straightLegMeters) return line();
+    final answer = await _request(from, to, TravelMode.walking, straight, WalkwayBias.standard);
+    final short = straight <= shortLegMeters;
+    if (answer.routes.isNotEmpty) {
+      final best = answer.routes.map((r) => r.route).reduce((a, b) => a.travelSeconds <= b.travelSeconds ? a : b);
+      return short && best.distanceMeters > straight * 2 + 30 ? line() : best;
+    }
+    return !answer.failed && short ? line() : null;
+  }
+
+  static const straightLegMeters = 25.0;
+  static const shortLegMeters = 80.0;
+
+  /// One Mapbox Directions request ([bias] for walking only).
+  Future<_Answer> _request(RoutePoint from, RoutePoint to, TravelMode mode, double straight, WalkwayBias? bias) async {
+    final found = <({TravelRoute route, WalkwayBias? bias})>[];
+    var failed = false;
     try {
       final uri = Uri.https(
         'api.mapbox.com',
         '/directions/v5/${mode.profile}/${from.lng},${from.lat};${to.lng},${to.lat}',
         {
+          'alternatives': 'true',
           'geometries': 'geojson',
           'overview': 'full',
+          'walkway_bias': ?bias?.value,
           'access_token': directionsAccessToken,
         },
       );
@@ -207,28 +407,14 @@ class DirectionsService {
         if (response.statusCode == 200) {
           final body = await response.stream.transform(utf8.decoder).join();
           final json = jsonDecode(body) as Map<String, dynamic>;
-          final routes = json['routes'] as List<dynamic>? ?? const [];
-          if (routes.isNotEmpty) {
-            final route = routes.first as Map<String, dynamic>;
-            final coords = (route['geometry'] as Map<String, dynamic>)['coordinates'] as List<dynamic>;
-            final points = <RoutePoint>[
-              from,
-              for (final c in coords) RoutePoint((c[1] as num).toDouble(), (c[0] as num).toDouble()),
-              to,
-            ];
-            final distance = (route['distance'] as num?)?.toDouble() ?? straight;
-            final duration = (route['duration'] as num?)?.toDouble() ?? straight / mode.fallbackSpeed;
-            if (points.length >= 2 && mode.acceptsDetour(distance, straight)) {
-              return TravelRoute(
-                points: points,
-                distanceMeters: distance,
-                durationSeconds: duration,
-                isStraightLine: false,
-                mode: mode,
-              );
-            }
+          for (final item in json['routes'] as List<dynamic>? ?? const []) {
+            final route = _parseRoute(item as Map<String, dynamic>, from, to, straight, mode);
+            if (route != null) found.add((route: route, bias: bias));
           }
         } else {
+          // 422 is Mapbox's "no route between these points": an answer, not
+          // a failure. Anything else (401, 429, 5xx) is a failed request.
+          failed = response.statusCode != 422;
           await response.stream.drain<void>();
         }
       } finally {
@@ -236,16 +422,101 @@ class DirectionsService {
         client.close();
       }
     } catch (_) {
-      // Offline or the API refused: fall through.
+      // Offline, timed out or an unreadable answer.
+      failed = true;
     }
-    if (!mode.allowsStraightLine) return null;
+    return _Answer(found, failed);
+  }
+
+  /// A Mapbox route, or null when it's unusable or fails the mode's detour
+  /// check (on the road distance, as always).
+  static TravelRoute? _parseRoute(
+    Map<String, dynamic> route,
+    RoutePoint from,
+    RoutePoint to,
+    double straight,
+    TravelMode mode,
+  ) {
+    final geometry = route['geometry'] as Map<String, dynamic>?;
+    final coords = geometry?['coordinates'] as List<dynamic>?;
+    if (coords == null) return null;
+    final points = <RoutePoint>[
+      from,
+      for (final c in coords) RoutePoint((c[1] as num).toDouble(), (c[0] as num).toDouble()),
+      to,
+    ];
+    // Door to door: Mapbox's distance is along the road only, but the route
+    // also runs from the player to the road and from the road to the place
+    // (the first and last stretch above). Counting them here keeps the cards
+    // and labels in step with navigation's "distance left", which measures
+    // the whole line. The time stays Mapbox's.
+    final roadMeters = (route['distance'] as num?)?.toDouble();
+    final duration = (route['duration'] as num?)?.toDouble();
+    if (roadMeters != null && !mode.acceptsDetour(roadMeters, straight)) return null;
+    final connectors = coords.isEmpty
+        ? 0.0
+        : distanceBetween(points.first, points[1]) + distanceBetween(points[points.length - 2], points.last);
     return TravelRoute(
-      points: [from, to],
-      distanceMeters: straight,
-      durationSeconds: straight / mode.fallbackSpeed,
-      isStraightLine: true,
+      points: points,
+      distanceMeters: roadMeters == null ? straight : roadMeters + connectors,
+      durationSeconds: duration ?? straight / mode.fallbackSpeed,
+      isStraightLine: false,
       mode: mode,
     );
+  }
+
+  /// Two routes are near-duplicates when their lengths are within 5% (at
+  /// least 25 m) and nearly all of each runs within 20 m of the other.
+  static bool nearlySameRoute(TravelRoute a, TravelRoute b) {
+    final longer = math.max(a.distanceMeters, b.distanceMeters);
+    if ((a.distanceMeters - b.distanceMeters).abs() > math.max(25.0, longer * 0.05)) return false;
+    return _shareNear(a.points, b.points) >= 0.9 && _shareNear(b.points, a.points) >= 0.9;
+  }
+
+  /// The share of points along [path] (sampled about every 10 m, at most 60
+  /// samples) that lie within 20 m of [other].
+  static double _shareNear(List<RoutePoint> path, List<RoutePoint> other) {
+    if (path.length < 2 || other.length < 2) return 0;
+    var length = 0.0;
+    for (var i = 0; i < path.length - 1; i++) {
+      length += distanceBetween(path[i], path[i + 1]);
+    }
+    final step = math.max(10.0, length / 60);
+    var near = 0;
+    var total = 0;
+    var walked = 0.0; // along the path, up to the current segment
+    var nextSample = 0.0;
+    for (var i = 0; i < path.length - 1; i++) {
+      final a = path[i];
+      final b = path[i + 1];
+      final segment = distanceBetween(a, b);
+      while (nextSample <= walked + segment) {
+        final t = segment == 0 ? 0.0 : (nextSample - walked) / segment;
+        final p = RoutePoint(a.lat + (b.lat - a.lat) * t, a.lng + (b.lng - a.lng) * t);
+        total++;
+        if (_distanceToPath(p, other) <= 20) near++;
+        nextSample += step;
+      }
+      walked += segment;
+    }
+    return total == 0 ? 0 : near / total;
+  }
+
+  /// Shortest distance from [p] to the polyline [path], in metres.
+  static double _distanceToPath(RoutePoint p, List<RoutePoint> path) {
+    final k = math.cos(p.lat * math.pi / 180) * _metersPerDegree;
+    var best = double.infinity;
+    for (var i = 0; i < path.length - 1; i++) {
+      final ax = (path[i].lng - p.lng) * k;
+      final ay = (path[i].lat - p.lat) * _metersPerDegree;
+      final vx = (path[i + 1].lng - p.lng) * k - ax;
+      final vy = (path[i + 1].lat - p.lat) * _metersPerDegree - ay;
+      final len2 = vx * vx + vy * vy;
+      final t = len2 == 0 ? 0.0 : (-(ax * vx + ay * vy) / len2).clamp(0.0, 1.0).toDouble();
+      final d = math.sqrt(math.pow(ax + t * vx, 2) + math.pow(ay + t * vy, 2));
+      if (d < best) best = d;
+    }
+    return best;
   }
 
   // ------------------------------------------------------------- geometry
@@ -304,6 +575,7 @@ class DirectionsService {
         offRouteMeters: 0,
         next: pts.isEmpty ? player : pts.first,
         remainingPath: pts,
+        nextIndex: pts.length,
       );
     }
 
@@ -329,8 +601,16 @@ class DirectionsService {
       offRouteMeters: bestDistance,
       next: next,
       remainingPath: [snapped, ...pts.sublist(bestSegment + 1)],
+      nextIndex: bestSegment + 1,
     );
   }
+}
+
+/// What one Directions request gave.
+class _Answer {
+  const _Answer(this.routes, this.failed);
+  final List<({TravelRoute route, WalkwayBias? bias})> routes;
+  final bool failed;
 }
 
 /// "350 m" or "1.2 km".

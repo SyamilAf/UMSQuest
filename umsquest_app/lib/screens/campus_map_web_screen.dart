@@ -21,11 +21,13 @@ import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
+import '../services/campus_paths_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
 import '../services/locations_service.dart';
 import '../services/navigation_rules.dart';
 import '../services/route_options.dart';
+import '../services/shortcut_routes.dart';
 import '../services/theme_service.dart';
 import '../services/travel_mode_prefs.dart';
 import '../theme/app_colors.dart';
@@ -223,6 +225,27 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   /// Bike is selected in the open route preview.
   bool _previewBike = false;
 
+  /// The route-selection step: a flat overview with every route option,
+  /// from "Navigate" until Start or Cancel.
+  _GlRouteChoice? _choice;
+  double _choicePanelHeight = 0;
+  int _choiceFitted = -1;
+  double _choiceFittedPanel = 0;
+  /// The zoom the route overview was fitted at: where the labels go
+  /// depends on how big they are next to the routes.
+  double? _choiceLabelZoom;
+  Timer? _choiceFitTimer;
+  int _choiceDrawRun = 0;
+  static const _altSource = 'umsq-route-alts';
+  static const _altHitLayer = 'umsq-route-alts-hit';
+  static const _labelSource = 'umsq-route-labels';
+
+  /// Campus shortcuts: every active one as a faint dashed line, and on the
+  /// shown route a badge where each shortcut starts.
+  static const _shortcutLineSource = 'umsq-shortcuts';
+  static const _shortcutStartSource = 'umsq-shortcut-starts';
+  static const _labelLayer = 'umsq-route-labels';
+
   /// Whether the bike rental pins show the highlighted badge.
   bool _bikeBadgeShown = false;
 
@@ -247,6 +270,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   @override
   void initState() {
     super.initState();
+    // Admin-drawn walking shortcuts, kept up to date for walking routes.
+    CampusPathsService.instance.start();
+    CampusPathsService.instance.graph.addListener(_syncShortcutNetwork);
     _waitForGlJs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -258,9 +284,12 @@ class _GlCampusMapState extends State<_GlCampusMap> {
 
   @override
   void dispose() {
+    CampusPathsService.instance.graph.removeListener(_syncShortcutNetwork);
     _startTimeout?.cancel();
     _pulseTimer?.cancel();
     _trailTimer?.cancel();
+    _choiceFitTimer?.cancel();
+    _choice?.selection.dispose();
     _slowContentTimer?.cancel();
     _data?.dispose();
     _wakeLock.release();
@@ -384,6 +413,15 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     });
     map.listenLayer('mouseenter', _pinLayer, (_) => map.getCanvas().style.cursor = 'pointer');
     map.listenLayer('mouseleave', _pinLayer, (_) => map.getCanvas().style.cursor = '');
+    // Route selection: tapping another route (its line or its label) picks it.
+    for (final layer in [_altHitLayer, _labelLayer]) {
+      map.listenLayer('click', layer, (event) {
+        final index = firstFeatureProperties(event)?['index'];
+        if (index is num) _choice?.selection.selectRoute(index.toInt());
+      });
+      map.listenLayer('mouseenter', layer, (_) => map.getCanvas().style.cursor = 'pointer');
+      map.listenLayer('mouseleave', layer, (_) => map.getCanvas().style.cursor = '');
+    }
   }
 
   /// Runs on the first style and after every style change (dark mode),
@@ -402,7 +440,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       setState(() => _contentLoadError = 'Could not set up the map: $error');
       return;
     }
+    _syncShortcutNetwork();
     _syncTrail();
+    _syncRouteChoice();
     _syncTarget();
     _syncPins();
     _syncPlayer();
@@ -416,6 +456,10 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   void _installLayers(GlMap map) {
     final isDark = _styleIsDark;
     map.addGeoJsonSource(_trailSource, _noFeatures);
+    map.addGeoJsonSource(_altSource, _noFeatures);
+    map.addGeoJsonSource(_labelSource, _noFeatures);
+    map.addGeoJsonSource(_shortcutLineSource, _noFeatures);
+    map.addGeoJsonSource(_shortcutStartSource, _noFeatures);
     map.addGeoJsonSource(_pinSource, _noFeatures);
     map.addGeoJsonSource(_playerSource, _noFeatures);
 
@@ -427,6 +471,36 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     // Full brightness at night too ("emissive"), so it keeps glowing on the
     // dark campus style.
     const round = {'line-cap': 'round', 'line-join': 'round'};
+    // Campus shortcuts: faint dashed lines under every route.
+    map.addLayerIfMissing({
+      'id': 'umsq-shortcut-lines',
+      'type': 'line',
+      'source': _shortcutLineSource,
+      'layout': {'line-join': 'round'},
+      'paint': {
+        'line-color': _hex(ShortcutArt.line(isDark)),
+        'line-opacity': ShortcutArt.lineOpacity,
+        'line-width': ShortcutArt.lineWidth,
+        'line-dasharray': ShortcutArt.dash,
+        'line-emissive-strength': 1,
+      },
+    });
+    // Route selection: the other route options, grey, under the trail.
+    map.addLayerIfMissing({
+      'id': 'umsq-route-alts-casing',
+      'type': 'line',
+      'source': _altSource,
+      'layout': round,
+      'paint': {'line-color': _hex(RouteLineColors.casing(isDark)), 'line-width': 10, 'line-emissive-strength': 1},
+    });
+    map.addLayerIfMissing({
+      'id': 'umsq-route-alts-line',
+      'type': 'line',
+      'source': _altSource,
+      'layout': round,
+      'paint': {'line-color': _hex(RouteLineColors.line(isDark)), 'line-width': 6, 'line-emissive-strength': 1},
+    });
+
     map.addLayerIfMissing({
       'id': _trailGlowLayer,
       'type': 'line',
@@ -566,6 +640,22 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       },
     });
 
+    // Where each shortcut on the shown route starts: above the pins (a
+    // shortcut often starts right by a place), under the player.
+    map.addLayerIfMissing({
+      'id': 'umsq-shortcut-starts',
+      'type': 'symbol',
+      'source': _shortcutStartSource,
+      'layout': {
+        'icon-image': ['get', 'image'],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-rotation-alignment': 'viewport',
+        'icon-pitch-alignment': 'viewport',
+      },
+      'paint': {'icon-emissive-strength': 1},
+    });
+
     // The player: a flat arrow that turns to face the way they walk, or in
     // 3D the standing game piece (like the phone map).
     map.addLayerIfMissing({
@@ -594,6 +684,29 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
       },
+    });
+    // Route selection, on top of everything: a wide invisible line over the
+    // other routes so they're easy to tap, and the "6 min · 450 m" labels.
+    map.addLayerIfMissing({
+      'id': _altHitLayer,
+      'type': 'line',
+      'source': _altSource,
+      'paint': {'line-color': '#000000', 'line-opacity': 0.01, 'line-width': 30},
+    });
+    map.addLayerIfMissing({
+      'id': _labelLayer,
+      'type': 'symbol',
+      'source': _labelSource,
+      'layout': {
+        'icon-image': ['get', 'image'],
+        // Standing on the route (tail down) or hanging under it (tail up).
+        'icon-anchor': ['get', 'anchor'],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        // The chosen route's label on top where labels overlap.
+        'symbol-sort-key': ['get', 'sort'],
+      },
+      'paint': {'icon-emissive-strength': 1},
     });
   }
 
@@ -826,6 +939,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   }
 
   void _onPinTap(_GlPin pin) {
+    // Choosing a route: the pins stay on the map but don't open cards.
+    if (_choice != null) return;
     final location = pin.location;
     if (location != null) {
       _showLocationCard(location);
@@ -1132,33 +1247,216 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       destination: RoutePoint(target.lat, target.lng),
       destinationLocationId: target.location?.id,
     );
-    await showRoutePreviewSheet(
-      context,
-      destinationName: target.name,
-      destinationIcon: target.icon,
-      options: options,
-      prefs: prefs,
-      bikeRental: rental == null
-          ? null
-          : BikeRentalOffer(
-              name: rental.location.name,
-              metersFromYou: rental.metersFromYou,
-              onGoThereFirst: !rental.goThereFirst
-                  ? null
-                  : () => _startNavigation(
-                        WebNavTarget.forLocation(rental.location, questsAtLocation(rental.location, _mapQuests)),
-                        mode: TravelMode.walking,
-                        position: startPosition,
-                        thenBikeTo: target,
-                      ),
-            ),
-      onModeChanged: (mode) {
-        if (mounted) setState(() => _previewBike = mode == TravelMode.cycling);
-      },
-      // Straight from the Start tap, so the screen can be kept on.
-      onStart: (mode, route) => _startNavigation(target, route: route, position: startPosition),
+    final center = _map?.getCenter();
+    _openRouteChoice(
+      _GlRouteChoice(
+        target: target,
+        position: startPosition,
+        selection: RouteSelection(options, prefs.lastMode),
+        showCarNote: !prefs.carNoteSeen,
+        centerBefore: center == null ? null : RoutePoint(center.lat, center.lng),
+        zoomBefore: _map?.getZoom(),
+        bikeRental: rental == null
+            ? null
+            : BikeRentalOffer(
+                name: rental.location.name,
+                metersFromYou: rental.metersFromYou,
+                // Straight from the tap, so the screen can be kept on.
+                onGoThereFirst: !rental.goThereFirst
+                    ? null
+                    : () {
+                        _closeRouteChoice();
+                        _startNavigation(
+                          WebNavTarget.forLocation(rental.location, questsAtLocation(rental.location, _mapQuests)),
+                          mode: TravelMode.walking,
+                          position: startPosition,
+                          thenBikeTo: target,
+                        );
+                      },
+              ),
+      ),
     );
-    if (mounted) setState(() => _previewBike = false);
+  }
+
+  // ---------------------------------------------------------------------
+  // Route selection: a flat, north-up overview of every route option
+  // ---------------------------------------------------------------------
+
+  void _openRouteChoice(_GlRouteChoice choice) {
+    choice.selection.addListener(_onRouteChoiceChanged);
+    _is3D = false;
+    _syncPlayer();
+    setState(() {
+      _choice = choice;
+      _choiceFitted = -1;
+      _choiceLabelZoom = null;
+      _choicePanelHeight = 0;
+      _previewBike = choice.selection.mode == TravelMode.cycling;
+    });
+    _onRouteChoiceChanged();
+  }
+
+  /// Leaves the route selection. [cancelled]: back to the map as it was
+  /// (otherwise navigation is about to start and takes over the camera).
+  void _closeRouteChoice({bool cancelled = false}) {
+    final choice = _choice;
+    if (choice == null) return;
+    choice.selection.removeListener(_onRouteChoiceChanged);
+    choice.selection.dispose();
+    _choiceFitTimer?.cancel();
+    setState(() {
+      _choice = null;
+      _choicePanelHeight = 0;
+      _previewBike = false;
+    });
+    // Clears the grey routes, the labels and the trail.
+    _syncRouteChoice();
+    if (cancelled) {
+      final center = choice.centerBefore;
+      _map?.easeCamera({
+        if (center != null) 'center': [center.lng, center.lat],
+        if (choice.zoomBefore != null) 'zoom': choice.zoomBefore,
+        'pitch': 0,
+        'bearing': 0,
+        'padding': _noPadding,
+        'duration': 700,
+      });
+    }
+  }
+
+  /// "Try again" after the routes couldn't be loaded.
+  void _retryRouteChoice() {
+    final choice = _choice;
+    if (choice == null) return;
+    final old = choice.selection.options;
+    final fresh = RouteOptions.load(_directions, old.destinationId, old.from, old.to);
+    _routeOptions = fresh;
+    choice.selection.retry(fresh);
+  }
+
+  void _onRouteChoiceChanged() {
+    final choice = _choice;
+    if (choice == null || !mounted) return;
+    final bike = choice.selection.mode == TravelMode.cycling;
+    if (bike != _previewBike) setState(() => _previewBike = bike);
+    _syncRouteChoice();
+    _scheduleRouteChoiceFit();
+  }
+
+  /// Fits the routes again for another mode, new routes, or a panel that
+  /// changed height (not when only another route of the same mode is picked).
+  void _scheduleRouteChoiceFit() {
+    final choice = _choice;
+    if (choice == null || _choicePanelHeight == 0) return;
+    if (choice.selection.fitVersion == _choiceFitted && (_choicePanelHeight - _choiceFittedPanel).abs() < 8) return;
+    _choiceFitTimer?.cancel();
+    _choiceFitTimer = Timer(const Duration(milliseconds: 120), _fitRouteChoice);
+  }
+
+  /// North up, no tilt, every route (or the player and the place while
+  /// they load) between the top of the screen and the panel.
+  void _fitRouteChoice() {
+    final choice = _choice;
+    final map = _map;
+    if (choice == null || map == null || !mounted || !_styleReady) return;
+    final selection = choice.selection;
+    _choiceFitted = selection.fitVersion;
+    _choiceFittedPanel = _choicePanelHeight;
+    final (southWest, northEast) = routeBounds(selection.routes, selection.options.from, selection.options.to);
+    // Room above for the labels, which stand on top of their routes.
+    final top = MediaQuery.viewPaddingOf(context).top + 56;
+    try {
+      final bounds = [
+        [southWest.lng, southWest.lat],
+        [northEast.lng, northEast.lat],
+      ].jsify()!;
+      final options = {
+        'padding': {'top': top, 'bottom': _choicePanelHeight + 24, 'left': 40, 'right': 40},
+        'maxZoom': 18,
+        'bearing': 0,
+        'pitch': 0,
+        'duration': 700,
+      };
+      // The labels again, placed for the zoom the camera is going to.
+      final zoom = map.cameraForBounds(bounds, options.jsify()! as JSObject)?.zoom;
+      if (zoom != null) {
+        _choiceLabelZoom = math.min(zoom, 18);
+        _syncRouteChoice();
+      }
+      map.fitBounds(bounds, options.jsify()! as JSObject);
+    } catch (_) {
+      // Not enough room (a tiny window): the map stays where it is.
+    }
+  }
+
+  /// Draws the route options: the chosen one as the glowing trail (see
+  /// [_trailPoints]), the others as grey lines under it, and a label on each.
+  Future<void> _syncRouteChoice() async {
+    final map = _map;
+    if (map == null || !_styleReady) return;
+    final run = ++_choiceDrawRun;
+    final selection = _choice?.selection;
+    final routes = selection?.routes ?? const <TravelRoute>[];
+    final selectedIndex = selection?.selectedIndex ?? -1;
+    try {
+      map.setGeoJson(_altSource, {
+        'type': 'FeatureCollection',
+        'features': [
+          for (var i = 0; i < routes.length; i++)
+            if (i != selectedIndex)
+              {
+                'type': 'Feature',
+                'properties': {'index': i},
+                'geometry': {
+                  'type': 'LineString',
+                  'coordinates': [
+                    for (final p in routes[i].points) [p.lng, p.lat],
+                  ],
+                },
+              },
+        ],
+      });
+      final features = <Map<String, Object?>>[];
+      final texts = [for (final route in routes) routeSummary(route)];
+      final ends = selection?.options;
+      final spots = routes.isEmpty
+          ? const <RouteLabelSpot>[]
+          : routeLabelSpots(
+              routes,
+              selectedIndex: selectedIndex,
+              sizes: [for (var i = 0; i < routes.length; i++) routeLabelSize(texts[i], selected: i == selectedIndex)],
+              metersPerPixel: metersPerPixel(routes.first.points.first.lat, _choiceLabelZoom ?? map.getZoom()),
+              from: ends?.from,
+              to: ends?.to,
+            );
+      for (var i = 0; i < routes.length; i++) {
+        final selected = i == selectedIndex;
+        final text = texts[i];
+        final below = spots[i].below;
+        final dark = _styleIsDark;
+        final image = 'umsq-route-label-${selected ? 1 : 0}${dark ? 1 : 0}${below ? 1 : 0}-$text';
+        final ready = await _ensureImage(
+          map,
+          image,
+          () async => (await createRouteLabel(text, selected: selected, dark: dark, pixelRatio: _pixelRatio, below: below)).bytes,
+        );
+        // A newer change (or the style swapping) meanwhile: that run draws.
+        if (!ready || run != _choiceDrawRun) return;
+        features.add({
+          'type': 'Feature',
+          'properties': {'index': i, 'image': image, 'sort': selected ? 1 : 0, 'anchor': below ? 'top' : 'bottom'},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [spots[i].at.lng, spots[i].at.lat],
+          },
+        });
+      }
+      map.setGeoJson(_labelSource, {'type': 'FeatureCollection', 'features': features});
+    } catch (_) {
+      // The map was closed or its style swapped; the next change redraws.
+    }
+    await _syncTrail();
+    if (selection?.selected != null && _trailTimer == null) _startTrailAnimation();
   }
 
   /// Starts navigating to [target] with [route] (from the preview), or
@@ -1210,7 +1508,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     }
 
     final from = RoutePoint(position.latitude, position.longitude);
-    route ??= await _directions.route(from, RoutePoint(target.lat, target.lng), mode);
+    // Walking includes the campus shortcuts (the best option, no choosing).
+    route ??= await bestRoute(_directions, from, RoutePoint(target.lat, target.lng), mode);
     if (!mounted || _nav != target) return;
     if (route == null) {
       _wakeLock.release();
@@ -1301,7 +1600,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   Future<void> _reroute(RoutePoint from, WebNavTarget nav) async {
     _lastReroute = DateTime.now();
     final mode = _route?.mode ?? TravelMode.walking;
-    final route = await _directions.route(from, RoutePoint(nav.lat, nav.lng), mode);
+    // Walking includes the campus shortcuts again; the best option is taken.
+    final route = await bestRoute(_directions, from, RoutePoint(nav.lat, nav.lng), mode);
     // No new car route: keep following the current one.
     if (!mounted || _nav != nav || _arrived || route == null) return;
     _route = route;
@@ -1361,6 +1661,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   /// The part of the route still ahead (the whole route until the first
   /// position update).
   List<RoutePoint> _trailPoints() {
+    final choice = _choice;
+    if (choice != null) return choice.selection.selected?.points ?? const [];
     final route = _route;
     if (_nav == null || route == null) return const [];
     return _progress?.remainingPath ?? route.points;
@@ -1399,9 +1701,44 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                 },
               },
       );
+      await _syncShortcutStarts(map);
     } catch (_) {
       // The map was closed or its style swapped; the next update redraws it.
     }
+  }
+
+  /// A badge where each shortcut on the shown route starts: the chosen
+  /// option while choosing, the part still ahead while navigating.
+  Future<void> _syncShortcutStarts(GlMap map) async {
+    final choice = _choice;
+    final route = choice != null ? choice.selection.selected : (_nav == null ? null : _route);
+    final fromIndex = choice != null ? 0 : (_progress?.nextIndex ?? 0);
+    final features = shortcutStartFeatures(route, fromIndex: fromIndex);
+    final dark = _styleIsDark;
+    for (final f in features) {
+      final stairs = (f['properties']! as Map)['icon'] == 'stairs';
+      final image = 'umsq-shortcut-${stairs ? 'stairs' : 'path'}-${dark ? 1 : 0}';
+      final ready = await _ensureImage(
+        map,
+        image,
+        () async => (await createShortcutBadge(stairs: stairs, dark: dark, pixelRatio: _pixelRatio)).bytes,
+      );
+      if (!ready || !mounted) return;
+      (f['properties']! as Map)['image'] = image;
+    }
+    map.setGeoJson(_shortcutStartSource, {'type': 'FeatureCollection', 'features': features});
+  }
+
+  /// Every active campus shortcut as a faint dashed line (kept up to date).
+  void _syncShortcutNetwork() {
+    final map = _map;
+    if (map == null || !_styleReady || !mounted) return;
+    try {
+      map.setGeoJson(_shortcutLineSource, {
+        'type': 'FeatureCollection',
+        'features': shortcutNetworkFeatures(CampusPathsService.instance.graph.value),
+      });
+    } catch (_) {}
   }
 
   /// The gold rings under the destination, once the route is ready.
@@ -1433,7 +1770,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _trailTimer?.cancel();
     _trailTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       final map = _map;
-      if (map == null || _nav == null) {
+      if (map == null || (_nav == null && _choice == null)) {
         timer.cancel();
         if (identical(_trailTimer, timer)) _trailTimer = null;
         return;
@@ -1441,7 +1778,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       if (!_styleReady || !_animationsAllowed) return;
       // Moving exactly one spacing then wrapping looks like an endless flow.
       // Faster on a bike and in a car.
-      _trailOffset = (_trailOffset + 2.4 * 50 / 70 * _travelMode.arrowSpeed) % _trailSpacing;
+      final mode = _choice?.selection.mode ?? _travelMode;
+      _trailOffset = (_trailOffset + 2.4 * 50 / 70 * mode.arrowSpeed) % _trailSpacing;
       _trailTick++;
       try {
         map.setLayoutProperty(_trailArrowLayer, 'icon-offset', [_trailOffset, 0].jsify());
@@ -1584,6 +1922,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     final showCard = showNearbyCard || showParkCard;
     // Bottom buttons sit above the home bar / gesture bar on phones that have one.
     final bottomGap = math.max(32.0, MediaQuery.viewPaddingOf(context).bottom + 16);
+    final choice = _choice;
+    final choosing = choice != null;
     final notice = _contentLoadError ??
         (_contentSlow ? 'Still loading the campus places. Check your internet connection.' : _locationNotice);
 
@@ -1602,7 +1942,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
 
           // Top: the back button (left) and exploration progress (right) in
           // one row, with any notice underneath, so nothing covers anything.
-          if (!navigating)
+          if (!navigating && !choosing)
             Positioned(
               top: 16,
               left: 16,
@@ -1675,7 +2015,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                 ),
               ),
             )
-          else if (!navigating && _nearPlace != null && profile != null)
+          else if (!navigating && !choosing && _nearPlace != null && profile != null)
             Positioned(
               left: 16,
               // Stops before the My-location button on narrow phones.
@@ -1696,7 +2036,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
 
           // Bottom-right: compass (when turned), 3D / route overview, and
           // my location / follow me.
-          if (!showCard)
+          if (!showCard && !choosing)
             Positioned(
               right: 16,
               bottom: bottomGap,
@@ -1789,6 +2129,24 @@ class _GlCampusMapState extends State<_GlCampusMap> {
               ),
             ),
 
+          // Back while choosing a route: cancel, back to the map.
+          PopScope(
+            canPop: !choosing,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && _choice != null) _closeRouteChoice(cancelled: true);
+            },
+            child: const SizedBox.shrink(),
+          ),
+
+          // Choosing a route: the options under the map.
+          if (choice != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildRouteChoicePanel(choice),
+            ),
+
           // Arrived: the celebration (the map stops taking touches meanwhile).
           if (_discovery != null)
             Positioned.fill(
@@ -1809,6 +2167,38 @@ class _GlCampusMapState extends State<_GlCampusMap> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRouteChoicePanel(_GlRouteChoice choice) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      // Wide windows: a panel of phone width, centred.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: WebPointerShield(
+          child: RoutePreviewPanel(
+            key: ObjectKey(choice),
+            selection: choice.selection,
+            destinationName: choice.target.name,
+            destinationIcon: choice.target.icon,
+            showCarNote: choice.showCarNote,
+            bikeRental: choice.bikeRental,
+            // Straight from the Start tap, so the screen can be kept on.
+            onStart: (mode, route) {
+              _closeRouteChoice();
+              _startNavigation(choice.target, route: route, position: choice.position);
+            },
+            onCancel: () => _closeRouteChoice(cancelled: true),
+            onRetry: _retryRouteChoice,
+            onHeightChanged: (height) {
+              if (_choice != choice) return;
+              _choicePanelHeight = height;
+              _scheduleRouteChoiceFit();
+            },
+          ),
+        ),
       ),
     );
   }
@@ -1951,4 +2341,27 @@ class _NeedlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// The open route selection: where to, from where, and the options.
+class _GlRouteChoice {
+  _GlRouteChoice({
+    required this.target,
+    required this.position,
+    required this.selection,
+    required this.showCarNote,
+    this.centerBefore,
+    this.zoomBefore,
+    this.bikeRental,
+  });
+
+  final WebNavTarget target;
+  final geo.Position position;
+  final RouteSelection selection;
+  final bool showCarNote;
+
+  /// Where the camera was, for Cancel.
+  final RoutePoint? centerBefore;
+  final double? zoomBefore;
+  final BikeRentalOffer? bikeRental;
 }
