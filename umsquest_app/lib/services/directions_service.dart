@@ -144,7 +144,8 @@ enum WalkwayBias {
 }
 
 /// The part of a route that follows one admin-drawn campus shortcut
-/// (points [startIndex]..[endIndex] of the route).
+/// (points [startIndex]..[endIndex] of the route), or stairs from Mapbox's
+/// own map data ([mapStairs]).
 class RouteShortcutPart {
   const RouteShortcutPart({
     required this.shortcutId,
@@ -163,6 +164,10 @@ class RouteShortcutPart {
   final int endIndex;
 
   bool get isStairs => typeKey == 'stairs';
+
+  /// [shortcutId] of stairs found in Mapbox's map data (not admin-drawn).
+  static const mapStairs = 'map-stairs';
+  bool get isMapStairs => shortcutId == mapStairs;
 }
 
 /// A route from the player to a place.
@@ -205,7 +210,14 @@ class TravelRoute {
   /// Where the route follows campus shortcuts (walking only), in order.
   final List<RouteShortcutPart> shortcutParts;
 
+  /// Admin-drawn shortcuts or stairs: not a plain Mapbox route.
   bool get usesShortcuts => shortcutParts.isNotEmpty;
+
+  /// Taken through stairs from Mapbox's map data ("Via stairs").
+  bool get usesMapStairs => shortcutParts.any((p) => p.isMapStairs);
+
+  /// Uses at least one admin-drawn campus shortcut.
+  bool get usesCampusShortcuts => shortcutParts.any((p) => !p.isMapStairs);
 
   /// Travel speed implied by the route, used to turn the remaining
   /// distance into minutes.
@@ -361,8 +373,10 @@ class DirectionsService {
   /// walked straight when Mapbox has no route, or only a long way round (a
   /// shortcut that ends at a building's door, far from the road Mapbox
   /// knows, shouldn't send the player round by that road). Otherwise null
-  /// when Mapbox fails or has no route.
-  Future<TravelRoute?> walkingLeg(RoutePoint from, RoutePoint to) async {
+  /// when Mapbox fails or has no route. [shortMeters] replaces
+  /// [shortLegMeters] (map stairs use less: their ends aren't drawn by an
+  /// admin who knows the way on).
+  Future<TravelRoute?> walkingLeg(RoutePoint from, RoutePoint to, {double shortMeters = shortLegMeters}) async {
     final straight = distanceBetween(from, to);
     TravelRoute line() => TravelRoute(
           points: [from, to],
@@ -372,7 +386,7 @@ class DirectionsService {
         );
     if (straight < straightLegMeters) return line();
     final answer = await _request(from, to, TravelMode.walking, straight, WalkwayBias.standard);
-    final short = straight <= shortLegMeters;
+    final short = straight <= shortMeters;
     if (answer.routes.isNotEmpty) {
       final best = answer.routes.map((r) => r.route).reduce((a, b) => a.travelSeconds <= b.travelSeconds ? a : b);
       return short && best.distanceMeters > straight * 2 + 30 ? line() : best;

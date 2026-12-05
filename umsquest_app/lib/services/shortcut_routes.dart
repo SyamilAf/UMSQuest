@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'campus_paths_service.dart';
 import 'directions_service.dart';
+import 'map_stairs.dart';
 
 // Walking routes that use the admin-drawn campus shortcuts.
 //
@@ -103,11 +106,16 @@ class ShortcutChain {
 }
 
 class ShortcutRouter {
-  ShortcutRouter(this.directions, {Future<ShortcutGraph> Function()? graph})
-      : _graph = graph ?? (() => CampusPathsService.instance.current());
+  ShortcutRouter(
+    this.directions, {
+    Future<ShortcutGraph> Function()? graph,
+    Future<List<TravelRoute>> Function(RoutePoint from, RoutePoint to)? stairs,
+  })  : _graph = graph ?? (() => CampusPathsService.instance.current()),
+        _stairs = stairs ?? MapStairs(directions: directions).routes;
 
   final DirectionsService directions;
   final Future<ShortcutGraph> Function() _graph;
+  final Future<List<TravelRoute>> Function(RoutePoint from, RoutePoint to) _stairs;
 
   /// Walking to or from the network is estimated as the straight line x this.
   static const legFactor = 1.3;
@@ -122,15 +130,25 @@ class ShortcutRouter {
   /// Walking options shown, shortcut routes and normal ones together.
   static const maxWalkingOptions = 3;
 
-  /// The walking options: Mapbox's (each walkway_bias) plus the shortcut
-  /// routes that beat them. Both are worked out at the same time.
+  /// A "Via stairs" route is offered only when it's at most this much
+  /// longer than the shortest normal route (x, then + meters).
+  static const stairsFactor = 1.35;
+  static const stairsSlackMeters = 80.0;
+
+  /// The walking options: Mapbox's (each walkway_bias), the shortcut routes
+  /// that beat them, and a way through stairs Mapbox knows but routes round.
+  /// All are worked out at the same time.
   Future<RouteAlternatives> walkingRoutes(RoutePoint from, RoutePoint to) async {
     final normal = directions.routes(from, to, TravelMode.walking);
     final viaShortcuts = shortcutRoutes(from, to).catchError((Object error) {
       debugPrint('Shortcut routes failed: $error');
       return const <TravelRoute>[];
     });
-    return merge(await normal, await viaShortcuts);
+    final viaStairs = _stairs(from, to).catchError((Object error) {
+      debugPrint('Stairs routes failed: $error');
+      return const <TravelRoute>[];
+    });
+    return merge(await normal, await viaShortcuts, await viaStairs);
   }
 
   /// Routes over the best chains, confirmed with Mapbox (none when the
@@ -287,36 +305,61 @@ class ShortcutRouter {
     return (seconds: seconds, meters: meters, via: via);
   }
 
-  /// The walking options: the shortcut routes that are shorter or faster
-  /// than every normal route, mixed with them, best first, near-duplicates
-  /// dropped (the faster stays), at most [maxWalkingOptions]. If those would
-  /// all be shortcut routes, the last place goes to the best normal route,
-  /// so there's always a way that doesn't depend on the shortcuts.
-  static RouteAlternatives merge(RouteAlternatives normal, List<TravelRoute> viaShortcuts) {
+  /// The walking options, best first, near-duplicates dropped (the faster
+  /// stays), at most [maxWalkingOptions]:
+  /// - shortcut routes count only when shorter or faster than every normal
+  ///   route;
+  /// - stairs routes when not much longer than the shortest normal route
+  ///   ([stairsFactor], [stairsSlackMeters]), so the player can choose them;
+  /// - the places go to the fastest, then the best shortcut route, the best
+  ///   stairs route and the best route with neither (there's always a way
+  ///   without stairs or shortcuts), then the rest by time.
+  static RouteAlternatives merge(
+    RouteAlternatives normal,
+    List<TravelRoute> viaShortcuts, [
+    List<TravelRoute> viaStairs = const [],
+  ]) {
     final mapped = normal.routes.where((r) => !r.isStraightLine).toList();
-    final helpful = viaShortcuts.where((r) {
-      if (mapped.isEmpty) return true;
-      final fastest = mapped.map((m) => m.travelSeconds).reduce((a, b) => a < b ? a : b);
-      final shortest = mapped.map((m) => m.distanceMeters).reduce((a, b) => a < b ? a : b);
-      return r.travelSeconds < fastest || r.distanceMeters < shortest;
-    }).toList();
-    if (helpful.isEmpty) return normal;
+    final fastest = mapped.isEmpty ? null : mapped.map((m) => m.travelSeconds).reduce(math.min);
+    final shortest = mapped.isEmpty ? null : mapped.map((m) => m.distanceMeters).reduce(math.min);
+    final helpful = viaShortcuts
+        .where((r) => fastest == null || shortest == null || r.travelSeconds < fastest || r.distanceMeters < shortest)
+        .toList();
+    final stairs = viaStairs
+        .where((r) => shortest == null || r.distanceMeters <= shortest * stairsFactor + stairsSlackMeters)
+        .toList();
+    if (helpful.isEmpty && stairs.isEmpty) return normal;
 
     // A direct line only stands in when Mapbox found nothing; a confirmed
-    // shortcut route is better than that.
-    final all = [...helpful, ...mapped]..sort((a, b) {
-        final byTime = a.travelSeconds.compareTo(b.travelSeconds);
-        return byTime != 0 ? byTime : a.distanceMeters.compareTo(b.distanceMeters);
-      });
+    // shortcut or stairs route is better than that.
+    final all = [...helpful, ...stairs, ...mapped]..sort(_byTime);
     final kept = <TravelRoute>[];
     for (final route in all) {
       if (!kept.any((k) => DirectionsService.nearlySameRoute(k, route))) kept.add(route);
     }
-    var shown = kept.take(maxWalkingOptions).toList();
-    if (shown.every((r) => r.usesShortcuts)) {
-      final plain = kept.where((r) => !r.usesShortcuts).firstOrNull;
-      if (plain != null) shown = [...shown.take(maxWalkingOptions - 1), plain];
+    final shown = <TravelRoute>[];
+    void offer(TravelRoute? route) {
+      if (route != null && shown.length < maxWalkingOptions && !shown.contains(route)) shown.add(route);
     }
+
+    offer(kept.firstOrNull);
+    offer(kept.where((r) => r.usesCampusShortcuts).firstOrNull);
+    offer(kept.where((r) => r.usesMapStairs).firstOrNull);
+    offer(kept.where((r) => !r.usesShortcuts).firstOrNull);
+    // Then by time, a second "Via stairs" only if nothing else is left
+    // (two cards saying the same would only confuse).
+    for (final route in kept.where((r) => !r.usesMapStairs || !shown.any((s) => s.usesMapStairs))) {
+      offer(route);
+    }
+    for (final route in kept) {
+      offer(route);
+    }
+    shown.sort(_byTime);
     return RouteAlternatives(mode: TravelMode.walking, routes: List.unmodifiable(shown), requestFailed: normal.requestFailed);
+  }
+
+  static int _byTime(TravelRoute a, TravelRoute b) {
+    final byTime = a.travelSeconds.compareTo(b.travelSeconds);
+    return byTime != 0 ? byTime : a.distanceMeters.compareTo(b.distanceMeters);
   }
 }
