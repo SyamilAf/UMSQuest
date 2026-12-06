@@ -3,16 +3,22 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+import '../theme/game_haptics.dart';
+import '../theme/game_motion.dart';
 import 'app_layout.dart';
 import 'game_button.dart';
+import 'map_card.dart';
 import 'user_avatar.dart';
 
 /// On-map panels for navigation mode: the "Head to ..." banner, the
 /// distance card, the "nearby" place card, the "Location Discovered!"
-/// celebration and the "You · Near ..." chip.
+/// celebration and the "You · Near ..." chip. The cards are MapCards on
+/// AppColors (dark at night, the App Theme's colour on the banner); the
+/// discovery celebration keeps its own deep-green and gold look.
 
+/// The discovery celebration's own colours.
 const _deepGreen = Color(0xFF0F5A43);
-const _green = Color(0xFF127C58);
 const _gold = Color(0xFFF2B705);
 
 /// An extra choice in the navigation banner's menu.
@@ -55,12 +61,14 @@ class NavigationBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_deepGreen, _green]),
+        // The header gradient, so an App Theme reward reaches it too.
+        gradient: LinearGradient(colors: [AppColors.headerGradientEnd, AppColors.headerGradientStart]),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: nearby ? const Color(0xFFFFD45C) : Colors.white.withValues(alpha: 0.25), width: nearby ? 2 : 1),
+        border: Border.all(color: nearby ? AppColors.treasureGold : Colors.white.withValues(alpha: 0.25), width: nearby ? 2 : 1),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
       ),
       child: Row(
@@ -69,7 +77,7 @@ class NavigationBanner extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: nearby ? const Color(0xFFFFD45C) : Colors.white.withValues(alpha: 0.14),
+              color: nearby ? AppColors.treasureGold : Colors.white.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             child: loading
@@ -78,10 +86,10 @@ class NavigationBanner extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                   )
                 : nearby
-                    ? const Icon(Icons.flag_rounded, color: _deepGreen, size: 24)
+                    ? const Icon(Icons.flag_rounded, color: AppColors.treasureInk, size: 24)
                     : AnimatedRotation(
                         turns: arrowDegrees / 360,
-                        duration: const Duration(milliseconds: 400),
+                        duration: GameMotion.of(context, GameMotion.reward),
                         child: const Icon(Icons.navigation_rounded, color: Colors.white, size: 26),
                       ),
           ),
@@ -128,7 +136,7 @@ class NavigationBanner extends StatelessWidget {
                     value: i,
                     child: Row(
                       children: [
-                        Icon(menuActions[i].icon, size: 20, color: _green),
+                        Icon(menuActions[i].icon, size: 20, color: colors.accentText),
                         const SizedBox(width: 12),
                         Text(menuActions[i].label),
                       ],
@@ -166,17 +174,14 @@ class NavDistanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final colors = AppColors.of(context);
+    return MapCard(
       padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
+      radius: 18,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: _green, size: 28),
+          Icon(icon, color: colors.accentText, size: 28),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
@@ -187,13 +192,13 @@ class NavDistanceCard extends StatelessWidget {
                   distance,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF10231D)),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: colors.textPrimary),
                 ),
                 Text(
                   straightLine ? '~$time · direct line' : '~$time',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
                 ),
               ],
             ),
@@ -229,55 +234,42 @@ class NearbyPlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
-      ),
+    final colors = AppColors.of(context);
+    return MapCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(
-                  // A little smaller on narrow phones to leave room for the text.
-                  width: AppLayout.isCompact(context) ? 72 : 92,
-                  height: AppLayout.isCompact(context) ? 72 : 92,
-                  child: thumb != null
-                      ? Image.memory(thumb!, fit: BoxFit.cover, gaplessPlayback: true)
-                      : Container(
-                          color: const Color(0xFFE3F6ED),
-                          child: Icon(icon, color: _green, size: 40),
-                        ),
-                ),
+              MapThumb(
+                icon: icon,
+                // A little smaller on narrow phones to leave room for the text.
+                size: AppLayout.isCompact(context) ? 72 : 92,
+                image: thumb != null ? Image.memory(thumb!, fit: BoxFit.cover, gaplessPlayback: true) : null,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Color(0xFF10231D))),
+                    Text(name, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: colors.textPrimary)),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(icon, size: 15, color: _green),
+                        Icon(icon, size: 15, color: colors.accentText),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             category,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _green),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.accentText),
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Icon(Icons.star_rounded, size: 15, color: _gold),
+                        Icon(Icons.near_me_rounded, size: 14, color: colors.textSecondary),
                         const SizedBox(width: 3),
-                        Text(distance, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4B5F58))),
+                        Text(distance, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.textSecondary)),
                       ],
                     ),
                     if (description.isNotEmpty) ...[
@@ -286,7 +278,7 @@ class NearbyPlaceCard extends StatelessWidget {
                         description,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFF4B5F58)),
+                        style: TextStyle(fontSize: 12.5, height: 1.35, color: colors.textSecondary),
                       ),
                     ],
                   ],
@@ -317,39 +309,29 @@ class ParkAndWalkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
-      ),
+    final colors = AppColors.of(context);
+    return MapCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: const Color(0xFFE3F6ED), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.local_parking_rounded, color: _green, size: 30),
-              ),
+              const MapThumb(icon: Icons.local_parking_rounded, size: 52),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'You’re close. Park and walk the rest of the way',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.3, color: Color(0xFF10231D)),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.3, color: colors.textPrimary),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$name is $distance away',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4B5F58)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.textSecondary),
                     ),
                   ],
                 ),
@@ -382,19 +364,14 @@ class PlayerPlaceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
+    final colors = AppColors.of(context);
+    return MapCard.pill(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(color: _green, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.brandGreen, shape: BoxShape.circle),
             child: UserAvatar(photoBase64: photoBase64, initial: initial, backgroundColor: avatarColor, radius: 18),
           ),
           const SizedBox(width: 10),
@@ -405,14 +382,14 @@ class PlayerPlaceChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('You', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF10231D))),
+                Text('You', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary)),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 170),
                   child: Text(
                     place,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5F58)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
                   ),
                 ),
               ],
@@ -463,11 +440,29 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
   late final AnimationController _confetti;
   late final AnimationController _pop;
 
+  bool _started = false;
+
   @override
   void initState() {
     super.initState();
-    _confetti = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
-    _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..forward();
+    _confetti = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+    _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    GameHaptics.reward();
+    // With reduce motion on: no confetti and no pop, the medallion is
+    // simply there.
+    if (GameMotion.reduced(context)) {
+      _pop.value = 1;
+    } else {
+      _confetti.repeat();
+      _pop.forward();
+    }
   }
 
   @override
@@ -495,6 +490,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
               ),
             ),
           ),
+          if (!GameMotion.reduced(context))
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedBuilder(
@@ -539,16 +535,16 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                                           gradient: const LinearGradient(
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
-                                            colors: [Color(0xFFFFE08A), Color(0xFFE2A400), Color(0xFFFFD45C)],
+                                            colors: [AppColors.treasureGoldLight, AppColors.treasureGoldDeep, AppColors.treasureGold],
                                           ),
-                                          boxShadow: [BoxShadow(color: const Color(0xFFFFD45C).withValues(alpha: 0.5), blurRadius: 40, spreadRadius: 4)],
+                                          boxShadow: [BoxShadow(color: AppColors.treasureGold.withValues(alpha: 0.5), blurRadius: 40, spreadRadius: 4)],
                                         ),
                                         child: ClipOval(
                                           child: widget.thumb != null
                                               ? Image.memory(widget.thumb!, fit: BoxFit.cover)
                                               : Container(
                                                   color: const Color(0xFFE3F6ED),
-                                                  child: Icon(widget.icon, color: _green, size: 80),
+                                                  child: Icon(widget.icon, color: AppColors.brandGreen, size: 80),
                                                 ),
                                         ),
                                       ),

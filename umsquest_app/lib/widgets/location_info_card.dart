@@ -9,6 +9,7 @@ import '../screens/location_gallery_screen.dart';
 import '../services/locations_service.dart';
 import '../theme/app_colors.dart';
 import 'game_button.dart';
+import 'map_card.dart';
 
 /// The information card shown when a building/landmark marker is tapped.
 /// Everything on it comes from the admin portal's Location Management:
@@ -114,174 +115,145 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
     final photos = _viewerPhotos;
     final morePhotos = photos.length > 1 ? photos.sublist(1) : const <GalleryPhotoItem>[];
 
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-        child: Container(
-          decoration: BoxDecoration(
-            color: colors.cardBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors.divider,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-
-                if (photos.isNotEmpty) ...[
-                  GestureDetector(
-                    onTap: () => _openGallery(0),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (_hasCover) ...[
-                              if (_thumb != null) Image.memory(_thumb!, fit: BoxFit.cover, gaplessPlayback: true),
-                              // The sharp full-size photo fades in over the thumbnail.
-                              AnimatedOpacity(
-                                opacity: _fullImage != null ? 1 : 0,
-                                duration: const Duration(milliseconds: 300),
-                                child: _fullImage != null
-                                    ? Image.memory(_fullImage!, fit: BoxFit.cover, gaplessPlayback: true)
-                                    : const SizedBox.shrink(),
-                              ),
-                            ] else if (photos.first.thumb != null)
-                              // No cover set: the first gallery photo takes its place.
-                              Image.memory(photos.first.thumb!, fit: BoxFit.cover, gaplessPlayback: true),
-                            if (photos.length > 1)
-                              Positioned(
-                                right: 10,
-                                bottom: 10,
-                                child: _PhotoCountBadge(count: photos.length),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (morePhotos.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    _PhotoStrip(
-                      photos: morePhotos,
-                      colors: colors,
-                      onTap: (i) => _openGallery(i + 1),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                ],
-
-                Row(
+    return MapSheet(
+      children: [
+        if (photos.isNotEmpty) ...[
+          GestureDetector(
+            onTap: () => _openGallery(0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Icon(category.icon, size: 15, color: AppColors.brandGreen),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        category.label,
-                        style: TextStyle(
-                          color: AppColors.brandGreen,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
+                    if (_hasCover) ...[
+                      if (_thumb != null) Image.memory(_thumb!, fit: BoxFit.cover, gaplessPlayback: true),
+                      // The sharp full-size photo fades in over the thumbnail.
+                      AnimatedOpacity(
+                        opacity: _fullImage != null ? 1 : 0,
+                        duration: const Duration(milliseconds: 300),
+                        child: _fullImage != null
+                            ? Image.memory(_fullImage!, fit: BoxFit.cover, gaplessPlayback: true)
+                            : const SizedBox.shrink(),
                       ),
-                    ),
+                    ] else if (photos.first.thumb != null)
+                      // No cover set: the first gallery photo takes its place.
+                      Image.memory(photos.first.thumb!, fit: BoxFit.cover, gaplessPlayback: true),
+                    if (photos.length > 1)
+                      Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: _PhotoCountBadge(count: photos.length),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  location.name,
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
-                ),
-
-                if (location.openingHours.isNotEmpty || location.address.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  if (location.openingHours.isNotEmpty)
-                    _MetaRow(icon: Icons.schedule, text: location.openingHours, colors: colors),
-                  if (location.address.isNotEmpty)
-                    _MetaRow(icon: Icons.place_outlined, text: location.address, colors: colors),
-                ],
-
-                if (location.description.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    location.description,
-                    style: TextStyle(fontSize: 14, height: 1.45, color: colors.textPrimary),
-                  ),
-                ],
-
-                if (location.fullDescription.isNotEmpty) ...[
-                  if (_showFullDescription) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      location.fullDescription,
-                      style: TextStyle(fontSize: 13.5, height: 1.5, color: colors.textSecondary),
-                    ),
-                  ],
-                  TextButton(
-                    onPressed: () => setState(() => _showFullDescription = !_showFullDescription),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 36),
-                      foregroundColor: AppColors.brandGreen,
-                    ),
-                    child: Text(
-                      _showFullDescription ? 'Show less' : 'Read more',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-
-                if (location.tags.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: location.tags.map((tag) => _TagChip(tag: tag, colors: colors)).toList(),
-                  ),
-                ],
-
-                if (widget.quests.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  Text(
-                    'Quests here',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: 8),
-                  ...widget.quests.map(
-                    (quest) => _QuestRow(
-                      quest: quest,
-                      colors: colors,
-                      onTap: widget.onQuestTap == null ? null : () => widget.onQuestTap!(quest),
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 20),
-                GameButton(
-                  label: widget.onNavigate != null ? 'Navigate' : 'Close',
-                  icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
-                  onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
-                ),
-              ],
+              ),
             ),
           ),
+          if (morePhotos.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            _PhotoStrip(
+              photos: morePhotos,
+              colors: colors,
+              onTap: (i) => _openGallery(i + 1),
+            ),
+          ],
+          const SizedBox(height: 14),
+        ],
+
+        Row(
+          children: [
+            Icon(category.icon, size: 15, color: AppColors.brandGreen),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                category.label,
+                style: TextStyle(
+                  color: AppColors.brandGreen,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          location.name,
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
+        ),
+
+        if (location.openingHours.isNotEmpty || location.address.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          if (location.openingHours.isNotEmpty)
+            _MetaRow(icon: Icons.schedule, text: location.openingHours, colors: colors),
+          if (location.address.isNotEmpty)
+            _MetaRow(icon: Icons.place_outlined, text: location.address, colors: colors),
+        ],
+
+        if (location.description.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            location.description,
+            style: TextStyle(fontSize: 14, height: 1.45, color: colors.textPrimary),
+          ),
+        ],
+
+        if (location.fullDescription.isNotEmpty) ...[
+          if (_showFullDescription) ...[
+            const SizedBox(height: 8),
+            Text(
+              location.fullDescription,
+              style: TextStyle(fontSize: 13.5, height: 1.5, color: colors.textSecondary),
+            ),
+          ],
+          TextButton(
+            onPressed: () => setState(() => _showFullDescription = !_showFullDescription),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 36),
+              foregroundColor: AppColors.brandGreen,
+            ),
+            child: Text(
+              _showFullDescription ? 'Show less' : 'Read more',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+
+        if (location.tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: location.tags.map((tag) => _TagChip(tag: tag, colors: colors)).toList(),
+          ),
+        ],
+
+        if (widget.quests.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            'Quests here',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          ...widget.quests.map(
+            (quest) => _QuestRow(
+              quest: quest,
+              colors: colors,
+              onTap: widget.onQuestTap == null ? null : () => widget.onQuestTap!(quest),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 20),
+        GameButton(
+          label: widget.onNavigate != null ? 'Navigate' : 'Close',
+          icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
+          onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }

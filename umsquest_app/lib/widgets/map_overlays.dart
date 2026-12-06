@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'map_card.dart';
 
 // Overlays shared by the campus map on Android/iOS (Mapbox) and on the web.
 
@@ -13,16 +14,12 @@ class MapInfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      elevation: 3,
-      borderRadius: BorderRadius.circular(14),
-      color: colors.cardBackground,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Text(
-          message,
-          style: TextStyle(fontSize: 13, color: colors.textPrimary),
-        ),
+    return MapCard(
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Text(
+        message,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary),
       ),
     );
   }
@@ -47,15 +44,9 @@ class ExplorationProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return MapCard(
+      radius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: colors.shadow, blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
@@ -68,7 +59,7 @@ class ExplorationProgressCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.flag, size: 14, color: Color(0xFF127C58)),
+              Icon(Icons.flag_rounded, size: 14, color: colors.accentText),
               const SizedBox(width: 4),
               Text('$completed/$total Quests', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
             ],
@@ -77,9 +68,9 @@ class ExplorationProgressCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.star, size: 14, color: Color(0xFFF2C94C)),
+              Icon(Icons.bolt, size: 14, color: colors.xpText),
               const SizedBox(width: 4),
-              Text('$xp XP', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFFD97706))),
+              Text('$xp XP', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.xpText)),
             ],
           ),
         ],
