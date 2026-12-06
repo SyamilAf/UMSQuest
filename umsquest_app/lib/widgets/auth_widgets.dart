@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'app_layout.dart';
 import 'campus_scene.dart';
+import '../theme/game_haptics.dart';
+import '../theme/game_motion.dart';
 
 /// Shared visual building blocks for the auth screens, so
 /// login/register/verification/forgot-password all look consistent without
@@ -359,8 +361,12 @@ class AuthDropdown extends StatelessWidget {
   }
 }
 
-/// The main action button, styled like a game button: a green face on a
-/// darker edge that presses down when tapped.
+/// The main action button on the sign-in and sign-up screens: the same
+/// pressed-edge game button as GameButton (lib/widgets/game_button.dart),
+/// with the same timing, haptic and reduce-motion behaviour. It stays on
+/// the standard UMSQuest green and a light surface because these screens
+/// are always light and come before any App Theme reward; in-game screens
+/// use GameButton.
 class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
@@ -389,7 +395,8 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
+        duration: GameMotion.of(context, GameMotion.press),
+        curve: GameMotion.arrive,
         width: double.infinity,
         transform: Matrix4.translationValues(0, 4 - depth, 0),
         decoration: BoxDecoration(
@@ -408,7 +415,12 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: radius,
-            onTap: enabled ? widget.onPressed : null,
+            onTap: enabled
+                ? () {
+                    GameHaptics.press();
+                    widget.onPressed!();
+                  }
+                : null,
             onHighlightChanged: (value) => setState(() => _down = value),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 15),

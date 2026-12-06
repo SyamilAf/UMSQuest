@@ -7,6 +7,7 @@ import '../models/campus_quest.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import 'badge_theme.dart';
+import 'game_button.dart';
 
 /// Ring colour for each rarity set in Badge Management.
 Color rarityColor(String rarity) {
@@ -362,20 +363,9 @@ Future<void> showBadgesUnlocked(BuildContext context, List<CampusBadge> badges) 
                           ),
                         ],
                         const SizedBox(height: 18),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () => Navigator.of(dialogContext).pop(),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandGreen,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            child: Text(
-                              isLast ? 'Awesome!' : 'Next (${badges.length - i - 1} more)',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                            ),
-                          ),
+                        GameButton(
+                          label: isLast ? 'Awesome!' : 'Next (${badges.length - i - 1} more)',
+                          onPressed: () => Navigator.of(dialogContext).pop(),
                         ),
                       ],
                     ),

@@ -8,6 +8,7 @@ import '../models/location_photo.dart';
 import '../screens/location_gallery_screen.dart';
 import '../services/locations_service.dart';
 import '../theme/app_colors.dart';
+import 'game_button.dart';
 
 /// The information card shown when a building/landmark marker is tapped.
 /// Everything on it comes from the admin portal's Location Management:
@@ -271,21 +272,10 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
                 ],
 
                 const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
-                    icon: Icon(widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded, color: Colors.white, size: 20),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    label: Text(
-                      widget.onNavigate != null ? 'Navigate' : 'Close',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                    ),
-                  ),
+                GameButton(
+                  label: widget.onNavigate != null ? 'Navigate' : 'Close',
+                  icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
+                  onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
                 ),
               ],
             ),
@@ -392,7 +382,7 @@ class _QuestRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: completed ? colors.textSecondary : const Color(0xFFD97706),
+                    color: completed ? colors.textSecondary : colors.pointsText,
                   ),
                 ),
                 if (onTap != null) ...[

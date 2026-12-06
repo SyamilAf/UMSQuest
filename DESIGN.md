@@ -127,8 +127,14 @@ components:
     backgroundColor: "{colors.app-card}"
     textColor: "{colors.brand-green}"
     rounded: "{rounded.lg}"
-    padding: "14px 0"
+    padding: "15px 0"
     width: "100%"
+  app-button-compact:
+    backgroundColor: "{colors.brand-green}"
+    textColor: "{colors.app-card}"
+    rounded: "{rounded.pill}"
+    padding: "8px 16px"
+    height: "48px"
   app-card:
     backgroundColor: "{colors.app-card}"
     textColor: "{colors.app-text}"
@@ -301,13 +307,13 @@ Both apps are mostly flat with soft lift. Cards sit on their background through 
 
 ### Shadow Vocabulary
 - **App card lift** (`AppColors.shadow`: black at 8% in light, 40% in dark, blur 10–20): cards and floating map controls.
-- **Game button edge** (`0 4px 0 #0B5A3E` plus `0 10px 14px rgba(18,124,88,0.25)`; the edge drops to 1px while pressed): the app's primary button only.
+- **Game button edge** (`0 4px 0` in a darker shade of the theme colour, #0B5A3E-like on the standard green, plus a soft `0 10px 14px` glow of it at 22%; the edge drops to 1px while pressed): `GameButton` only (3px on the compact pill, no glow).
 - **Admin panel** (`0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)`): panels and stat cards.
 - **Mint glow** (`0 6px 16px rgba(22,185,122,0.3)`, or `0 4px 12px … 0.25` on buttons): the active nav item and the primary button.
 - **Drawer** (`-12px 0 40px rgba(7,11,24,0.18)`), **modal** (`0 24px 60px rgba(7,11,24,0.3)`), **toast** (`0 8px 24px rgba(7,11,24,0.25)`).
 
 ### Named Rules
-**The Pressed Edge Rule.** Only the app's primary button gets a hard edge. Other app surfaces use soft shadow or none.
+**The Pressed Edge Rule.** Only `GameButton` (primary and compact) and the sign-in `PrimaryButton` get a hard edge. Other app surfaces use soft shadow or none.
 
 ## Shapes
 
@@ -317,8 +323,13 @@ Soft, rounded rectangles throughout, on a short scale. Controls use 12–16px (i
 
 ### Buttons
 Tactile in the app, crisp in the portal.
-- **App primary (game button):** full width, 16px corners, 15px vertical padding. The face is a vertical gradient from Lagoon Green to Campus Green, with a 4px Deep Fern edge below that drops to 1px in 90ms on press. Label is white, 900 weight. When disabled it fades to a pale green and the edge stays.
-- **App outline:** full width, white fill, 1.5px border (Campus Green, or the softer #D5E6DD for secondary choices), 16px corners, 14px vertical padding.
+Every in-game button is `GameButton` (`umsquest_app/lib/widgets/game_button.dart`). Don't style an `ElevatedButton` or `OutlinedButton` by hand on a game screen.
+- **App primary (`GameButton`):** full width, 16px corners, 15px vertical padding. The face is a vertical gradient from the theme colour (`AppColors.brandGreen`) lightened a little down to the theme colour, with a 4px edge in a darker shade of it that drops to 1px on press (`GameMotion.press`, 120 ms; instant with reduce motion) and a light haptic (`GameHaptics.press`). Label is white, 900 weight, 15px, up to two lines; it switches to Field Ink when an App Theme colour is too light for white at 4.5:1.
+- **App secondary (`GameButton.secondary`):** the other choice beside a primary ("Back", "Try Again", "Navigate"). Card fill, a 1.5px border and label in `accentText`, the same height as the primary so the two line up in a row. No haptic.
+- **App compact (`GameButton.compact`):** a pill for cards and list rows ("Go", "Equip", "Play"): 8px × 16px padding, 12.5px label on one line, a 3px edge. It looks small but its tap area is at least 48 × 48 px. `subdued` makes it a quiet grey pill for the lesser action ("Unequip", "Remove").
+- **States, all kinds:** disabled (no `onPressed`) is flat `progressTrack` with a `textSecondary` label and no edge; `loading` shows a spinner and ignores taps; `completed` is flat success colours with a tick ("Completed").
+- **Sign-in screens (`PrimaryButton`):** the same pressed-edge button with the same timing and haptic, kept on the standard green and a light surface because those screens are always light and come before any App Theme reward.
+- **Kept special:** the discovery celebration's gold and white-outline buttons on the dark green overlay.
 - **Admin primary:** 42px tall, 12px corners, 18px side padding, Signal Mint with white 600-weight text and a mint glow. Hover brightens it by 5%.
 - **Admin ghost:** white with a Hairline border and Slate Ink text. Hover fills it with Cool Concrete.
 - **Admin danger / danger outline / ghost danger:** solid Alarm Red, white with a pale red border, or text-only red for low-emphasis destructive actions.

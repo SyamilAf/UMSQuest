@@ -26,6 +26,7 @@ import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_button.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
@@ -1164,32 +1165,11 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                         ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: rewardLocked ? _openRewards : (blocked != null || _isCompleting ? null : _startChallenge),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandGreen,
-                              disabledBackgroundColor: isCompleted ? colors.successBackground : colors.progressTrack,
-                              padding: const EdgeInsets.symmetric(vertical: 15),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            child: _isCompleting
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : Text(
-                                    buttonLabel,
-                                    style: TextStyle(
-                                      color: blocked == null || rewardLocked
-                                          ? Colors.white
-                                          : (isCompleted ? colors.successText : colors.textSecondary),
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                          ),
+                        GameButton(
+                          label: buttonLabel,
+                          onPressed: rewardLocked ? _openRewards : (blocked != null || _isCompleting ? null : _startChallenge),
+                          loading: _isCompleting,
+                          completed: isCompleted && !rewardLocked,
                         ),
                       ],
                     ),

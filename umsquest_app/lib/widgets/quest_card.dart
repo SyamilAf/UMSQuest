@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/campus_quest.dart';
 import '../theme/app_colors.dart';
 import 'campus_theme.dart';
+import 'game_button.dart';
 
 /// The quest card used both on the dashboard's "Today's Quests" and the
 /// full Quests tab list -- one shared widget so the two never drift apart
@@ -211,19 +212,10 @@ class QuestCard extends StatelessWidget {
           Icon(Icons.check_circle, size: 14, color: colors.successText),
         ])
       else
-        ElevatedButton(
+        GameButton.compact(
+          label: isLocked ? 'Locked' : 'Go',
+          icon: isLocked ? Icons.lock_outline : null,
           onPressed: isLocked ? null : onTap,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.brandGreen,
-            disabledBackgroundColor: colors.progressTrack,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            minimumSize: const Size(0, 0),
-          ),
-          child: Text(
-            isLocked ? 'Locked' : 'Go',
-            style: TextStyle(color: isLocked ? colors.textSecondary : Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
-          ),
         ),
     ];
   }

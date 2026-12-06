@@ -25,6 +25,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
+import '../widgets/game_button.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
 import '../map/open_campus_map.dart';
@@ -904,35 +905,13 @@ class _RewardCard extends StatelessWidget {
               ),
             )
           else if (lockedForGuest)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: onSaveProgress,
-                icon: Icon(Icons.lock_outline, size: 18, color: AppColors.brandGreen),
-                label: Text(
-                  'Save your progress to unlock',
-                  style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  side: BorderSide(color: AppColors.brandGreen, width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
+            GameButton.secondary(
+              label: 'Save your progress to unlock',
+              icon: Icons.lock_outline,
+              onPressed: onSaveProgress,
             )
           else if (isAffordable)
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onClaim,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandGreen,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: const Text('Claim Reward', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              ),
-            )
+            GameButton(label: 'Claim Reward', onPressed: onClaim)
           else ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1179,19 +1158,7 @@ class _TileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 16, color: outlined ? colors.textSecondary : Colors.white),
-      label: Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: outlined ? colors.textSecondary : Colors.white)),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: outlined ? colors.progressTrack : AppColors.brandGreen,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        minimumSize: const Size(0, 0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      ),
-    );
+    return GameButton.compact(label: label, icon: icon, onPressed: onTap, subdued: outlined);
   }
 }
 

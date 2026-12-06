@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'app_layout.dart';
+import 'game_button.dart';
 import 'user_avatar.dart';
 
 /// On-map panels for navigation mode: the "Head to ..." banner, the
@@ -294,18 +295,7 @@ class NearbyPlaceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _green,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
-              child: Text(buttonLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
-            ),
-          ),
+          GameButton(label: buttonLabel, onPressed: onPressed),
         ],
       ),
     );
@@ -367,22 +357,7 @@ class ParkAndWalkCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onWalk,
-              icon: const Icon(Icons.directions_walk_rounded, color: Colors.white, size: 20),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _green,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
-              label: const Text(
-                'Walk the rest of the way',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
-              ),
-            ),
-          ),
+          GameButton(label: 'Walk the rest of the way', icon: Icons.directions_walk_rounded, onPressed: onWalk),
         ],
       ),
     );

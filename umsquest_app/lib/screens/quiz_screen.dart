@@ -8,6 +8,7 @@ import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_button.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
@@ -390,21 +391,17 @@ class _QuizScreenState extends State<QuizScreen> {
               children: [
                 if (_index > 0) ...[
                   Expanded(
-                    child: OutlinedButton(
+                    child: GameButton.secondary(
+                      label: 'Back',
                       onPressed: () => setState(() => _index--),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        side: BorderSide(color: colors.cardBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: Text('Back', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800)),
                     ),
                   ),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton(
+                  child: GameButton(
+                    label: isLast ? 'Submit Answers' : 'Next',
                     onPressed: selected == null
                         ? null
                         : () {
@@ -414,19 +411,6 @@ class _QuizScreenState extends State<QuizScreen> {
                               setState(() => _index++);
                             }
                           },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
-                      disabledBackgroundColor: colors.progressTrack,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: Text(
-                      isLast ? 'Submit Answers' : 'Next',
-                      style: TextStyle(
-                        color: selected == null ? colors.textSecondary : Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
                   ),
                 ),
               ],
@@ -454,11 +438,7 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 12),
               Text(error, textAlign: TextAlign.center, style: TextStyle(color: colors.textPrimary)),
               const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => _submit(),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.brandGreen),
-                child: const Text('Try saving again', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              ),
+              GameButton(label: 'Try saving again', onPressed: () => _submit()),
             ],
           ),
         ),
@@ -570,28 +550,12 @@ class _QuizScreenState extends State<QuizScreen> {
               children: [
                 if (canRetry) ...[
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _close(retry: true),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        side: BorderSide(color: AppColors.brandGreen),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: Text('Try Again', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
-                    ),
+                    child: GameButton.secondary(label: 'Try Again', onPressed: () => _close(retry: true)),
                   ),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => _close(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: const Text('Done', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                  ),
+                  child: GameButton(label: 'Done', onPressed: () => _close()),
                 ),
               ],
             ),

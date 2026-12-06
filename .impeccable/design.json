@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T09:36:41+00:00",
+  "generatedAt": "2026-12-06T09:49:40+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -920,17 +920,25 @@
       "name": "App Primary Button",
       "kind": "button",
       "refersTo": "app-button-primary",
-      "description": "The game button: green face on a darker edge that presses down. One main action per screen.",
+      "description": "GameButton: theme-coloured face on a darker edge that presses down, with a light haptic. One main action per screen.",
       "html": "<button class=\"ds-app-btn\">Start Quest</button>",
-      "css": ".ds-app-btn { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 15px 0; border: none; border-radius: 16px; color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 0.3px; background: linear-gradient(180deg, #24AC7A, #127C58); box-shadow: 0 4px 0 #0B5A3E, 0 10px 14px rgba(18,124,88,0.25); transition: transform 90ms, box-shadow 90ms; cursor: pointer; } .ds-app-btn:hover { filter: brightness(1.04); } .ds-app-btn:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; } .ds-app-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0B5A3E, 0 7px 14px rgba(18,124,88,0.25); }"
+      "css": ".ds-app-btn { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 15px 0; border: none; border-radius: 16px; color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 0.3px; background: linear-gradient(180deg, #24AC7A, #127C58); box-shadow: 0 4px 0 #0B5A3E, 0 10px 14px rgba(18,124,88,0.25); transition: transform 120ms, box-shadow 120ms; cursor: pointer; } .ds-app-btn:hover { filter: brightness(1.04); } .ds-app-btn:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; } .ds-app-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0B5A3E, 0 7px 14px rgba(18,124,88,0.25); }"
     },
     {
-      "name": "App Outline Button",
+      "name": "App Secondary Button",
       "kind": "button",
       "refersTo": "app-button-outline",
-      "description": "Secondary choice beside the game button.",
+      "description": "GameButton.secondary: the other choice beside the game button, same height.",
       "html": "<button class=\"ds-app-outline\">Continue as guest</button>",
-      "css": ".ds-app-outline { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 14px 0; background: #fff; color: #127C58; border: 1.5px solid #127C58; border-radius: 16px; font-weight: 800; font-size: 15px; cursor: pointer; } .ds-app-outline:hover { background: #ECFBF3; } .ds-app-outline:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; }"
+      "css": ".ds-app-outline { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 15px 0; background: #fff; color: #127C58; border: 1.5px solid #127C58; border-radius: 16px; font-weight: 800; font-size: 15px; cursor: pointer; } .ds-app-outline:hover { background: #ECFBF3; } .ds-app-outline:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; }"
+    },
+    {
+      "name": "App Compact Button",
+      "kind": "button",
+      "refersTo": "app-button-compact",
+      "description": "GameButton.compact: a pill for cards and list rows with a 48 px tap area.",
+      "html": "<button class=\"ds-app-pill\">Go</button>",
+      "css": ".ds-app-pill { font-family: Roboto, system-ui, sans-serif; min-width: 48px; padding: 8px 16px; border: none; border-radius: 999px; color: #fff; font-weight: 800; font-size: 12.5px; background: linear-gradient(180deg, #24AC7A, #127C58); box-shadow: 0 3px 0 #0B5A3E; transition: transform 120ms, box-shadow 120ms; cursor: pointer; } .ds-app-pill:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; } .ds-app-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 #0B5A3E; }"
     },
     {
       "name": "App Header Card",
@@ -1039,7 +1047,7 @@
       },
       {
         "name": "The Pressed Edge Rule",
-        "body": "Only the app's primary button gets a hard edge. Other app surfaces use soft shadow or none.",
+        "body": "Only `GameButton` (primary and compact) and the sign-in `PrimaryButton` get a hard edge. Other app surfaces use soft shadow or none.",
         "section": "elevation"
       }
     ],
