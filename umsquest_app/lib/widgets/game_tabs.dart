@@ -155,3 +155,103 @@ class _TabButton extends StatelessWidget {
     );
   }
 }
+
+/// A second, lighter choice under [GameTabs] in a [GameHeader] (DESIGN.md,
+/// "Tabs"): separate pills, such as the leaderboard's Weekly / Monthly /
+/// All Time. The chosen one is gold like the tab pill; the others sit
+/// recessed on the gradient. Each is 48 px tall to tap and gives a
+/// selection haptic; labels shrink rather than wrap.
+class GameChips<T> extends StatelessWidget {
+  const GameChips({super.key, required this.chips, required this.selected, required this.onChanged});
+
+  final List<GameTab<T>> chips;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = GameMotion.of(context, GameMotion.state);
+    return Row(
+      children: [
+        for (var i = 0; i < chips.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _Chip(
+              chip: chips[i],
+              isSelected: chips[i].value == selected,
+              duration: duration,
+              onTap: () {
+                if (chips[i].value == selected) return;
+                GameHaptics.select();
+                onChanged(chips[i].value);
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.chip, required this.isSelected, required this.duration, required this.onTap});
+
+  final GameTab<Object?> chip;
+  final bool isSelected;
+  final Duration duration;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      label: chip.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: AnimatedContainer(
+              duration: duration,
+              curve: GameMotion.arrive,
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isSelected
+                      ? const [AppColors.treasureGoldLight, AppColors.treasureGold]
+                      : [Colors.black.withValues(alpha: 0.12), Colors.black.withValues(alpha: 0.12)],
+                ),
+                border: Border.all(color: isSelected ? AppColors.treasureGoldDeep : Colors.white.withValues(alpha: 0.16)),
+                boxShadow: [
+                  if (isSelected) BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2)),
+                ],
+              ),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    chip.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: isSelected ? AppColors.treasureInk : Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

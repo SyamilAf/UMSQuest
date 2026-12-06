@@ -39,7 +39,8 @@ class GameCard extends StatelessWidget {
         calm = false,
         color = null,
         borderColor = null,
-        played = null;
+        played = null,
+        entrance = false;
 
   /// [played]: in a list that builds lazily, the screen's set of things that
   /// already arrived, so the hero's entrance plays once per visit.
@@ -50,6 +51,7 @@ class GameCard extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(18, 20, 18, 18),
     this.semanticLabel,
     this.played,
+    this.entrance = true,
   })  : hero = true,
         calm = false,
         accent = null,
@@ -71,7 +73,8 @@ class GameCard extends StatelessWidget {
   })  : hero = false,
         calm = true,
         accent = null,
-        played = null;
+        played = null,
+        entrance = false;
 
   final Widget child;
   final VoidCallback? onTap;
@@ -86,6 +89,10 @@ class GameCard extends StatelessWidget {
   final Color? color;
   final Color? borderColor;
   final Set<Object>? played;
+
+  /// The hero's arrival (fade and rise). Off for a hero that animates its
+  /// own content in (the leaderboard podium).
+  final bool entrance;
   final String? semanticLabel;
 
   @override
@@ -99,7 +106,7 @@ class GameCard extends StatelessWidget {
             builder: _surface,
           );
     // Only the hero arrives with an entrance (The Sparkle and Motion Budget).
-    if (!hero) return card;
+    if (!hero || !entrance) return card;
     return GameEntrance(index: 0, id: const _HeroId(), played: played, child: card);
   }
 

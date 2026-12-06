@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/leaderboard_entry.dart';
+import '../models/leaderboard_event.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../widgets/guest_save_sheet.dart';
+import '../services/leaderboard_events_service.dart';
 import '../services/leaderboard_service.dart';
+import '../services/quest_progress_service.dart' show weekKeyFor, monthKeyFor;
+import '../services/rank_memory.dart';
+import '../theme/game_motion.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
@@ -16,7 +21,11 @@ import '../widgets/game_header.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/game_error_state.dart';
+import '../widgets/leaderboard_podium.dart';
+import '../widgets/rank_art.dart';
+import '../widgets/your_rank_card.dart';
 import '../map/open_campus_map.dart';
+import 'event_leaderboard_screen.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
@@ -42,13 +51,10 @@ enum _LeaderboardMode { general, student, events }
 /// The leaderboard, reached from the bottom nav's "Ranks" tab.
 ///
 /// General mode (everyone, combined) is the default and the only mode
-/// external users ever see -- the mode toggle itself is hidden entirely
-/// for them, per the current scope. Student mode (visible only to
-/// students) filters to student accounts and ranks by studentPoints, a
-/// genuine sub-total of the exact same points earned from student-only
-/// quests specifically (see UserStats.studentPoints) -- not a separate
-/// leaderboard "screen", just a different mode/data source on this same
-/// one. Student mode has no Weekly/Monthly/All Time breakdown, since
+/// external users ever see -- the Student tab is hidden for them. Student
+/// mode (visible only to students) ranks by studentPoints, a sub-total of
+/// the points earned from student-only quests (see UserStats.studentPoints),
+/// with no Weekly/Monthly/All Time breakdown, since
 /// fetchStudentLeaderboard() only tracks the lifetime sub-total.
 ///
 /// Weekly and Monthly are fixed periods (Monday to Sunday, and the
@@ -56,13 +62,14 @@ enum _LeaderboardMode { general, student, events }
 /// opened the app since. The Events tab lists seasonal / time-limited
 /// leaderboards created in the admin portal (see LeaderboardEventsTab).
 ///
+/// Look (DESIGN.md, "Leaderboard"): the podium is the screen's hero, the
+/// Your Rank card and the rows are game cards. Everything shown is real:
+/// "Top x%" comes from the players loaded for the tab, movement only from
+/// the rank this device saw last time, and the season pill only from a
+/// live seasonal event.
+///
 /// Genuinely live: every entry is synced by its own owner's client
-/// whenever their stats change (see LeaderboardService), so this reflects
-/// real, current standings without any admin action. Admin's role here is
-/// limited to settings this app doesn't implement yet (enable/disable,
-/// display count, seasons) -- not curating individual entries, which
-/// wouldn't make sense for something that's supposed to reflect everyone's
-/// real, live progress.
+/// whenever their stats change (see LeaderboardService).
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key, this.openEvents = false});
 
@@ -82,13 +89,53 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   String? _error;
   List<LeaderboardEntry> _entries = [];
 
+  /// Which tab and period [_entries] belong to (null before the first
+  /// load). The body crossfades when it changes.
+  String? _dataKey;
+  int _request = 0;
+
+  /// Tabs whose scores already counted up during this visit.
+  final Set<String> _countedKeys = {};
+  bool _countUp = false;
+
+  /// The podium rises once, on the first load of the visit.
+  bool _podiumRisen = false;
+  bool _rise = false;
+
+  /// The rank this device saw last time, per tab and period, read once per
+  /// visit (null: first visit). See RankMemory.
+  final Map<String, int?> _lastVisitRank = {};
+  int? _movement;
+
+  /// The live seasonal event for the header pill, if there is one.
+  LeaderboardEvent? _season;
+
   @override
   void initState() {
     super.initState();
     if (_mode != _LeaderboardMode.events) _load();
+    _loadSeason();
+  }
+
+  String _keyFor(_LeaderboardMode mode, LeaderboardPeriod period) =>
+      mode == _LeaderboardMode.student ? 'student' : '${mode.name}/${period.name}';
+
+  /// Where this tab's rank is remembered on the device. Weekly and monthly
+  /// ranks are kept per week and month, so a new week starts fresh.
+  String _memoryKey(String userId) {
+    final now = DateTime.now();
+    final period = _mode == _LeaderboardMode.student
+        ? 'lifetime'
+        : switch (_period) {
+            LeaderboardPeriod.weekly => 'week-${weekKeyFor(now)}',
+            LeaderboardPeriod.monthly => 'month-${monthKeyFor(now)}',
+            LeaderboardPeriod.allTime => 'all',
+          };
+    return '$userId.${_mode.name}.$period';
   }
 
   Future<void> _load() async {
+    final request = ++_request;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -97,12 +144,62 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       final entries = _mode == _LeaderboardMode.student
           ? await _leaderboardService.fetchStudentLeaderboard()
           : await _leaderboardService.fetchLeaderboard(_period);
-      if (mounted) setState(() => _entries = entries);
+      if (!mounted || request != _request) return;
+
+      // Movement since the last visit, from this device's own memory.
+      int? movement;
+      final userId = context.read<AuthService>().currentUser?.uid;
+      final myIndex = userId == null ? -1 : entries.indexWhere((e) => e.userId == userId);
+      if (userId != null && myIndex >= 0) {
+        final key = _memoryKey(userId);
+        try {
+          if (!_lastVisitRank.containsKey(key)) {
+            _lastVisitRank[key] = await RankMemory.swap(key, myIndex + 1);
+          } else {
+            await RankMemory.save(key, myIndex + 1);
+          }
+        } catch (_) {
+          // Without device storage there is simply no movement to show.
+        }
+        final last = _lastVisitRank[key];
+        movement = last == null ? null : last - (myIndex + 1);
+      }
+      if (!mounted || request != _request) return;
+
+      final key = _keyFor(_mode, _period);
+      setState(() {
+        _entries = entries;
+        _movement = movement;
+        _countUp = _countedKeys.add(key);
+        _rise = !_podiumRisen;
+        _podiumRisen = true;
+        _dataKey = key;
+      });
     } catch (error) {
-      setState(() => _error = 'Could not load the leaderboard. ${friendlyError(error)}');
+      if (mounted && request == _request) setState(() => _error = 'Could not load the leaderboard. ${friendlyError(error)}');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && request == _request) setState(() => _isLoading = false);
     }
+  }
+
+  /// The header's season pill: the live seasonal event this player can
+  /// enter that ends soonest. Nothing when there's none.
+  Future<void> _loadSeason() async {
+    try {
+      final isStudent = context.read<AuthService>().userProfile?.userType == UserType.student;
+      final now = DateTime.now();
+      final live = (await LeaderboardEventsService().fetchEvents())
+          .where((e) => e.type == 'seasonal' && e.phaseAt(now) == EventPhase.live && e.isOpenTo(isStudent: isStudent))
+          .toList()
+        ..sort((a, b) => a.endAt.compareTo(b.endAt));
+      if (mounted && live.isNotEmpty) setState(() => _season = live.first);
+    } catch (_) {
+      // The pill is extra; the leaderboard works without it.
+    }
+  }
+
+  void _openEvent(LeaderboardEvent event) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventLeaderboardScreen(event: event)));
   }
 
   void _selectMode(_LeaderboardMode mode) {
@@ -145,11 +242,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final auth = context.watch<AuthService>();
-    final userId = auth.currentUser?.uid;
     final isStudent = auth.userProfile?.userType == UserType.student;
-    final myIndex = userId == null ? -1 : _entries.indexWhere((e) => e.userId == userId);
-    final visibleEntries = _entries.take(_visibleCount).toList();
-    final meIsVisible = myIndex >= 0 && myIndex < _visibleCount;
+    final season = _season;
+    // On a short phone the header keeps only what's needed to switch, so
+    // the podium still has room: no subtitle and no period caption.
+    final roomy = !AppLayout.isShort(context) && !(AppLayout.isCompact(context) && MediaQuery.textScalerOf(context).scale(10) > 11.5);
+
+    final Widget body;
+    final Object bodyKey;
+    if (_mode == _LeaderboardMode.events) {
+      body = const LeaderboardEventsTab();
+      bodyKey = 'events';
+    } else if (_dataKey == null || (_error != null && !_isLoading)) {
+      body = _error != null && !_isLoading
+          ? GameErrorState(message: _error!, onRetry: _load)
+          : const Center(child: CircularProgressIndicator());
+      bodyKey = _error != null && !_isLoading ? 'error' : 'loading';
+    } else {
+      body = _standings(colors, auth);
+      bodyKey = _dataKey!;
+    }
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
@@ -157,16 +269,22 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         children: [
           GameHeader(
             title: 'Leaderboard',
+            subtitle: roomy ? 'Complete quests. Climb the ranks.' : null,
+            leading: const _TrophyBadge(),
             bottom: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (season != null) ...[
+                  _SeasonPill(event: season, onTap: () => _openEvent(season)),
+                  const SizedBox(height: 6),
+                ],
                 // The Student tab is only shown to student accounts --
                 // external users have no student leaderboard.
                 GameTabs<_LeaderboardMode>(
                   tabs: [
-                    const GameTab(value: _LeaderboardMode.general, label: 'General'),
-                    if (isStudent) const GameTab(value: _LeaderboardMode.student, label: 'Student'),
-                    const GameTab(value: _LeaderboardMode.events, label: 'Events'),
+                    const GameTab(value: _LeaderboardMode.general, label: 'General', icon: Icons.public_rounded),
+                    if (isStudent) const GameTab(value: _LeaderboardMode.student, label: 'Student', icon: Icons.school_rounded),
+                    const GameTab(value: _LeaderboardMode.events, label: 'Events', icon: Icons.event_rounded),
                   ],
                   selected: _mode,
                   onChanged: _selectMode,
@@ -175,9 +293,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 // mode -- Student mode ranks by a single lifetime
                 // sub-total, no period breakdown for it.
                 if (_mode == _LeaderboardMode.general) ...[
-                  const SizedBox(height: 10),
-                  GameTabs<LeaderboardPeriod>(
-                    tabs: const [
+                  const SizedBox(height: 4),
+                  GameChips<LeaderboardPeriod>(
+                    chips: const [
                       GameTab(value: LeaderboardPeriod.weekly, label: 'Weekly'),
                       GameTab(value: LeaderboardPeriod.monthly, label: 'Monthly'),
                       GameTab(value: LeaderboardPeriod.allTime, label: 'All Time'),
@@ -185,164 +303,230 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     selected: _period,
                     onChanged: _selectPeriod,
                   ),
-                ],
-                if (_mode == _LeaderboardMode.general && _period != LeaderboardPeriod.allTime) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _period == LeaderboardPeriod.weekly ? weekCaption(DateTime.now()) : monthCaption(DateTime.now()),
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
+                  if (roomy && _period != LeaderboardPeriod.allTime)
+                    Text(
+                      _period == LeaderboardPeriod.weekly ? weekCaption(DateTime.now()) : monthCaption(DateTime.now()),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                 ],
               ],
             ),
           ),
           Expanded(
-            child: _mode == _LeaderboardMode.events
-                ? const LeaderboardEventsTab()
-                : _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? GameErrorState(message: _error!, onRetry: _load)
-                    : _entries.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                _mode == _LeaderboardMode.student
-                                    ? 'No student points earned yet -- be the first!'
-                                    : _period == LeaderboardPeriod.weekly
-                                        ? 'No points earned this week yet -- be the first!'
-                                        : _period == LeaderboardPeriod.monthly
-                                            ? 'No points earned this month yet -- be the first!'
-                                            : 'No one has scored any points yet -- be the first!',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: _load,
-                            child: ListView(
-                              padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 20, AppLayout.pagePadding(context), 24),
-                              children: [
-                                if (auth.isGuest) ...[
-                                  _GuestLeaderboardCard(colors: colors),
-                                  const SizedBox(height: 16),
-                                ],
-                                if (_entries.length >= 2) _Podium(colors: colors, entries: _entries.take(3).toList(), scoreFor: _scoreFor),
-                                const SizedBox(height: 20),
-                                ...visibleEntries.asMap().entries.map((e) {
-                                  final index = e.key;
-                                  final entry = e.value;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: _LeaderboardRow(
-                                      colors: colors,
-                                      rank: index + 1,
-                                      entry: entry,
-                                      score: _scoreFor(entry),
-                                      topScore: _scoreFor(_entries.first),
-                                      color: _avatarPalette[index % _avatarPalette.length],
-                                      isMe: entry.userId == userId,
-                                    ),
-                                  );
-                                }),
-                                if (!meIsVisible && myIndex >= 0) ...[
-                                  const SizedBox(height: 8),
-                                  const Divider(),
-                                  const SizedBox(height: 8),
-                                  _LeaderboardRow(
-                                    colors: colors,
-                                    rank: myIndex + 1,
-                                    entry: _entries[myIndex],
-                                    score: _scoreFor(_entries[myIndex]),
-                                    topScore: _scoreFor(_entries.first),
-                                    color: _avatarPalette[myIndex % _avatarPalette.length],
-                                    isMe: true,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+            // A quick crossfade between tabs and periods; the old standings
+            // stay until the new ones have loaded.
+            child: AnimatedSwitcher(
+              duration: GameMotion.fadeOr(context, const Duration(milliseconds: 200)),
+              child: KeyedSubtree(key: ValueKey(bodyKey), child: body),
+            ),
           ),
           AppBottomNav(activeLabel: 'Ranks', onTap: _handleNavTap),
         ],
       ),
     );
   }
-}
 
-class _Podium extends StatelessWidget {
-  const _Podium({required this.colors, required this.entries, required this.scoreFor});
-  final AppColors colors;
-  final List<LeaderboardEntry> entries;
-  final int Function(LeaderboardEntry) scoreFor;
+  String get _emptyMessage => _mode == _LeaderboardMode.student
+      ? 'No student points yet. Be the first on the podium!'
+      : switch (_period) {
+          LeaderboardPeriod.weekly => 'No points earned this week yet. Be the first on the podium!',
+          LeaderboardPeriod.monthly => 'No points earned this month yet. Be the first on the podium!',
+          LeaderboardPeriod.allTime => 'No one has scored yet. Be the first on the podium!',
+        };
 
-  @override
-  Widget build(BuildContext context) {
-    // entries[0] is #1 (center, tallest), entries[1] is #2 (left),
-    // entries[2] is #3 (right) -- matches the reference layout. Handles
-    // fewer than 3 total users gracefully by just omitting empty slots.
-    final first = entries.isNotEmpty ? entries[0] : null;
-    final second = entries.length > 1 ? entries[1] : null;
-    final third = entries.length > 2 ? entries[2] : null;
+  String get _unrankedMessage => _mode == _LeaderboardMode.student
+      ? 'Complete a student quest to get ranked.'
+      : switch (_period) {
+          LeaderboardPeriod.weekly => 'Complete a quest this week to get ranked.',
+          LeaderboardPeriod.monthly => 'Complete a quest this month to get ranked.',
+          LeaderboardPeriod.allTime => 'Complete a quest to get ranked.',
+        };
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(child: second != null ? _PodiumSlot(colors: colors, entry: second, rank: 2, height: 84, color: AppColors.rankSilver) : const SizedBox()),
-        const SizedBox(width: 10),
-        Expanded(child: first != null ? _PodiumSlot(colors: colors, entry: first, rank: 1, height: 108, color: AppColors.rankGold) : const SizedBox()),
-        const SizedBox(width: 10),
-        Expanded(child: third != null ? _PodiumSlot(colors: colors, entry: third, rank: 3, height: 68, color: AppColors.rankBronze) : const SizedBox()),
-      ],
+  Widget _standings(AppColors colors, AuthService auth) {
+    final userId = auth.currentUser?.uid;
+    final myIndex = userId == null ? -1 : _entries.indexWhere((e) => e.userId == userId);
+    final listed = _entries.skip(3).take(_visibleCount - 3).toList();
+    final meIsListed = myIndex >= 0 && myIndex < _visibleCount;
+
+    Color avatarColor(int index) => _avatarPalette[index % _avatarPalette.length];
+    final podium = [
+      for (var i = 0; i < _entries.length && i < 3; i++)
+        PodiumPlace(
+          name: _entries[i].displayName,
+          initial: _initialsFor(_entries[i].displayName),
+          score: _scoreFor(_entries[i]),
+          avatarColor: avatarColor(i),
+          photoBase64: _entries[i].photoBase64,
+          frameId: _entries[i].frameId,
+          onTap: () => showPlayerProfileDialog(context, _entries[i], rank: i + 1),
+        ),
+    ];
+
+    final Widget yourRank;
+    if (auth.isGuest) {
+      yourRank = YourRankCard.guest(onSave: () => showGuestSaveSheet(context));
+    } else if (myIndex >= 0) {
+      final me = _entries[myIndex];
+      yourRank = YourRankCard.ranked(
+        rank: myIndex + 1,
+        total: _entries.length,
+        score: _scoreFor(me),
+        name: me.displayName.trim().split(RegExp(r'\s+')).first,
+        initial: _initialsFor(me.displayName),
+        avatarColor: avatarColor(myIndex),
+        photoBase64: me.photoBase64,
+        frameId: me.frameId,
+        movement: _movement,
+        countUp: _countUp,
+        onTap: () => showPlayerProfileDialog(context, me, rank: myIndex + 1),
+      );
+    } else {
+      yourRank = YourRankCard.unranked(
+        message: _unrankedMessage,
+        onFindQuest: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen())),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
+        children: [
+          LeaderboardPodium(
+            places: podium,
+            rise: _rise,
+            countUp: _countUp,
+            emptyMessage: _entries.isEmpty ? _emptyMessage : null,
+          ),
+          const SizedBox(height: 14),
+          yourRank,
+          if (listed.isNotEmpty) const SizedBox(height: 20),
+          ...listed.asMap().entries.map((e) {
+            final index = e.key + 3;
+            final entry = e.value;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _LeaderboardRow(
+                colors: colors,
+                rank: index + 1,
+                entry: entry,
+                score: _scoreFor(entry),
+                topScore: _scoreFor(_entries.first),
+                color: avatarColor(index),
+                isMe: entry.userId == userId,
+              ),
+            );
+          }),
+          if (!meIsListed && myIndex >= 3) ...[
+            const SizedBox(height: 8),
+            const Divider(),
+            const SizedBox(height: 8),
+            _LeaderboardRow(
+              colors: colors,
+              rank: myIndex + 1,
+              entry: _entries[myIndex],
+              score: _scoreFor(_entries[myIndex]),
+              topScore: _scoreFor(_entries.first),
+              color: avatarColor(myIndex),
+              isMe: true,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
 
-class _PodiumSlot extends StatelessWidget {
-  const _PodiumSlot({required this.colors, required this.entry, required this.rank, required this.height, required this.color});
-  final AppColors colors;
-  final LeaderboardEntry entry;
-  final int rank;
-  final double height;
-  final Color color;
+/// The trophy before the header title: a treasure-gold medallion.
+class _TrophyBadge extends StatelessWidget {
+  const _TrophyBadge();
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => showPlayerProfileDialog(context, entry, rank: rank),
-      borderRadius: BorderRadius.circular(14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FramedAvatar(
-            frameId: entry.frameId,
-            photoBase64: entry.photoBase64,
-            initial: _initialsFor(entry.displayName),
-            backgroundColor: color,
-            radius: rank == 1 ? 26 : 22,
-          ),
-          const SizedBox(height: 6),
-          Text(entry.displayName.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: colors.textPrimary)),
-          const SizedBox(height: 8),
-          Container(
-            height: height,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.18),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.treasureGoldLight, AppColors.treasureGold],
+        ),
+        border: Border.all(color: AppColors.treasureGoldDeep, width: 1.5),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: const Icon(Icons.emoji_events_rounded, color: AppColors.treasureInk, size: 24),
+    );
+  }
+}
+
+/// "Event name · Ends in 3 days": the live seasonal event, opening its
+/// standings. Days only; hours on the last day. Worked out when the screen
+/// is built, never a ticking countdown.
+class _SeasonPill extends StatelessWidget {
+  const _SeasonPill({required this.event, required this.onTap});
+
+  final LeaderboardEvent event;
+  final VoidCallback onTap;
+
+  static String endsIn(DateTime end, DateTime now) {
+    final left = end.difference(now);
+    if (left.inHours < 24) {
+      final hours = (left.inMinutes / 60).ceil().clamp(1, 24);
+      return 'Ends in $hours ${hours == 1 ? 'hour' : 'hours'}';
+    }
+    final days = (left.inHours / 24).round();
+    return 'Ends in $days ${days == 1 ? 'day' : 'days'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ends = endsIn(event.endAt, DateTime.now());
+    return Semantics(
+      button: true,
+      label: '${event.title}, ${ends.toLowerCase()}. Open the event',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.treasureGold.withValues(alpha: 0.7)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CrownMark(size: 14),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      event.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+                    ),
+                  ),
+                  Text(
+                    ' · $ends',
+                    maxLines: 1,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 12.5),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white.withValues(alpha: 0.88)),
+                ],
+              ),
             ),
-            alignment: Alignment.topCenter,
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(
-              children: [
-                Icon(rank == 1 ? Icons.emoji_events : Icons.military_tech, color: color, size: 20),
-                const SizedBox(height: 4),
-                Text('#$rank', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13)),
-              ],
-            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -423,41 +607,6 @@ class _LeaderboardRow extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Guests aren't on the leaderboard until they save their account.
-class _GuestLeaderboardCard extends StatelessWidget {
-  const _GuestLeaderboardCard({required this.colors});
-
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.cardBackgroundSubtle,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.leaderboard_outlined, color: AppColors.brandGreen),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Save your progress to appear on the leaderboard.',
-              style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5),
-            ),
-          ),
-          TextButton(
-            onPressed: () => showGuestSaveSheet(context),
-            child: Text('Save', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
-          ),
-        ],
       ),
     );
   }

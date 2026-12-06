@@ -7,11 +7,14 @@ import '../theme/game_motion.dart';
 /// With reduce motion it shows the final number at once. Screen readers get
 /// the final number only through the caller's own label.
 class CountUpText extends StatelessWidget {
-  const CountUpText(this.value, {super.key, this.style, this.maxLines = 1});
+  const CountUpText(this.value, {super.key, this.style, this.maxLines = 1, this.format});
 
   final int value;
   final TextStyle? style;
   final int maxLines;
+
+  /// How a number is written ("1,250"); plain digits by default.
+  final String Function(int)? format;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +22,7 @@ class CountUpText extends StatelessWidget {
       tween: Tween<double>(begin: 0, end: value.toDouble()),
       duration: GameMotion.of(context, GameMotion.reward),
       curve: GameMotion.arrive,
-      builder: (context, shown, _) => Text('${shown.round()}', maxLines: maxLines, style: style),
+      builder: (context, shown, _) => Text(format?.call(shown.round()) ?? '${shown.round()}', maxLines: maxLines, style: style),
     );
   }
 }
