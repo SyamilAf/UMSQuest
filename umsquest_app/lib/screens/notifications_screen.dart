@@ -32,6 +32,11 @@ class _CategoryStyle {
   final Color color;
   final String label;
   const _CategoryStyle(this.icon, this.color, this.label);
+
+  /// The category colour, darkened or lightened just enough to read on
+  /// [surface] with a [tint] of itself behind it (4.5:1), in light and dark.
+  Color inkOn(Color surface, {double tint = 0}) =>
+      AppColors.readableOn(color, Color.alphaBlend(color.withValues(alpha: tint), surface));
 }
 
 const _categoryStyles = {
@@ -322,6 +327,7 @@ class _NotificationRow extends StatelessWidget {
     final style = _styleFor(item.category);
     final thumb = item.hasImage ? decodeBase64Image(item.imageThumb) : null;
     final opens = item.isBroadcast ? item.actionTarget != null : item.isActionable;
+    final surface = item.isRead ? colors.cardBackground : colors.successBackground;
 
     return InkWell(
       onTap: onTap,
@@ -329,9 +335,9 @@ class _NotificationRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: item.isRead ? colors.cardBackground : colors.successBackground,
+          color: surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: item.isRead ? colors.cardBorder : const Color(0xFFBEEBD1)),
+          border: Border.all(color: item.isRead ? colors.cardBorder : colors.successBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,7 +356,7 @@ class _NotificationRow extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: style.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(style.icon, color: style.color, size: 20),
+                  child: Icon(style.icon, color: style.inkOn(surface, tint: 0.14), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -363,7 +369,7 @@ class _NotificationRow extends StatelessWidget {
                             child: Text(item.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
                           ),
                           if (!item.isRead)
-                            Container(width: 8, height: 8, margin: const EdgeInsets.only(left: 6), decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle)),
+                            Container(width: 8, height: 8, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: colors.successText, shape: BoxShape.circle)),
                         ],
                       ),
                       const SizedBox(height: 3),
@@ -382,7 +388,7 @@ class _NotificationRow extends StatelessWidget {
                         children: [
                           Text(formatHistoryTimestamp(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 11)),
                           if (opens)
-                            Text('Tap to view →', style: TextStyle(color: style.color, fontSize: 11, fontWeight: FontWeight.w700))
+                            Text('Tap to view →', style: TextStyle(color: style.inkOn(surface), fontSize: 11, fontWeight: FontWeight.w700))
                           else if (item.isBroadcast)
                             Text('Tap to read', style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
                         ],
@@ -446,9 +452,9 @@ class _AnnouncementSheet extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(style.icon, size: 14, color: style.color),
+                      Icon(style.icon, size: 14, color: style.inkOn(colors.cardBackground, tint: 0.12)),
                       const SizedBox(width: 4),
-                      Text(style.label, style: TextStyle(color: style.color, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      Text(style.label, style: TextStyle(color: style.inkOn(colors.cardBackground, tint: 0.12), fontSize: 11.5, fontWeight: FontWeight.w800)),
                     ],
                   ),
                 ),

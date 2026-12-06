@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T10:40:34+00:00",
+  "generatedAt": "2026-12-06T10:44:29+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -422,6 +422,66 @@
           "#a580ff",
           "#c7b1ff",
           "#f0e4ff"
+        ]
+      },
+      "success-border": {
+        "role": "tertiary",
+        "displayName": "Success Border",
+        "canonical": "#BEEBD1",
+        "tonalRamp": [
+          "#040e08",
+          "#15291e",
+          "#2a4737",
+          "#406852",
+          "#5e8871",
+          "#85a894",
+          "#b1ccbc",
+          "#e3f3e9"
+        ]
+      },
+      "warning-border": {
+        "role": "tertiary",
+        "displayName": "Warning Border",
+        "canonical": "#F5D98B",
+        "tonalRamp": [
+          "#110a00",
+          "#2f2200",
+          "#503d00",
+          "#735a00",
+          "#947a2a",
+          "#b29d60",
+          "#d3c397",
+          "#f8eed3"
+        ]
+      },
+      "info-text": {
+        "role": "tertiary",
+        "displayName": "Info Blue",
+        "canonical": "#2952CC",
+        "tonalRamp": [
+          "#010628",
+          "#091c58",
+          "#18358d",
+          "#2850c6",
+          "#4472ef",
+          "#6e99ff",
+          "#9fc3ff",
+          "#d8efff"
+        ]
+      },
+      "info-bg": {
+        "role": "tertiary",
+        "displayName": "Info Blue Wash",
+        "canonical": "#E8F0FF",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4049",
+          "#575e6a",
+          "#767d8b",
+          "#999faa",
+          "#c0c4cd",
+          "#eceff4"
         ]
       },
       "rank-gold": {

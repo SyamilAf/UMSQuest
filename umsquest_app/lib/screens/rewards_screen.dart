@@ -597,7 +597,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             colors: colors,
             eyebrow: 'CURRENT TITLE',
             title: _currentTitleName,
-            trailing: const Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 20),
+            trailing: Icon(Icons.check_circle, color: colors.successText, size: 20),
             caption: 'Active automatically',
             progress: 1,
           ),
@@ -789,7 +789,7 @@ class _RewardCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: const Color(0xFF6D28D9), borderRadius: BorderRadius.circular(999)),
+                            decoration: BoxDecoration(color: AppColors.studentFill, borderRadius: BorderRadius.circular(999)),
                             child: const Text('Student', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 9.5)),
                           ),
                         ],
@@ -799,7 +799,7 @@ class _RewardCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text('${reward.pointsCost} pts', style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w800, fontSize: 13)),
+              Text('${reward.pointsCost} pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w800, fontSize: 13)),
             ],
           ),
           const SizedBox(height: 10),
@@ -1128,7 +1128,7 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.warningBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF5D98B)),
+        border: Border.all(color: colors.warningBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

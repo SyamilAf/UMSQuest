@@ -99,9 +99,9 @@ class EventIconTile extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFF8E1), Color(0xFFFFECCC)]),
+        color: AppColors.of(context).warningBackground,
         borderRadius: BorderRadius.circular(size * 0.3),
-        border: Border.all(color: const Color(0xFFF6E2B5)),
+        border: Border.all(color: AppColors.of(context).warningBorder),
       ),
       child: Text(icon, style: TextStyle(fontSize: size * 0.5)),
     );
@@ -119,7 +119,7 @@ class EventPhaseChip extends StatelessWidget {
     final colors = AppColors.of(context);
     final (label, bg, fg) = switch (phase) {
       EventPhase.live => ('Live', colors.successBackground, colors.successText),
-      EventPhase.upcoming => ('Upcoming', const Color(0xFFE8F0FF), const Color(0xFF2952CC)),
+      EventPhase.upcoming => ('Upcoming', colors.infoBackground, colors.infoText),
       EventPhase.ended => ('Ended', colors.cardBackgroundSubtle, colors.textSecondary),
     };
     return Container(

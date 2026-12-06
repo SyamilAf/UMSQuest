@@ -18,16 +18,7 @@ import '../utils/friendly_error.dart';
 
 const int _pageSize = 50;
 
-const List<Color> _avatarPalette = [
-  Color(0xFF6B7280),
-  Color(0xFFEA580C),
-  Color(0xFF92400E),
-  Color(0xFF16A34A),
-  Color(0xFF2563EB),
-  Color(0xFF7C3AED),
-  Color(0xFFDB2777),
-  Color(0xFF0891B2),
-];
+const List<Color> _avatarPalette = AppColors.avatarPalette;
 
 String _initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -229,7 +220,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
 
     return _card(
       colors,
-      border: phase == EventPhase.live ? const Color(0xFFF2C063) : null,
+      border: phase == EventPhase.live ? AppColors.treasureGold : null,
       child: Row(
         children: [
           Expanded(
@@ -425,11 +416,11 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: slot(top.length > 1 ? top[1] : null, 84, const Color(0xFF9CA3AF))),
+        Expanded(child: slot(top.length > 1 ? top[1] : null, 84, AppColors.rankSilver)),
         const SizedBox(width: 10),
-        Expanded(child: slot(top.first, 108, const Color(0xFFF2A93B))),
+        Expanded(child: slot(top.first, 108, AppColors.rankGold)),
         const SizedBox(width: 10),
-        Expanded(child: slot(top.length > 2 ? top[2] : null, 68, const Color(0xFFC2793D))),
+        Expanded(child: slot(top.length > 2 ? top[2] : null, 68, AppColors.rankBronze)),
       ],
     );
   }
@@ -448,7 +439,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isMe ? const Color(0xFF22C55E) : colors.cardBorder, width: isMe ? 1.5 : 1),
+          border: Border.all(color: isMe ? AppColors.brandGreenBright : colors.cardBorder, width: isMe ? 1.5 : 1),
         ),
         child: Row(
           children: [

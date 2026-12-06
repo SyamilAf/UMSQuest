@@ -978,10 +978,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                       width: 46,
                                       height: 46,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFFFEDD5),
+                                        color: colors.warningBackground,
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Icon(Icons.military_tech, color: Color(0xFFEA580C), size: 24),
+                                      child: Icon(Icons.military_tech, color: colors.warningText, size: 24),
                                     ),
                                     if (!hasEverCompleted)
                                       Positioned(
@@ -1085,7 +1085,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                     color: checkpoint.isCompleted ? colors.successBackground : colors.cardBackground,
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: checkpoint.isCompleted ? const Color(0xFFBEEBD1) : colors.cardBorder,
+                                      color: checkpoint.isCompleted ? colors.successBorder : colors.cardBorder,
                                     ),
                                   ),
                                   child: Row(

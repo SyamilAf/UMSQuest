@@ -28,16 +28,7 @@ import '../utils/friendly_error.dart';
 // make this configurable -- see the class doc comment.
 const int _visibleCount = 10;
 
-const List<Color> _avatarPalette = [
-  Color(0xFF6B7280),
-  Color(0xFFEA580C),
-  Color(0xFF92400E),
-  Color(0xFF16A34A),
-  Color(0xFF2563EB),
-  Color(0xFF7C3AED),
-  Color(0xFFDB2777),
-  Color(0xFF0891B2),
-];
+const List<Color> _avatarPalette = AppColors.avatarPalette;
 
 String _initialsFor(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();

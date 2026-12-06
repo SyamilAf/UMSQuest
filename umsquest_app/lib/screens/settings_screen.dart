@@ -52,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign Out', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+            child: Text('Sign Out', style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 32),
+        icon: Icon(Icons.warning_amber_rounded, color: AppColors.of(dialogContext).warningText, size: 32),
         title: const Text('You\'ll lose your guest progress'),
         content: const Text(
           'You are playing as a guest, so your points, badges and photos aren\'t saved to an account. '
@@ -88,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop('save'), child: const Text('Save progress')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop('signout'),
-            child: const Text('Sign out anyway', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+            child: Text('Sign out anyway', style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -306,8 +306,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _confirmSignOut,
-                    icon: const Icon(Icons.logout, color: Color(0xFFDC2626), size: 18),
-                    label: const Text('Sign Out of UMSQuest', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+                    icon: Icon(Icons.logout, color: colors.errorText, size: 18),
+                    label: Text('Sign Out of UMSQuest', style: TextStyle(color: colors.errorText, fontWeight: FontWeight.w800)),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: colors.errorBackground,
                       side: BorderSide.none,

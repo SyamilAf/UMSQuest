@@ -23,7 +23,7 @@ String _dateTime(DateTime? d) {
 (Color, Color) _statusColors(AppColors colors, String status) {
   switch (status) {
     case 'Reviewed':
-      return (const Color(0xFFE8F0FF), const Color(0xFF2952CC));
+      return (colors.infoBackground, colors.infoText);
     case 'In Progress':
       return (colors.warningBackground, colors.warningText);
     case 'Resolved':

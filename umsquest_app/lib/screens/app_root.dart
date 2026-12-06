@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
@@ -70,7 +71,7 @@ class _AppRootState extends State<AppRoot> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: const Icon(Icons.manage_accounts_outlined, color: Color(0xFF127C58), size: 32),
+        icon: Icon(Icons.manage_accounts_outlined, color: AppColors.brandGreen, size: 32),
         title: Text(notice.$1),
         content: Text(notice.$2),
         actions: [
@@ -107,7 +108,7 @@ class _AppRootState extends State<AppRoot> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: const Icon(Icons.school_rounded, color: Color(0xFF127C58), size: 32),
+        icon: Icon(Icons.school_rounded, color: AppColors.brandGreen, size: 32),
         title: const Text('Register as a UMS Student'),
         content: Text(
           'UMS Student accounts are created with your @iluv.ums.edu.my student email. '
@@ -116,7 +117,7 @@ class _AppRootState extends State<AppRoot> {
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF127C58)),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.brandGreen),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Sign out and continue'),
           ),
@@ -158,7 +159,7 @@ class _AppRootState extends State<AppRoot> {
         scrollable: true,
         icon: Icon(
           isRemoved ? Icons.person_off_outlined : Icons.block_rounded,
-          color: const Color(0xFFDC2626),
+          color: AppColors.of(dialogContext).errorText,
           size: 32,
         ),
         title: Text(isRemoved ? 'Account Removed' : 'Account Suspended'),

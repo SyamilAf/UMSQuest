@@ -213,7 +213,7 @@ class _EventCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: phase == EventPhase.live ? const Color(0xFFF2C063) : colors.cardBorder, width: phase == EventPhase.live ? 1.4 : 1),
+          border: Border.all(color: phase == EventPhase.live ? AppColors.treasureGold : colors.cardBorder, width: phase == EventPhase.live ? 1.4 : 1),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

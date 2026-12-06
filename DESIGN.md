@@ -30,6 +30,10 @@ colors:
   time-text: "#6D28D9"
   time-bg: "#EDE9FE"
   student-fill: "#6D28D9"
+  success-border: "#BEEBD1"
+  warning-border: "#F5D98B"
+  info-text: "#2952CC"
+  info-bg: "#E8F0FF"
   rank-gold: "#F2A93B"
   rank-silver: "#9CA3AF"
   rank-bronze: "#C2793D"
@@ -270,6 +274,10 @@ The game's own vocabulary, so XP, points, time and student content look the same
 - **Points Blue** (points-text on points-bg; dark #7DB3FF on #172A46): points figures and the points stat.
 - **Time Violet** (time-text on time-bg; dark #C4B5FD on #2A2346): estimated time and durations.
 - **Student Violet** (`studentText`, same as time-text; dark #C4B5FD) for student content on a card, and **Student Fill** (student-fill, with white text) for the "Student" pill.
+- **Info Blue** (info-text on info-bg; dark #7DB3FF on #172A46): neutral status, such as an upcoming event or feedback that was reviewed.
+- **Highlight borders:** **Success Border** (success-border; dark #2E5A44) around an unread notification, a finished quest step or a right answer; **Warning Border** (warning-border; dark #5A4720) around the "New badges!" banner and event icon tiles.
+- **Leaderboard avatars** (`AppColors.avatarPalette`): eight fills behind other players' initials, chosen by position, each keeping white initials at 4.5:1. One list for every leaderboard.
+- **Category colours** (notifications) are content colours: each icon, label and link passes through `AppColors.readableOn` against its card so it reads at 4.5:1 in both modes.
 - **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
 - **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow, the discovery medallion, the level medallion and the reward moments' eyebrow. Artwork colours, same in both modes. **Treasure Ink** (treasure-ink) is the text and icon colour on treasure gold (8.6:1).
 - **Visitor Blue** (visitor-blue): the avatar circle behind a campus visitor's initial; a UMS student's is the theme colour. Always through `AppColors.avatarFill(isStudent:)`.

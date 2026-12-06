@@ -91,6 +91,15 @@ class AppColors {
   Color get successText => isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
   Color get warningBackground => isDark ? const Color(0xFF3A2E14) : const Color(0xFFFFF3D6);
   Color get warningText => isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+
+  /// Borders of a highlighted card: unread notification, finished step,
+  /// right answer (success) or the "New badges!" banner (warning).
+  Color get successBorder => isDark ? const Color(0xFF2E5A44) : const Color(0xFFBEEBD1);
+  Color get warningBorder => isDark ? const Color(0xFF5A4720) : const Color(0xFFF5D98B);
+
+  /// Neutral information: an upcoming event, feedback that was reviewed.
+  Color get infoBackground => isDark ? const Color(0xFF172A46) : const Color(0xFFE8F0FF);
+  Color get infoText => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF2952CC);
   Color get inputFill => isDark ? const Color(0xFF1B2C25) : Colors.white;
   Color get overlayBarrier => isDark ? Colors.black.withValues(alpha: 0.7) : Colors.black.withValues(alpha: 0.6);
   Color get shadow => isDark ? Colors.black.withValues(alpha: 0.4) : Colors.black.withValues(alpha: 0.08);
@@ -153,6 +162,19 @@ class AppColors {
   /// Text and icons drawn on treasure gold (the level medallion, the
   /// completed-quest tick): 8.6:1 on [treasureGold].
   static const treasureInk = Color(0xFF4A3000);
+
+  /// Fills behind other players' initials on the leaderboards, picked by
+  /// position. Every one keeps white initials at 4.5:1 or better.
+  static const avatarPalette = [
+    Color(0xFF6B7280),
+    Color(0xFFC2410C),
+    Color(0xFF92400E),
+    Color(0xFF15803D),
+    Color(0xFF2563EB),
+    Color(0xFF7C3AED),
+    Color(0xFFBE185D),
+    Color(0xFF0E7490),
+  ];
 
   /// Unread-count badges (the dashboard bell): white text on it is 4.8:1.
   /// The same in both modes so the count always reads.

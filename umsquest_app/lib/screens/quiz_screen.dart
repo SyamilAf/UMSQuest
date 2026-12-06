@@ -271,7 +271,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: urgent ? const Color(0xFFDC2626) : Colors.white.withValues(alpha: 0.16),
+                        color: urgent ? AppColors.alertRed : Colors.white.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
@@ -575,7 +575,7 @@ class _QuizScreenState extends State<QuizScreen> {
       decoration: BoxDecoration(
         color: colors.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isRight ? const Color(0xFFBEEBD1) : colors.cardBorder),
+        border: Border.all(color: isRight ? colors.successBorder : colors.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,7 +586,7 @@ class _QuizScreenState extends State<QuizScreen> {
               Icon(
                 isRight ? Icons.check_circle : Icons.cancel,
                 size: 20,
-                color: isRight ? const Color(0xFF22C55E) : colors.errorText,
+                color: isRight ? colors.successText : colors.errorText,
               ),
               const SizedBox(width: 8),
               Expanded(

@@ -91,9 +91,6 @@ _Greeting _getTimeGreeting() {
   return const _Greeting('Good Evening', Icons.nightlight_outlined);
 }
 
-const kBrandGreen = Color(0xFF127C58);
-const kDashBackground = Color(0xFFF1FAF5);
-
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 

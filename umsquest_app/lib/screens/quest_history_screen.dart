@@ -218,17 +218,17 @@ class _HistoryRow extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
+                        Icon(Icons.bolt, size: 13, color: colors.xpText),
                         const SizedBox(width: 3),
-                        Text('+${entry.xp} XP', style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        Text('+${entry.xp} XP', style: TextStyle(color: colors.xpText, fontWeight: FontWeight.w700, fontSize: 12.5)),
                       ],
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
+                        Icon(Icons.star, size: 13, color: colors.pointsText),
                         const SizedBox(width: 3),
-                        Text('+${entry.points} pts', style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        Text('+${entry.points} pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w700, fontSize: 12.5)),
                       ],
                     ),
                   ],

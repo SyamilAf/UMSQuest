@@ -285,7 +285,7 @@ class _ErrorText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Text(message, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
+      child: Text(message, style: TextStyle(color: AppColors.of(context).errorText, fontSize: 13)),
     );
   }
 }
