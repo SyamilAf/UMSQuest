@@ -136,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       UserAvatar(
                         photoBase64: profile?.photoBase64,
                         initial: displayName[0].toUpperCase(),
-                        backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
+                        backgroundColor: AppColors.avatarFill(isStudent: isStudent),
                         radius: 20,
                       ),
                       const SizedBox(width: 12),

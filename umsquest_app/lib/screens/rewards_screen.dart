@@ -332,12 +332,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
   }
 
-  String get _currentTitleName {
-    final reached = _allTitles.where((t) => _stats.totalPoints >= t.pointsThreshold).toList()
-      ..sort((a, b) => b.pointsThreshold.compareTo(a.pointsThreshold));
-    if (reached.isNotEmpty) return reached.first.name;
-    return 'Level ${_stats.level} Explorer';
-  }
+  String get _currentTitleName => CampusTitle.nameFor(_allTitles, _stats.totalPoints);
 
   CampusTitle? get _nextTitle {
     final unreached = _allTitles.where((t) => _stats.totalPoints < t.pointsThreshold).toList()

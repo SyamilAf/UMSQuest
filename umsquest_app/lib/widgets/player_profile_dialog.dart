@@ -1,26 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/campus_badge.dart';
+import '../models/campus_title.dart';
 import '../models/leaderboard_entry.dart';
 import '../models/user_badge.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/badge_artwork.dart';
-import '../widgets/framed_avatar.dart';
 import 'stat_chip.dart';
-
-Color _rankColor(int? rank) {
-  switch (rank) {
-    case 1:
-      return const Color(0xFFF2A93B); // gold
-    case 2:
-      return const Color(0xFF9CA3AF); // silver
-    case 3:
-      return const Color(0xFFC2793D); // bronze
-    default:
-      return const Color(0xFF22C55E);
-  }
-}
+import 'player_identity.dart';
 
 /// Shows a Clash Royale-style player card popup for a leaderboard entry --
 /// a centered overlay, not a full-screen navigation. Respects the target
@@ -52,6 +40,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
 
   bool _isLoadingBadges = true;
   List<CampusBadge> _badges = [];
+  List<CampusTitle> _titles = const [];
 
   bool get _isPublic => widget.entry.profileVisibility != 'private';
 
@@ -70,7 +59,9 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
       final results = await Future.wait([
         _badgesService.fetchAllBadges(),
         _badgesService.getUserBadges(widget.entry.userId),
+        _badgesService.fetchTitlesCached(),
       ]);
+      if (mounted) setState(() => _titles = results[2] as List<CampusTitle>);
       final allBadges = results[0] as List<CampusBadge>;
       final earnedIds = (results[1] as List<UserBadge>).map((b) => b.badgeId).toSet();
 
@@ -88,7 +79,6 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final entry = widget.entry;
-    final rankColor = _rankColor(widget.rank);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -113,71 +103,34 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
                 ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [rankColor, rankColor.withValues(alpha: 0.5)]),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackground),
-                        child: _isPublic
-                            ? FramedAvatar(
-                                frameId: entry.frameId,
-                                photoBase64: entry.photoBase64,
-                                initial: entry.displayName.isNotEmpty ? entry.displayName[0].toUpperCase() : '?',
-                                backgroundColor: AppColors.headerGradientStart,
-                                radius: 40,
-                              )
-                            : CircleAvatar(
-                                radius: 40,
-                                backgroundColor: colors.progressTrack,
-                                child: Icon(Icons.lock, color: colors.iconMuted, size: 32),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(entry.displayName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                    if (_isPublic) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                child: _isPublic
+                    ? PlayerIdentity.centered(
+                        isStudent: entry.userType == 'student',
+                        level: entry.level,
+                        title: CampusTitle.nameFor(_titles, entry.totalPoints),
+                        name: entry.displayName,
+                        initial: entry.displayName.isNotEmpty ? entry.displayName[0].toUpperCase() : '?',
+                        photoBase64: entry.photoBase64,
+                        frameId: entry.frameId,
+                        rank: widget.rank,
+                        ringColor: AppColors.rankMedal(widget.rank),
+                      )
+                    // Private: only their name, with a locked avatar.
+                    : Column(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.workspace_premium, size: 13, color: Color(0xFFF2A93B)),
-                                const SizedBox(width: 4),
-                                Text('Lvl ${entry.level}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-                              ],
-                            ),
+                          CircleAvatar(
+                            radius: 44,
+                            backgroundColor: Colors.white.withValues(alpha: 0.16),
+                            child: const Icon(Icons.lock, color: Colors.white, size: 32),
                           ),
-                          if (widget.rank != null) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.emoji_events, size: 13, color: rankColor),
-                                  const SizedBox(width: 4),
-                                  Text('Rank #${widget.rank}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                          ],
+                          const SizedBox(height: 12),
+                          Text(
+                            entry.displayName,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                          ),
                         ],
                       ),
-                    ],
-                  ],
-                ),
               ),
 
               // Body

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T10:14:40+00:00",
+  "generatedAt": "2026-12-06T10:19:53+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -527,6 +527,21 @@
           "#b39a76",
           "#d4c1a6",
           "#f9eddc"
+        ]
+      },
+      "visitor-blue": {
+        "role": "secondary",
+        "displayName": "Visitor Blue",
+        "canonical": "#245BE8",
+        "tonalRamp": [
+          "#00052c",
+          "#031a5f",
+          "#0c3297",
+          "#194cd4",
+          "#356ffe",
+          "#6398ff",
+          "#98c3ff",
+          "#d3efff"
         ]
       },
       "admin-mint": {

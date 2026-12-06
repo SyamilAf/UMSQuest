@@ -55,6 +55,19 @@ class BadgesService {
         .toList();
   }
 
+  // Titles change rarely (an admin edits them), so the player's own
+  // screens share one read per session; Rewards reads them fresh.
+  static Future<List<CampusTitle>>? _titlesCache;
+
+  /// Active titles, read once per session. A failed read is retried next
+  /// time.
+  Future<List<CampusTitle>> fetchTitlesCached() {
+    return _titlesCache ??= fetchAllTitles().catchError((Object error) {
+      _titlesCache = null;
+      throw error;
+    });
+  }
+
   Future<List<CampusTitle>> fetchAllTitles() async {
     final snapshot = await _titlesCollection.get();
     return snapshot.docs

@@ -26,6 +26,20 @@ class CampusTitle {
     );
   }
 
+  /// The highest title [points] has reached, or null when none yet.
+  static CampusTitle? reachedBy(List<CampusTitle> titles, int points) {
+    CampusTitle? best;
+    for (final title in titles) {
+      if (points >= title.pointsThreshold && (best == null || title.pointsThreshold > best.pointsThreshold)) best = title;
+    }
+    return best;
+  }
+
+  /// The title to show for a player with [points]: their highest earned
+  /// title, or "Explorer" before they've earned one. The level is shown
+  /// beside it separately, never folded into the name.
+  static String nameFor(List<CampusTitle> titles, int points) => reachedBy(titles, points)?.name ?? 'Explorer';
+
   Map<String, dynamic> toFirestoreMap() {
     return {
       'name': name,

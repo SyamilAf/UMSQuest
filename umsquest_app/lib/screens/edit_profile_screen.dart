@@ -158,7 +158,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   UserAvatar(
                     photoBase64: _photoBase64,
                     initial: initial,
-                    backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
+                    backgroundColor: AppColors.avatarFill(isStudent: isStudent),
                     radius: 48,
                   ),
                   Positioned(

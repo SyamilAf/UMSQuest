@@ -1428,7 +1428,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 child: PlayerPlaceChip(
                   photoBase64: profile.photoBase64,
                   initial: profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : 'E',
-                  avatarColor: profile.userType == UserType.student ? AppColors.brandGreen : const Color(0xFF245BE8),
+                  avatarColor: AppColors.avatarFill(isStudent: profile.userType == UserType.student),
                   place: _nearPlace!,
                 ),
               ),

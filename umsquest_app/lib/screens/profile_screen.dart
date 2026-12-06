@@ -2,21 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_badge.dart';
+import '../models/campus_title.dart';
 import '../models/user_badge.dart';
 import '../models/user_profile.dart';
 import '../models/user_stats.dart';
 import '../services/auth_service.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/badges_service.dart';
+import '../services/leaderboard_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
-import '../widgets/framed_avatar.dart';
 import '../widgets/game_header.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/game_progress_bar.dart';
+import '../widgets/player_identity.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
@@ -48,6 +50,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isLoading = true;
   UserStats _stats = const UserStats();
   List<CampusBadge> _myBadges = [];
+  List<CampusTitle> _titles = const [];
+
+  /// All-time leaderboard place; null for guests, while loading, or with
+  /// no entry yet.
+  int? _rank;
 
   @override
   void initState() {
@@ -77,12 +84,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _stats = results[0] as UserStats;
         _myBadges = allBadges.where((b) => earned.contains(b.id)).toList();
       });
+      _loadIdentityExtras(userId);
     } catch (_) {
       // Non-fatal -- the profile just shows zeros until this resolves;
       // the dashboard/rewards screens are the real sources of truth.
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// The earned title and leaderboard place for the header. Either can
+  /// fail without harm: the header then says "Explorer" and shows no rank.
+  Future<void> _loadIdentityExtras(String userId) async {
+    try {
+      final titles = await _badgesService.fetchTitlesCached();
+      if (mounted) setState(() => _titles = titles);
+    } catch (_) {}
+    if (!mounted || context.read<AuthService>().isGuest) return;
+    try {
+      final entries = await LeaderboardService().fetchLeaderboard(LeaderboardPeriod.allTime);
+      final index = entries.indexWhere((e) => e.userId == userId);
+      if (mounted) setState(() => _rank = index < 0 ? null : index + 1);
+    } catch (_) {}
   }
 
   void _handleNavTap(String label) {
@@ -135,52 +158,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       width: double.infinity,
                       child: Column(
                           children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                FramedAvatar(
-                                  frameId: profile?.equippedFrameId,
-                                  photoBase64: profile?.photoBase64,
-                                  initial: avatarInitial,
-                                  backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
-                                  radius: 44,
-                                ),
-                                Positioned(
-                                  bottom: -2,
-                                  right: -2,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: const BoxDecoration(color: Color(0xFFF2A93B), shape: BoxShape.circle),
-                                    child: const Icon(Icons.workspace_premium, color: Colors.white, size: 16),
-                                  ),
-                                ),
-                              ],
+                            PlayerIdentity.centered(
+                              isStudent: isStudent,
+                              level: _stats.level,
+                              title: CampusTitle.nameFor(_titles, _stats.totalPoints),
+                              name: displayName,
+                              initial: avatarInitial,
+                              photoBase64: profile?.photoBase64,
+                              frameId: profile?.equippedFrameId,
+                              rank: _rank,
+                              onRankTap: () => _handleNavTap('Ranks'),
+                              bio: profile?.bio,
                             ),
-                            const SizedBox(height: 10),
-                            Text(displayName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(isStudent ? Icons.school : Icons.public, size: 13, color: Colors.white.withValues(alpha: 0.75)),
-                                const SizedBox(width: 5),
-                                Text(
-                                  isStudent ? 'UMS Student' : 'Campus Visitor',
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                            if (profile?.bio != null && profile!.bio!.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                child: Text(
-                                  profile.bio!,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5, height: 1.4),
-                                ),
-                              ),
-                            ],
                             const SizedBox(height: 14),
                             OutlinedButton(
                               onPressed: () async {
@@ -189,6 +178,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               },
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: Colors.white54),
+                                minimumSize: const Size(48, 40),
+                                tapTargetSize: MaterialTapTargetSize.padded,
                                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                               ),
@@ -236,9 +227,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Flexible(child: Text('Lvl ${_stats.level} Explorer', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary))),
+                                        Flexible(child: Text('Level ${_stats.level}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary))),
                                         const SizedBox(width: 8),
-                                        Text('${_stats.xpIntoCurrentLevel}/${_stats.xpTargetForCurrentLevel} XP', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                                        Text('${_stats.xpIntoCurrentLevel} / ${_stats.xpTargetForCurrentLevel} XP to Level ${_stats.level + 1}', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                                       ],
                                     ),
                                     const SizedBox(height: 6),

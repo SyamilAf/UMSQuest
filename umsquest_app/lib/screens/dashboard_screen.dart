@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_quest.dart';
+import '../models/campus_title.dart';
 import '../models/user_profile.dart';
 import '../models/user_stats.dart';
 import '../services/auth_service.dart';
+import '../services/badges_service.dart';
 import '../services/leaderboard_service.dart';
 import '../services/locations_service.dart';
 import '../services/notifications_service.dart';
@@ -19,10 +21,10 @@ import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
-import '../widgets/framed_avatar.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/game_progress_bar.dart';
+import '../widgets/player_identity.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
@@ -112,6 +114,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// This player's place on the all-time leaderboard; null for guests,
   /// before it loads, or when they have no entry yet.
   int? _myRank;
+  List<CampusTitle> _titles = const [];
   UserStats _userStats = const UserStats();
   bool _hasLoadedStatsOnce = false;
 
@@ -121,6 +124,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadTodaysQuests();
     _loadUserStats();
     _loadUnreadCount();
+    _loadTitles();
+  }
+
+  /// The admin's titles, so the level card can show the one this player
+  /// has earned.
+  Future<void> _loadTitles() async {
+    try {
+      final titles = await BadgesService().fetchTitlesCached();
+      if (mounted) setState(() => _titles = titles);
+    } catch (_) {
+      // The card says "Explorer" until they load.
+    }
   }
 
   Future<void> _loadUnreadCount() async {
@@ -358,7 +373,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             : 'Campus Visitor';
     final avatarInitial = isStudent ? firstName[0].toUpperCase() : (auth.isGuest ? 'G' : 'V');
 
-    final xpPercent = (stats.xpIntoCurrentLevel / stats.xpTargetForCurrentLevel * 100).clamp(0, 100).round();
     final studentFeaturesUnlocked = stats.totalPoints >= _studentFeatureThreshold;
     final studentFeaturesPercent = (stats.totalPoints / _studentFeatureThreshold * 100).clamp(0, 100).round();
 
@@ -379,9 +393,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     isStudent: isStudent,
                     greeting: greeting,
                     firstName: firstName,
-                    avatarInitial: avatarInitial,
-                    photoBase64: profile?.photoBase64,
-                    frameId: profile?.equippedFrameId,
                     streak: stats.currentStreak,
                     notifications: _unreadNotifications,
                     onNotificationsTap: _openNotifications,
@@ -390,7 +401,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _LevelCard(
                   isStudent: isStudent,
                   stats: stats,
-                  xpPercent: xpPercent,
+                  title: CampusTitle.nameFor(_titles, stats.totalPoints),
+                  avatarInitial: avatarInitial,
+                  photoBase64: profile?.photoBase64,
+                  frameId: profile?.equippedFrameId,
                   rank: _myRank,
                   onRankTap: () => _handleNavTap('Ranks'),
                 ),
@@ -610,9 +624,6 @@ class _DashboardHeader extends StatelessWidget {
     required this.isStudent,
     required this.greeting,
     required this.firstName,
-    required this.avatarInitial,
-    required this.photoBase64,
-    this.frameId,
     required this.streak,
     required this.notifications,
     required this.onNotificationsTap,
@@ -622,9 +633,6 @@ class _DashboardHeader extends StatelessWidget {
   final bool isStudent;
   final _Greeting greeting;
   final String firstName;
-  final String avatarInitial;
-  final String? photoBase64;
-  final String? frameId;
   final int streak;
   final int notifications;
   final VoidCallback onNotificationsTap;
@@ -676,8 +684,17 @@ class _DashboardHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
               ],
-              GestureDetector(
+              // 38 px to look at, 48 px to tap.
+              Semantics(
+                button: true,
+                label: notifications > 0 ? 'Notifications, $notifications unread' : 'Notifications',
+                excludeSemantics: true,
+                child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onNotificationsTap,
+                child: Container(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                alignment: Alignment.center,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -710,14 +727,8 @@ class _DashboardHeader extends StatelessWidget {
                       ),
                   ],
                 ),
+                ),
               ),
-              const SizedBox(width: 10),
-              FramedAvatar(
-                frameId: frameId,
-                photoBase64: photoBase64,
-                initial: avatarInitial,
-                backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
-                radius: 19,
               ),
             ],
           ),
@@ -731,14 +742,20 @@ class _LevelCard extends StatelessWidget {
   const _LevelCard({
     required this.isStudent,
     required this.stats,
-    required this.xpPercent,
+    required this.title,
+    required this.avatarInitial,
+    required this.photoBase64,
+    required this.frameId,
     required this.rank,
     required this.onRankTap,
   });
 
   final bool isStudent;
   final UserStats stats;
-  final int xpPercent;
+  final String title;
+  final String avatarInitial;
+  final String? photoBase64;
+  final String? frameId;
 
   /// All-time leaderboard place; the chip is hidden while this is null
   /// (guests, still loading, or no entry yet).
@@ -766,41 +783,18 @@ class _LevelCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: isStudent ? const Color(0xFFF2A93B) : const Color(0xFF3B82F6),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.workspace_premium, color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 10),
-              // Takes the room left by the chip; wraps instead of overflowing.
-              Expanded(
-                child: Text('Level ${stats.level} Explorer', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-              ),
-              if (rank != null) ...[
-                const SizedBox(width: 8),
-                _RankChip(rank: rank!, onTap: onRankTap),
-              ],
-            ],
+          PlayerIdentity.row(
+            isStudent: isStudent,
+            level: stats.level,
+            title: title,
+            initial: avatarInitial,
+            photoBase64: photoBase64,
+            frameId: frameId,
+            rank: rank,
+            onRankTap: onRankTap,
+            xpIntoLevel: stats.xpIntoCurrentLevel,
+            xpForLevel: stats.xpTargetForCurrentLevel,
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text('Lvl ${stats.level} Explorer', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w600, fontSize: 13)),
-              ),
-              const SizedBox(width: 8),
-              Text('${stats.xpIntoCurrentLevel}/${stats.xpTargetForCurrentLevel} XP', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w600, fontSize: 13)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          GameProgressBar(value: xpPercent / 100, onDark: true, semanticsLabel: 'XP to the next level'),
           const SizedBox(height: 22),
           Row(
             children: [
@@ -810,49 +804,6 @@ class _LevelCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// "Rank #N" on the level card; opens the Ranks tab. The visible pill is
-/// small, but the tap area is at least 48 px tall.
-class _RankChip extends StatelessWidget {
-  const _RankChip({required this.rank, required this.onTap});
-
-  final int rank;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = Color(0xFFBAF5D6);
-    return Semantics(
-      button: true,
-      label: 'Rank $rank on the leaderboard. Open Ranks.',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.leaderboard, size: 13, color: color),
-                  const SizedBox(width: 5),
-                  Text('Rank #$rank', style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right, size: 15, color: color),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

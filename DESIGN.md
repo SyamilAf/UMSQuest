@@ -37,6 +37,7 @@ colors:
   treasure-gold-light: "#FFE08A"
   treasure-gold-deep: "#E2A400"
   treasure-ink: "#4A3000"
+  visitor-blue: "#245BE8"
   admin-mint: "#16B97A"
   admin-mint-soft: "#E7F8F0"
   admin-mint-text: "#0F8A5B"
@@ -270,6 +271,7 @@ The game's own vocabulary, so XP, points, time and student content look the same
 - **Student Violet** (`studentText`, same as time-text; dark #C4B5FD) for student content on a card, and **Student Fill** (student-fill, with white text) for the "Student" pill.
 - **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
 - **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow, the discovery medallion, the level medallion and the reward moments' eyebrow. Artwork colours, same in both modes. **Treasure Ink** (treasure-ink) is the text and icon colour on treasure gold (8.6:1).
+- **Visitor Blue** (visitor-blue): the avatar circle behind a campus visitor's initial; a UMS student's is the theme colour. Always through `AppColors.avatarFill(isStudent:)`.
 - **Accent Text** (`accentText`): brand-coloured text and links. It follows the App Theme reward and is nudged lighter or darker by `AppColors.readableOn` until it reaches 4.5:1, whatever colour the theme picks.
 
 ### Named Rules
@@ -352,6 +354,12 @@ Every in-game button is `GameButton` (`umsquest_app/lib/widgets/game_button.dart
 ### Chips
 - **Admin:** 12px, 700 weight, 3px × 10px padding, full pill, tinted background with darker text of the same hue. The account-type chips are fixed: student is blue, external is violet, guest is orange. Status chips: ok is mint, danger is red, warn is amber, muted is grey.
 - **App:** full pills with 5px × 10px padding for tags such as "Student"; points and XP are shown as an icon plus a 700-weight figure in their own colour (amber XP, blue points).
+
+### Player identity
+Who a player is looks the same everywhere: `PlayerIdentity` (`umsquest_app/lib/widgets/player_identity.dart`), on the header gradient. The avatar (`AppColors.avatarFill`, with any equipped frame) wears a treasure-gold coin with their level number; beside or under it are their **title** (the highest title they've earned, `CampusTitle.nameFor`, or "Explorer" before the first) with a gold crown icon, then translucent chips for UMS Student / Campus Visitor and "Rank #N" (the rank icon in the medal colour for the top three; on the dashboard it opens Ranks with a 48px tap area). The level is never spelled out twice: it's the coin, and with XP the "Level N · x / 200 XP to Level N+1" line over the bar.
+- `PlayerIdentity.row`: the dashboard's level card (avatar left, XP bar underneath; the greeting row above no longer repeats the avatar).
+- `PlayerIdentity.centered`: Profile's header (with the bio) and the leaderboard's player card (with a ring in their medal colour). A private player's card shows only their name and a locked avatar.
+- Titles are read once per session (`BadgesService.fetchTitlesCached`).
 
 ### Stats
 Every "number with a name" is a `StatChip` (`umsquest_app/lib/widgets/stat_chip.dart`): an icon, the value (17px, 900 weight) and a small label (11px, 700), centred, in rows of three or four. Its tone comes from what it counts: XP amber (`xpText`), points blue (`pointsText`), time violet (`timeText`), everything else (quests, badges, streak, title) medal gold (`brandGold`). Quests use a flag icon (the bolt means XP). Plain on a card (Profile), `boxed` in its own tile (tinted in its tone on quest detail; a bordered card tile on Rewards and the player card), or `onDark` on the gradient (the dashboard's level card: white with a treasure-gold icon). Value and label shrink a little rather than wrap.

@@ -126,10 +126,23 @@ class AppColors {
   /// Student-only content as a filled pill, with white text (7:1).
   static const studentFill = Color(0xFF6D28D9);
 
+  /// A player's avatar circle behind their initial: the theme colour for a
+  /// UMS student, blue for a campus visitor. White initials read on both.
+  static Color avatarFill({required bool isStudent}) => isStudent ? brandGreen : visitorBlue;
+  static const visitorBlue = Color(0xFF245BE8);
+
   /// Leaderboard places 1-3. Same in both modes, like medals.
   static const rankGold = Color(0xFFF2A93B);
   static const rankSilver = Color(0xFF9CA3AF);
   static const rankBronze = Color(0xFFC2793D);
+
+  /// The medal colour for a leaderboard place, or null outside the top 3.
+  static Color? rankMedal(int? rank) => switch (rank) {
+        1 => rankGold,
+        2 => rankSilver,
+        3 => rankBronze,
+        _ => null,
+      };
 
   /// The treasure gold of discoveries and rewards (the map's "nearby" glow,
   /// the discovery medallion). Artwork colours: same in both modes.
