@@ -28,6 +28,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_button.dart';
+import '../widgets/stat_chip.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
@@ -826,33 +827,15 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: _StatCard(
-                                icon: Icons.bolt,
-                                label: 'XP Reward',
-                                value: '+${quest.xpReward} XP',
-                                background: colors.xpBackground,
-                                foreground: colors.xpText,
-                              ),
+                              child: StatChip(icon: Icons.bolt, label: 'XP Reward', value: '+${quest.xpReward} XP', tone: StatTone.xp, boxed: true),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: _StatCard(
-                                icon: Icons.star,
-                                label: 'Points',
-                                value: '+${quest.points}',
-                                background: colors.pointsBackground,
-                                foreground: colors.pointsText,
-                              ),
+                              child: StatChip(icon: Icons.star, label: 'Points', value: '+${quest.points}', tone: StatTone.points, boxed: true),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: _StatCard(
-                                icon: Icons.access_time,
-                                label: 'Est. Time',
-                                value: '${quest.estimatedMinutes} min',
-                                background: colors.timeBackground,
-                                foreground: colors.timeText,
-                              ),
+                              child: StatChip(icon: Icons.access_time, label: 'Est. Time', value: '${quest.estimatedMinutes} min', tone: StatTone.time, boxed: true),
                             ),
                           ],
                         ),
@@ -1382,50 +1365,6 @@ class _QuestHeader extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.background,
-    required this.foreground,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: foreground),
-          const SizedBox(height: 8),
-          // Three cards share one row: on 320 px phones with large text the
-          // label and value shrink slightly instead of wrapping.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, color: foreground.withValues(alpha: 0.85), fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, maxLines: 1, style: TextStyle(fontSize: 15, color: foreground, fontWeight: FontWeight.w800)),
           ),
         ],
       ),

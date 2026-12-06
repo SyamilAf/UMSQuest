@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T10:02:51+00:00",
+  "generatedAt": "2026-12-06T10:14:40+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -970,6 +970,22 @@
       "description": "GameTabs: a translucent track in the header with a white pill that slides to the chosen tab.",
       "html": "<div class=\"ds-app-tabs-wrap\"><div class=\"ds-app-tabs\"><button class=\"on\">Daily</button><button>Weekly</button><button>Special</button></div></div>",
       "css": ".ds-app-tabs-wrap { width: 320px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #1F6B52, #12384A); } .ds-app-tabs { font-family: Roboto, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); height: 48px; padding: 4px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.14); } .ds-app-tabs button { border: none; border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; transition: background 250ms, color 250ms; } .ds-app-tabs button.on { background: #fff; color: #127C58; box-shadow: 0 2px 6px rgba(0,0,0,0.12); } .ds-app-tabs button:focus-visible { outline: 3px solid #22C55E; outline-offset: 2px; }"
+    },
+    {
+      "name": "App Stat",
+      "kind": "card",
+      "refersTo": "app-stat",
+      "description": "StatChip: icon, heavy value and small label; coloured by what it counts.",
+      "html": "<div class=\"ds-stats\"><div><i style=\"color:#1D4ED8\">&#9733;</i><b>1,240</b><small>Points</small></div><div><i style=\"color:#CA8A04\">&#9873;</i><b>18</b><small>Quests</small></div><div><i style=\"color:#CA8A04\">&#9670;</i><b>6</b><small>Badges</small></div></div>",
+      "css": ".ds-stats { font-family: Roboto, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 300px; } .ds-stats div { display: grid; justify-items: center; gap: 2px; padding: 12px 8px; background: #fff; border: 1px solid #E5EFE9; border-radius: 16px; } .ds-stats i { font-style: normal; font-size: 18px; } .ds-stats b { font-size: 17px; font-weight: 900; color: #10231D; } .ds-stats small { font-size: 11px; font-weight: 700; color: #6B7280; }"
+    },
+    {
+      "name": "App Progress Bar",
+      "kind": "progress",
+      "refersTo": "app-progress",
+      "description": "GameProgressBar: rounded track, fill grows to its value in one beat.",
+      "html": "<div class=\"ds-progress\"><span></span></div>",
+      "css": ".ds-progress { width: 280px; height: 8px; border-radius: 999px; background: #E5EFE9; overflow: hidden; } .ds-progress span { display: block; width: 62%; height: 100%; border-radius: 999px; background: #22C55E; animation: ds-grow 400ms cubic-bezier(0.33, 1, 0.68, 1); } @keyframes ds-grow { from { width: 0; } } @media (prefers-reduced-motion: reduce) { .ds-progress span { animation: none; } }"
     },
     {
       "name": "App Bottom Nav",

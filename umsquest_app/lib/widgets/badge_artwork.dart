@@ -7,6 +7,7 @@ import '../models/campus_quest.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import 'badge_theme.dart';
+import 'game_progress_bar.dart';
 import 'reward_moment.dart';
 
 /// Ring colour for each rarity set in Badge Management.
@@ -267,15 +268,7 @@ Future<void> showBadgeDetailSheet(
                         ),
                         if (!earned && !hidden && p != null && p.$2 > 0) ...[
                           const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: (p.$1 / p.$2).clamp(0, 1).toDouble(),
-                              minHeight: 7,
-                              backgroundColor: colors.progressTrack,
-                              valueColor: AlwaysStoppedAnimation(color),
-                            ),
-                          ),
+                          GameProgressBar(value: p.$1 / p.$2, color: color),
                           const SizedBox(height: 6),
                           Text(
                             '${p.$1 > p.$2 ? p.$2 : p.$1} / ${p.$2}',

@@ -21,6 +21,8 @@ import '../widgets/campus_theme.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/guest_save_sheet.dart';
+import '../widgets/stat_chip.dart';
+import '../widgets/game_progress_bar.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
@@ -798,21 +800,13 @@ class _LevelCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: xpPercent / 100,
-              minHeight: 9,
-              backgroundColor: Colors.white.withValues(alpha: 0.16),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF22C55E)),
-            ),
-          ),
+          GameProgressBar(value: xpPercent / 100, onDark: true, semanticsLabel: 'XP to the next level'),
           const SizedBox(height: 22),
           Row(
             children: [
-              Expanded(child: _LevelStat(icon: Icons.star, value: '${stats.totalPoints}', label: 'Points')),
-              Expanded(child: _LevelStat(icon: Icons.bolt, value: '${stats.questsCompletedCount}', label: 'Quests')),
-              Expanded(child: _LevelStat(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges')),
+              Expanded(child: StatChip(icon: Icons.star, value: '${stats.totalPoints}', label: 'Points', onDark: true)),
+              Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${stats.questsCompletedCount}', label: 'Quests', onDark: true)),
+              Expanded(child: StatChip(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges', onDark: true)),
             ],
           ),
         ],
@@ -860,25 +854,6 @@ class _RankChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LevelStat extends StatelessWidget {
-  const _LevelStat({required this.icon, required this.value, required this.label});
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, size: 17, color: const Color(0xFFF2C94C)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11, fontWeight: FontWeight.w700)),
-      ],
     );
   }
 }
@@ -982,15 +957,7 @@ class _StudentFeaturesCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: percent / 100,
-                    minHeight: 8,
-                    backgroundColor: colors.progressTrack,
-                    valueColor: AlwaysStoppedAnimation(colors.studentText),
-                  ),
-                ),
+                child: GameProgressBar(value: percent / 100, color: colors.studentText),
               ),
               const SizedBox(width: 10),
               Text('$points pts', style: TextStyle(color: colors.studentText, fontWeight: FontWeight.w800, fontSize: 13)),
@@ -1054,15 +1021,7 @@ class _DailyChallengeCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    backgroundColor: Colors.white.withValues(alpha: 0.28),
-                    valueColor: const AlwaysStoppedAnimation(Colors.white),
-                  ),
-                ),
+                child: GameProgressBar(value: progress, color: Colors.white, onDark: true),
               ),
               const SizedBox(width: 10),
               Text('$completedToday/$_dailyGoal', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),

@@ -9,6 +9,7 @@ import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_button.dart';
+import '../widgets/game_progress_bar.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/notifications_service.dart';
@@ -301,15 +302,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 12),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : (_index + 1) / total,
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.18),
-                      valueColor: const AlwaysStoppedAnimation(Color(0xFF6EE7A0)),
-                    ),
-                  ),
+                  child: GameProgressBar(value: total == 0 ? 0 : (_index + 1) / total, slim: true, onDark: true, semanticsLabel: 'Quiz progress'),
                 ),
               ],
             ],

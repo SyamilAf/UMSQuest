@@ -7,6 +7,8 @@ import '../services/memory_album_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/preparing_photo.dart';
 import '../widgets/game_header.dart';
+import '../widgets/app_layout.dart';
+import '../widgets/game_progress_bar.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -182,12 +184,13 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                 : null,
           ),
           if (!_loading && _capacity > 0)
-            ClipRRect(
-              child: LinearProgressIndicator(
-                value: (_photos.length / _capacity).clamp(0, 1).toDouble(),
-                minHeight: 4,
-                backgroundColor: colors.progressTrack,
-                valueColor: AlwaysStoppedAnimation(full ? const Color(0xFFF59E0B) : AppColors.brandGreen),
+            Padding(
+              padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 10, AppLayout.pagePadding(context), 0),
+              child: GameProgressBar(
+                value: _photos.length / _capacity,
+                slim: true,
+                color: full ? colors.warningText : null,
+                semanticsLabel: 'Album space used',
               ),
             ),
           Expanded(

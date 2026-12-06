@@ -14,6 +14,7 @@ import '../widgets/player_profile_dialog.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_tabs.dart';
+import '../widgets/game_progress_bar.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
@@ -419,15 +420,7 @@ class _LeaderboardRow extends StatelessWidget {
                   ),
                   Text('Lvl ${entry.level}', style: TextStyle(color: colors.textSecondary, fontSize: 11.5)),
                   const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 5,
-                      backgroundColor: colors.progressTrack,
-                      valueColor: AlwaysStoppedAnimation(rank <= 3 ? const Color(0xFFEA580C) : const Color(0xFF22C55E)),
-                    ),
-                  ),
+                  GameProgressBar(value: progress, slim: true, color: rank <= 3 ? AppColors.rankGold : null),
                 ],
               ),
             ),

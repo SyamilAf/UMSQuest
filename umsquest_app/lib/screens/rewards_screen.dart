@@ -27,6 +27,8 @@ import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_header.dart';
+import '../widgets/stat_chip.dart';
+import '../widgets/game_progress_bar.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/reward_theme.dart';
@@ -459,11 +461,11 @@ class _RewardsScreenState extends State<RewardsScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: _StatCard(colors: colors, icon: Icons.star, value: '$_availablePoints', label: 'Available')),
+                Expanded(child: StatChip(icon: Icons.star, value: '$_availablePoints', label: 'Available', tone: StatTone.points, boxed: true)),
                 const SizedBox(width: 10),
-                Expanded(child: _StatCard(colors: colors, icon: Icons.card_giftcard, value: '$claimableCount', label: 'Claimable')),
+                Expanded(child: StatChip(icon: Icons.card_giftcard, value: '$claimableCount', label: 'Claimable', boxed: true)),
                 const SizedBox(width: 10),
-                Expanded(child: _StatCard(colors: colors, icon: Icons.inventory_2_outlined, value: '${_userRewards.length}', label: 'Claimed')),
+                Expanded(child: StatChip(icon: Icons.inventory_2_outlined, value: '${_userRewards.length}', label: 'Claimed', boxed: true)),
               ],
             ),
             const SizedBox(height: 8),
@@ -554,11 +556,11 @@ class _RewardsScreenState extends State<RewardsScreen> {
           ],
           Row(
             children: [
-              Expanded(child: _StatCard(colors: colors, icon: Icons.military_tech, value: '$collectedCount', label: 'Badges')),
+              Expanded(child: StatChip(icon: Icons.military_tech, value: '$collectedCount', label: 'Badges', boxed: true)),
               const SizedBox(width: 10),
-              Expanded(child: _StatCard(colors: colors, icon: Icons.workspace_premium, value: _currentTitleName, label: 'Title', isTitle: true)),
+              Expanded(child: StatChip(icon: Icons.workspace_premium, value: _currentTitleName, label: 'Title', boxed: true)),
               const SizedBox(width: 10),
-              Expanded(child: _StatCard(colors: colors, icon: Icons.bolt, value: '${_stats.questsCompletedCount}', label: 'Quests')),
+              Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${_stats.questsCompletedCount}', label: 'Quests', boxed: true)),
             ],
           ),
           const SizedBox(height: 16),
@@ -629,15 +631,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount,
-              minHeight: 8,
-              backgroundColor: colors.progressTrack,
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF22C55E)),
-            ),
-          ),
+          GameProgressBar(value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount, semanticsLabel: 'Badges collected'),
           const SizedBox(height: 16),
           SizedBox(
             // 36 at normal text size; taller when the text is larger, so
@@ -700,41 +694,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.colors, required this.icon, required this.value, required this.label, this.isTitle = false});
-  final AppColors colors;
-  final IconData icon;
-  final String value;
-  final String label;
-  final bool isTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.cardBorder)),
-      child: Column(
-        children: [
-          Icon(icon, size: 20, color: AppColors.brandGold),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: isTitle ? 13 : 16, color: colors.textPrimary),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({required this.colors, required this.eyebrow, required this.title, required this.caption, required this.progress, this.trailing});
   final AppColors colors;
@@ -770,15 +729,7 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(caption, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: colors.progressTrack,
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF22C55E)),
-            ),
-          ),
+          GameProgressBar(value: progress),
         ],
       ),
     );
@@ -884,15 +835,7 @@ class _RewardCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 7,
-                backgroundColor: colors.progressTrack,
-                valueColor: const AlwaysStoppedAnimation(Color(0xFF22C55E)),
-              ),
-            ),
+            GameProgressBar(value: progress),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,

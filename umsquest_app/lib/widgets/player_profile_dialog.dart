@@ -7,6 +7,7 @@ import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
+import 'stat_chip.dart';
 
 Color _rankColor(int? rank) {
   switch (rank) {
@@ -199,9 +200,9 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
       children: [
         Row(
           children: [
-            Expanded(child: _StatChip(colors: colors, icon: Icons.star, value: '${entry.totalPoints}', label: 'Points')),
+            Expanded(child: StatChip(icon: Icons.star, value: '${entry.totalPoints}', label: 'Points', tone: StatTone.points, boxed: true)),
             const SizedBox(width: 10),
-            Expanded(child: _StatChip(colors: colors, icon: Icons.military_tech, value: '${_badges.length}', label: 'Badges')),
+            Expanded(child: StatChip(icon: Icons.military_tech, value: '${_badges.length}', label: 'Badges', boxed: true)),
           ],
         ),
         if (entry.bio != null && entry.bio!.isNotEmpty) ...[
@@ -266,26 +267,3 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
   }
 }
 
-class _StatChip extends StatelessWidget {
-  const _StatChip({required this.colors, required this.icon, required this.value, required this.label});
-  final AppColors colors;
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        children: [
-          Icon(icon, size: 18, color: AppColors.brandGold),
-          const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: colors.textPrimary)),
-          Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}

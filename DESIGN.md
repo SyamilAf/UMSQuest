@@ -158,6 +158,15 @@ components:
   app-pill:
     rounded: "{rounded.pill}"
     padding: "5px 10px"
+  app-stat:
+    backgroundColor: "{colors.app-card}"
+    textColor: "{colors.app-text}"
+    rounded: "{rounded.lg}"
+    padding: "12px 8px"
+  app-progress:
+    backgroundColor: "{colors.bright-green}"
+    rounded: "{rounded.pill}"
+    height: "8px"
   app-bottom-nav:
     backgroundColor: "{colors.app-card}"
     textColor: "{colors.app-text-muted}"
@@ -343,6 +352,12 @@ Every in-game button is `GameButton` (`umsquest_app/lib/widgets/game_button.dart
 ### Chips
 - **Admin:** 12px, 700 weight, 3px × 10px padding, full pill, tinted background with darker text of the same hue. The account-type chips are fixed: student is blue, external is violet, guest is orange. Status chips: ok is mint, danger is red, warn is amber, muted is grey.
 - **App:** full pills with 5px × 10px padding for tags such as "Student"; points and XP are shown as an icon plus a 700-weight figure in their own colour (amber XP, blue points).
+
+### Stats
+Every "number with a name" is a `StatChip` (`umsquest_app/lib/widgets/stat_chip.dart`): an icon, the value (17px, 900 weight) and a small label (11px, 700), centred, in rows of three or four. Its tone comes from what it counts: XP amber (`xpText`), points blue (`pointsText`), time violet (`timeText`), everything else (quests, badges, streak, title) medal gold (`brandGold`). Quests use a flag icon (the bolt means XP). Plain on a card (Profile), `boxed` in its own tile (tinted in its tone on quest detail; a bordered card tile on Rewards and the player card), or `onDark` on the gradient (the dashboard's level card: white with a treasure-gold icon). Value and label shrink a little rather than wrap.
+
+### Progress
+Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.dart`): a rounded `progressTrack` (translucent white `onDark`) with a fill that grows to its value in one beat (`GameMotion.reward`, `arrive`) when it appears and whenever it changes; at once with reduce motion. Regular is 8px (a card's main progress: XP to the next level, badges collected, a reward's cost); `slim` is 5px (list rows, the quiz, the album). The fill is Leaf Green (`brandGreenBright`) unless the bar is about something with its own colour: a badge's rarity, the top three's `rankGold` on the leaderboards, white on a coloured card, `warningText` for a full album. Loading spinners and indeterminate bars are not progress bars.
 
 ### Cards / Containers
 - **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.

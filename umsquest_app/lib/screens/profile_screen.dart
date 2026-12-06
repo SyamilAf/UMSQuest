@@ -15,6 +15,8 @@ import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_header.dart';
+import '../widgets/stat_chip.dart';
+import '../widgets/game_progress_bar.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
@@ -224,10 +226,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Expanded(child: _StatTile(colors: colors, icon: Icons.star, value: '${_stats.totalPoints}', label: 'Points')),
-                                        Expanded(child: _StatTile(colors: colors, icon: Icons.bolt, value: '${_stats.questsCompletedCount}', label: 'Quests')),
-                                        Expanded(child: _StatTile(colors: colors, icon: Icons.military_tech, value: '${_stats.badgesEarnedCount}', label: 'Badges')),
-                                        Expanded(child: _StatTile(colors: colors, icon: Icons.local_fire_department, value: '${_stats.currentStreak}', label: 'Streak')),
+                                        Expanded(child: StatChip(icon: Icons.star, value: '${_stats.totalPoints}', label: 'Points', tone: StatTone.points)),
+                                        Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${_stats.questsCompletedCount}', label: 'Quests')),
+                                        Expanded(child: StatChip(icon: Icons.military_tech, value: '${_stats.badgesEarnedCount}', label: 'Badges')),
+                                        Expanded(child: StatChip(icon: Icons.local_fire_department, value: '${_stats.currentStreak}', label: 'Streak')),
                                       ],
                                     ),
                                     const SizedBox(height: 14),
@@ -240,15 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ],
                                     ),
                                     const SizedBox(height: 6),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: LinearProgressIndicator(
-                                        value: xpPercent / 100,
-                                        minHeight: 8,
-                                        backgroundColor: colors.progressTrack,
-                                        valueColor: const AlwaysStoppedAnimation(Color(0xFF22C55E)),
-                                      ),
-                                    ),
+                                    GameProgressBar(value: xpPercent / 100, semanticsLabel: 'XP to the next level'),
                                   ],
                                 ),
                         ),
@@ -326,33 +320,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           AppBottomNav(activeLabel: 'Profile', onTap: _handleNavTap),
         ],
       ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.colors, required this.icon, required this.value, required this.label});
-  final AppColors colors;
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, size: 18, color: AppColors.brandGold),
-        const SizedBox(height: 4),
-        // Big totals shrink a little instead of wrapping in a quarter-width tile.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(value, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-        ),
-      ],
     );
   }
 }

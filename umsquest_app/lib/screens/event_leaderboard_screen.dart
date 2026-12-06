@@ -13,6 +13,7 @@ import '../widgets/event_bits.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/player_profile_dialog.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_progress_bar.dart';
 
 const int _pageSize = 50;
 
@@ -479,15 +480,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
                   ),
                   Text(detail, style: TextStyle(color: colors.textSecondary, fontSize: 11.5)),
                   const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 5,
-                      backgroundColor: colors.progressTrack,
-                      valueColor: AlwaysStoppedAnimation(r.rank <= 3 ? const Color(0xFFEA580C) : const Color(0xFF22C55E)),
-                    ),
-                  ),
+                  GameProgressBar(value: progress, slim: true, color: r.rank <= 3 ? AppColors.rankGold : null),
                 ],
               ),
             ),
