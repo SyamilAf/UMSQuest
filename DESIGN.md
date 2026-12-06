@@ -43,6 +43,9 @@ colors:
   treasure-ink: "#4A3000"
   visitor-blue: "#245BE8"
   alert-red: "#DC2626"
+  action-explore: "#EA580C"
+  action-rewards: "#D97706"
+  action-ranks: "#2563EB"
   admin-mint: "#16B97A"
   admin-mint-soft: "#E7F8F0"
   admin-mint-text: "#0F8A5B"
@@ -142,16 +145,37 @@ components:
     rounded: "{rounded.pill}"
     padding: "8px 16px"
     height: "48px"
+  app-button-gold:
+    backgroundColor: "{colors.treasure-gold}"
+    textColor: "{colors.treasure-ink}"
+    rounded: "{rounded.pill}"
+    padding: "10px 18px"
+    height: "48px"
   app-card:
     backgroundColor: "{colors.app-card}"
     textColor: "{colors.app-text}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.card}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.md}"
   app-card-dark:
     backgroundColor: "{colors.app-card-dark}"
     textColor: "{colors.app-text-dark}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.card}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.md}"
+  app-hero-card:
+    backgroundColor: "{colors.header-forest}"
+    textColor: "{colors.app-card}"
+    rounded: "{rounded.header}"
+    padding: "20px 18px"
+  app-photo-card:
+    backgroundColor: "{colors.header-deep-sea}"
+    textColor: "{colors.app-card}"
+    rounded: "{rounded.card}"
+  app-action-tile:
+    backgroundColor: "{colors.app-card}"
+    textColor: "{colors.app-text}"
+    rounded: "{rounded.xl}"
+    height: "64px"
+    width: "64px"
   app-header:
     backgroundColor: "{colors.header-forest}"
     textColor: "{colors.app-card}"
@@ -227,20 +251,24 @@ components:
 
 **Creative North Star: "The Campus Treasure Map"**
 
-UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.
+UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Cards and controls look and feel like game pieces: glossy surfaces with a soft inner highlight, layered borders and a glow in their own colour; the hero cards carry the header gradient; quest and place cards show the real campus in the organisers' cover photos; and everything that can be tapped squashes a little and answers with a haptic. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.
 
-Play is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the game never tips into a childish cartoon overload. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.
+Play is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the screens never fill up with drawn cartoons: the pictures are the real campus, and shine and sparkle are kept for the moments that matter. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.
 
 The **admin portal** (React, desktop) is the organisers' tent. A dark navy sidebar holds the navigation, and the work sits on a pale cool-grey surface in large white panels. Mint is the one signal colour: active nav, primary action, focus and "live". Fredoka gives headings a friendly, rounded game voice that echoes the player app, while Inter carries the dense content: tables, forms, numbers.
 
 Binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. Open to improvement: the player app's components, screen layouts, feedback and motion, to make it feel more like a game, as long as every change follows this design system and is applied consistently through shared components. This file records the current system and sets the rules for improving it.
+
+**Owner decision, 2026-12-06: the glossy game style.** The player app moves to a richer, glossier, more interactive game look. The owner's two-screen mockup (dashboard and quest list) is the reference for style only: gradient hero cards, glossy cards with depth, colourful glowing quick-action tiles, a gold Play button, photo cards with a dark scrim, an avatar with a level badge, sparkle and shine on key moments. Screen layouts stay as they are, and the mockup's illustrations are not copied: card artwork is the cover photo an organiser uploaded, or the quest or campus theme gradient with a code-drawn pattern. It arrives through the shared components, so every screen gets it at once.
 
 **Key Characteristics:**
 - Green is the brand in both apps; the player app's green can be swapped by an App Theme reward, the admin's mint is fixed.
 - A campus-treasure-map game: illustrated scene, game pins, explorer token, glowing trail, confetti on discovery.
 - Heavy type in the app (800–900 weight titles and labels); Fredoka headings over Inter in the portal.
 - Soft corners on a tight scale: 12–16px for controls, 22–26px for big panels and headers, full pills for chips.
-- Light, diffuse shadows for cards; hard-edged depth only on the app's primary button.
+- Glossy game cards in the player app: an inner top highlight, layered borders and a soft glow in the card's own colour; hero cards in the header gradient; photo cards with a dark scrim. Hard-edged depth stays on buttons. The portal keeps light, diffuse shadows.
+- Two accents: the theme green for the game, and Reward Gold for the one main "Play" action on a screen.
+- Everything tappable reacts: a 0.97 squash, a tighter glow and a haptic. Numbers count up, bars fill, lists arrive with a short stagger.
 - Short, shared motion (150–400 ms) that respects reduce motion and stays out of the way while navigating.
 - Content colours (badges, quest and campus themes, rarity, categories) are fixed artwork and never follow light/dark mode.
 
@@ -258,6 +286,7 @@ A green-first palette: one deep campus green as the brand, mint as the portal's 
 
 ### Tertiary
 - **Reward Gold** (reward-gold): the app's achievement gold: filled rating stars, title and reward icons. The portal's login brand mark uses the warmer **Sunrise Gold** (admin-login-gold).
+- **Reward Gold accent, the gold button** (`GameButton.gold`): the app's second accent, for the single main "Play" or next-quest action on a screen. A Treasure Gold face (treasure-gold-light down to treasure-gold), a Treasure Gold Deep edge, a Treasure Ink label (8.6:1) and a soft gold glow. Same in both modes and not part of the App Theme. At most one gold button on screen at a time; every other action stays green.
 - **Leaf Green** (bright-green): lively accents on top of the brand green: switch tracks when on, the selected-photo outline, loading spinners and the completed-quest tick.
 
 ### Neutral
@@ -281,6 +310,8 @@ The game's own vocabulary, so XP, points, time and student content look the same
 - **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
 - **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow, the discovery medallion, the level medallion and the reward moments' eyebrow. Artwork colours, same in both modes. **Treasure Ink** (treasure-ink) is the text and icon colour on treasure gold (8.6:1).
 - **Visitor Blue** (visitor-blue): the avatar circle behind a campus visitor's initial; a UMS student's is the theme colour. Always through `AppColors.avatarFill(isStudent:)`.
+- **Action tile colours** (the quick actions, each in its own colour with a matching glow): **Compass Orange** (action-explore; dark #FB923C) for Explore, the theme's `accentText` for Quests (so an App Theme reward reaches it), **Trophy Amber** (action-rewards; dark #FBBF24) for Rewards and **Ladder Blue** (action-ranks; dark #7DB3FF) for Ranks. They colour icons and glows only (3:1 or better on the tile); tile labels stay Field Ink / Pale Leaf.
+- **Gloss, glow and scrim** (`AppColors` getters with alpha): `cardHighlight`, the inner top highlight (white at 90% in light, 7% in dark); `glowOf(color)`, a coloured soft shadow (the colour at 28% in light, 40% in dark, blur 18, 6px down); `photoScrim`, black from 0% to 72% (same in both modes); `patternInk`, white at 12% for the fallback pattern; `shine`, white 0 → 35% → 0 for the sweep.
 - **Alert Red** (alert-red): unread-count badges such as the dashboard bell, with white text (4.8:1). The same in both modes so the count always reads (`AppColors.alertRed`).
 - **Accent Text** (`accentText`): brand-coloured text and links. It follows the App Theme reward and is nudged lighter or darker by `AppColors.readableOn` until it reaches 4.5:1, whatever colour the theme picks.
 
@@ -290,6 +321,10 @@ The game's own vocabulary, so XP, points, time and student content look the same
 **The Green-Tinted Dark Rule.** App dark mode is a green-tinted charcoal (Night Canopy, Moss Card), never neutral grey and never near-black. Dark mode changes the chrome only: badge art, quest and campus theme gradients, avatars and the brand green look the same in both modes.
 
 **The AppColors Only Rule.** The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the map overlays in `navigation_overlays.dart`) and move into `AppColors` when that code is next touched. XP, points, time, student and medal colours already have tokens (see Game Tokens).
+
+**The Real Pictures Rule.** Pictures on cards are real: the cover photo an organiser uploaded to Firestore, decoded once at the size it is shown and cached. A card without one shows its quest or campus theme gradient and icon over a code-drawn pattern (soft contour lines or a map grid, seeded by the quest or place id so neighbouring cards differ, painted once and never animated), so it never looks empty. No illustrations and no new image assets.
+
+**The Real Data Rule.** Every number, rank, count and timer on screen is the player's real data. No placeholder counts, made-up ranks, fake "players online" or invented urgency.
 
 **The Sunlight Contrast Rule.** Text and icons that carry meaning must stay readable outdoors in bright sun: body text at least 4.5:1 against its background, large text and icons at least 3:1, in both light and dark mode. Lichen (app-text-muted) is for decoration and disabled states only, never for information the player needs.
 
@@ -330,21 +365,25 @@ The game's own vocabulary, so XP, points, time and student content look the same
 
 ## Elevation & Depth
 
-Both apps are mostly flat with soft lift. Cards sit on their background through a light border and a faint, wide shadow rather than heavy drops. Overlays (drawers, modals, toasts) carry the only deep shadows. The one deliberate exception is the app's primary button, which has a solid, unblurred edge so it reads as a physical game button.
+The portal is mostly flat with soft lift: cards sit on their background through a light border and a faint, wide shadow, and overlays (drawers, modals, toasts) carry the only deep shadows.
+
+The player app has game depth. A game card is lit from above (a thin inner highlight along its top edge), held by a layered border (the Dew Line outside, the highlight inside) and floats on a soft glow in its own colour instead of a grey drop. Hero cards glow in the header colour. Buttons keep a solid, unblurred edge so they read as physical game buttons. Depth is drawn with plain shadows and gradients, never with blur filters.
 
 ### Shadow Vocabulary
-- **App card lift** (`AppColors.shadow`: black at 8% in light, 40% in dark, blur 10–20): cards and floating map controls.
+- **App card lift** (`AppColors.shadow`: black at 8% in light, 40% in dark, blur 10–20): floating map controls and cards with no colour of their own.
+- **Game card gloss**: a 1px inner top highlight (`cardHighlight`) inside a 1px Dew Line border, plus a coloured glow (`glowOf(accent)`). Pressed, the glow tightens (blur 8, 2px down) as the card squashes.
+- **Hero glow** (the header end colour at 35%, blur 24, 10px down): the dashboard level card. The gold button adds a gold glow (treasure-gold-deep at 35%, blur 14, 6px down).
 - **Game button edge** (`0 4px 0` in a darker shade of the theme colour, #0B5A3E-like on the standard green, plus a soft `0 10px 14px` glow of it at 22%; the edge drops to 1px while pressed): `GameButton` only (3px on the compact pill, no glow).
 - **Admin panel** (`0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)`): panels and stat cards.
 - **Mint glow** (`0 6px 16px rgba(22,185,122,0.3)`, or `0 4px 12px … 0.25` on buttons): the active nav item and the primary button.
 - **Drawer** (`-12px 0 40px rgba(7,11,24,0.18)`), **modal** (`0 24px 60px rgba(7,11,24,0.3)`), **toast** (`0 8px 24px rgba(7,11,24,0.25)`).
 
 ### Named Rules
-**The Pressed Edge Rule.** Only `GameButton` (primary and compact) and the sign-in `PrimaryButton` get a hard edge. Other app surfaces use soft shadow or none.
+**The Pressed Edge Rule.** Only `GameButton` (primary, gold and compact) and the sign-in `PrimaryButton` get a hard edge. Cards and tiles never do: they get gloss, a soft glow and the press squash.
 
 ## Shapes
 
-Soft, rounded rectangles throughout, on a short scale. Controls use 12–16px (inputs and admin buttons 12px, app cards 14px, the app primary button and outline buttons 16px). Big containers go larger: admin stat cards 22px, admin panels 24px, the app's dashboard header 26px, and bottom sheets 20–28px on their top corners (24px is the most common). Chips, pills, rank badges and counters are full pills (999px). Avatars, rank numbers and status dots are circles. Admin inputs and app outline buttons use a 1.5px border, slightly heavier than a hairline.
+Soft, rounded rectangles throughout, on a short scale. Controls use 12–16px (inputs and admin buttons 12px, small app list rows 14px, the app primary button and outline buttons 16px). App game cards and photo cards use 22px, quick-action tiles 18px. Big containers go larger: admin stat cards 22px, admin panels 24px, the app's dashboard header 26px, and bottom sheets 20–28px on their top corners (24px is the most common). Chips, pills, rank badges and counters are full pills (999px). Avatars, rank numbers and status dots are circles. Admin inputs and app outline buttons use a 1.5px border, slightly heavier than a hairline.
 
 ## Components
 
@@ -371,23 +410,26 @@ Everything floating over the campus map is a `MapCard` (`umsquest_app/lib/widget
 - **Discovery celebration** keeps its own deep green and gold, but now honours reduce motion (no confetti or pop) and gives the reward haptic.
 
 ### Player identity
-Who a player is looks the same everywhere: `PlayerIdentity` (`umsquest_app/lib/widgets/player_identity.dart`), on the header gradient. The avatar (`AppColors.avatarFill`, with any equipped frame) wears a treasure-gold coin with their level number; beside or under it are their **title** (the highest title they've earned, `CampusTitle.nameFor`, or "Explorer" before the first) with a gold crown icon, then translucent chips for UMS Student / Campus Visitor and "Rank #N" (the rank icon in the medal colour for the top three; on the dashboard it opens Ranks with a 48px tap area). The level is never spelled out twice: it's the coin, and with XP the "Level N · x / 200 XP to Level N+1" line over the bar.
+Who a player is looks the same everywhere: `PlayerIdentity` (`umsquest_app/lib/widgets/player_identity.dart`), on the header gradient. The avatar (`AppColors.avatarFill`, with any equipped frame and a soft glow ring) wears a level badge, a treasure-gold coin with their level number; beside or under it are their **title** (the highest title they've earned, `CampusTitle.nameFor`, or "Explorer" before the first) with a gold crown icon, then translucent chips for UMS Student / Campus Visitor and "Rank #N" (the rank icon in the medal colour for the top three; on the dashboard it opens Ranks with a 48px tap area). The level is never spelled out twice: it's the coin, and with XP the "Level N · x / 200 XP to Level N+1" line over the bar.
 - `PlayerIdentity.row`: the dashboard's level card (avatar left, XP bar underneath; the greeting row above no longer repeats the avatar).
 - `PlayerIdentity.centered`: Profile's header (with the bio) and the leaderboard's player card (with a ring in their medal colour). A private player's card shows only their name and a locked avatar.
 - Titles are read once per session (`BadgesService.fetchTitlesCached`).
 
 ### Stats
-Every "number with a name" is a `StatChip` (`umsquest_app/lib/widgets/stat_chip.dart`): an icon, the value (17px, 900 weight) and a small label (11px, 700), centred, in rows of three or four. Its tone comes from what it counts: XP amber (`xpText`), points blue (`pointsText`), time violet (`timeText`), everything else (quests, badges, streak, title) medal gold (`brandGold`). Quests use a flag icon (the bolt means XP). Plain on a card (Profile), `boxed` in its own tile (tinted in its tone on quest detail; a bordered card tile on Rewards and the player card), or `onDark` on the gradient (the dashboard's level card: white with a treasure-gold icon). Value and label shrink a little rather than wrap.
+Every "number with a name" is a `StatChip` (`umsquest_app/lib/widgets/stat_chip.dart`): an icon, the value (17px, 900 weight) and a small label (11px, 700), centred, in rows of three or four. Its tone comes from what it counts: XP amber (`xpText`), points blue (`pointsText`), time violet (`timeText`), everything else (quests, badges, streak, title) medal gold (`brandGold`). Quests use a flag icon (the bolt means XP). Plain on a card (Profile), `boxed` in its own tile (tinted in its tone on quest detail; a bordered card tile on Rewards and the player card), or `onDark` on the gradient (the dashboard's level card: white with a treasure-gold icon). Value and label shrink a little rather than wrap. The value counts up from its last value (from 0 the first time it shows) in one beat (`GameMotion.reward`); with reduce motion it shows the final number at once.
 
 ### Progress
 Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.dart`): a rounded `progressTrack` (translucent white `onDark`) with a fill that grows to its value in one beat (`GameMotion.reward`, `arrive`) when it appears and whenever it changes; at once with reduce motion. Regular is 8px (a card's main progress: XP to the next level, badges collected, a reward's cost); `slim` is 5px (list rows, the quiz, the album). The fill is Leaf Green (`brandGreenBright`) unless the bar is about something with its own colour: a badge's rarity, the top three's `rankGold` on the leaderboards, white on a coloured card, `warningText` for a full album. Loading spinners and indeterminate bars are not progress bars.
 
 ### Cards / Containers
-- **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.
+- **Game card (`GameCard`, `umsquest_app/lib/widgets/game_card.dart`):** every card in the game. The card colour, 22px corners, 16px padding, the layered border (Dew Line outside, `cardHighlight` along the top inside) and a soft glow in its accent colour (the neutral lift when it has none). A tappable card is a `GamePressable` (see motion). Never a BackdropFilter.
+- **Hero card (`GameCard.hero`):** the header gradient (follows the App Theme), 26px corners, the hero glow, an inner highlight and two or three small static sparkles. One per screen: the dashboard level card with its next-quest panel.
+- **Photo card (`GamePhotoCard`):** quest and place cards. The cover photo fills the picture area; a `photoScrim` from about the middle down keeps the white 800-weight title at 4.5:1 or better, and pills at the top sit on a 35% black wash. Without a photo: the quest or campus theme gradient and icon with the code-drawn pattern (The Real Pictures Rule). Any info panel laid over the picture is the solid card colour (at 96%), never a blur. The action on it is a compact `GameButton` ("Go").
+- **Quick-action tile (`ActionTile`):** a 64px tile, 18px corners, the card colour with gloss, its icon in the action colour over a soft round glow of the same colour, and the label under it (12px, 800). Explore, Quests, Rewards and Ranks each keep their own colour.
 - **App header (`GameHeader`, `umsquest_app/lib/widgets/game_header.dart`):** every screen's header except the dashboard hero and the quiz's in-play bar. The Forest Canopy → Deep Sea gradient (it follows the App Theme reward), square at the bottom, a 24px 900-weight white title (up to two lines) with an optional quiet subtitle under it, then fixed slots: a round back button (`onBack`), a picture before the title (`leading`), one action after it (`trailing`: a round `GameHeaderButton` or a `GameHeaderTextButton` pill, both 48px to tap), and what sits underneath (`bottom`: `GameTabs`, a caption, or Profile's player card). Don't build a header by hand.
 - **Quest card (`umsquest_app/lib/widgets/quest_card.dart`):** says what kind of quest it is before where: the type icon and label (GPS Check-In, Quiz Challenge, Photo Challenge ...) in Accent Text, and for a quest with several steps a "2 of 3" pill, above the place row.
-- **Dashboard hero:** the same gradient with 26px corners: the player's identity, three stats and, when there is one, the **Next quest** row (today's first playable quest on a translucent white panel: its theme tile, a treasure-gold "NEXT QUEST" eyebrow, the name, the reward, and a treasure-gold Play pill; icon only on compact phones). It is the dashboard's one focus; it stays its own design.
-- **Dashboard secondary cards:** everything under the hero is flat: card colour, a Dew Line border, 20px corners, 16px padding, a 40px tinted icon tile. The Daily Challenge uses the streak amber (warning tokens) and turns success green once the goal is met; Student Features (students only) uses the student purple. Order: quick actions, Daily Challenge, Student Features, Today's Quests, Featured Locations. No gradient cards on the dashboard other than the hero and quest/campus theme artwork.
+- **Dashboard hero:** a `GameCard.hero`: the player's identity, three counting-up stats and, when there is one, the **Next quest** panel (today's first playable quest: its cover photo or theme tile, a treasure-gold "NEXT QUEST" eyebrow, the name, the reward and the gold Play button with a sparkle; icon only on compact phones). It is the dashboard's one focus.
+- **Dashboard secondary cards:** everything under the hero is a `GameCard` with a 40px tinted icon tile, glowing in its own colour: the Daily Challenge in streak amber (warning tokens), success green once the goal is met; Student Features (students only) in student violet. Order: quick-action tiles, Daily Challenge, Student Features, Today's Quests (photo cards), Featured Locations (photo cards). The hero is the only gradient card; photo and theme artwork bring the rest of the colour.
 - **Admin panel:** white, 24px corners, 24px padding, the admin panel shadow, Fredoka 18px heading with an optional mint count pill.
 - **Admin stat card:** white, 22px corners, 22px padding. On hover it lifts 2px and shows a pale mint border.
 
@@ -411,7 +453,7 @@ The pieces that make the app a treasure map. Reuse them; don't create a parallel
 - **Explorer token:** the player's character on the map in 3D and navigation mode (`createExplorerImage`, used by both map screens).
 - **Glowing navigation trail:** chevrons and coins along the route (`TrailArt` in `umsquest_app/lib/map/web_trail_layer.dart`).
 - **Discovery celebration:** the full-screen `DiscoveryOverlay` with its `_ConfettiPainter` (`umsquest_app/lib/widgets/navigation_overlays.dart`), shown when the player reaches a place for the first time. The confetti plays one run and fades out over its last third; it never loops.
-- **Quest and campus themes:** beach, library, forest, mosque and others each pair a light and a dark colour as a gradient with an icon. They are fixed artwork and stay the same in light and dark mode.
+- **Quest and campus themes:** beach, library, forest, mosque and others each pair a light and a dark colour as a gradient with an icon. They are fixed artwork and stay the same in light and dark mode. On a card with no cover photo they carry the code-drawn pattern (`patternInk`).
 
 ### Reward Moments (app)
 The celebration is scaled to the reward, and every reward goes through `umsquest_app/lib/widgets/reward_moment.dart`. Don't use a snackbar or a plain dialog for something won.
@@ -429,6 +471,11 @@ The celebration is scaled to the reward, and every reward goes through `umsquest
 ### Game Components and Motion (app)
 One shared set, used everywhere. A new effect is added once as a shared widget or helper and then reused, never written inline for one screen.
 - **Built with Flutter only:** widgets, implicit animations (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedScale`), explicit `AnimationController`s and `CustomPainter`. No new image, font, Lottie or sound assets without the owner's say-so, and no packages with native code. Pure-Dart animation packages (such as `flutter_animate`) only after asking.
+- **Press feedback (`GamePressable`):** every tappable card and tile squashes to 0.97 (`GameMotion.press`, `arrive` back), its glow tightens, and it gives `GameHaptics.select()` (buttons keep `press()`). With reduce motion there is no squash; the glow change is instant.
+- **Count-up (`CountUpText`):** stats, points and XP figures count from their last value in one beat (`GameMotion.reward`). Only when the value appears or changes, never on every rebuild.
+- **List entrance:** the first items of a list fade in and rise 12px, 250 ms each (`GameMotion.state`), 40 ms apart, at most the first six, and only the first time the list appears (not on refresh, not while scrolling).
+- **Shine and pulse (`GameShine`):** only for something new or unclaimed (a claimable reward, a new badge, the next quest's Play). One soft diagonal sweep (`shine`) at most every 4 s, or a slow 1.6 s glow breath between 60% and 100% of its glow. At most two shining things on screen; they stop when off screen or when the app is in the background. With reduce motion: a still gold outline instead.
+- **Sparkles:** small code-drawn four-point stars (the discovery twinkle's shape) in treasure gold or white. Still on hero cards and beside the gold button; they twinkle only in reward moments and on unclaimed items.
 - **Durations:** mostly 150–400 ms. Presses and toggles are 90–150 ms, state changes and sheets 200–300 ms, and reward or discovery moments up to about 400 ms per beat. Longer celebrations are a short sequence of beats, not one slow animation. A few existing animations run 600–900 ms; bring them into range when that code is next touched.
 - **Easing:** decelerate in (`Curves.easeOutCubic`) for things arriving, accelerate out for things leaving, and a gentle overshoot (`Curves.easeOutBack`) only for reward pops.
 - **Reduce motion:** when `GameMotion.reduced(context)` is true (the system's `MediaQuery.disableAnimations`), swap movement, scale and confetti for an instant change or a short fade (`GameMotion.fadeOr`), and keep the information (the reward text, the badge) on screen. New and touched motion must honour it.
@@ -437,6 +484,7 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Haptics:** Flutter's built-in `HapticFeedback` only, through `GameHaptics` (`umsquest_app/lib/theme/game_haptics.dart`): `select()` for toggles and tabs, `press()` for the primary button, `reward()` for a discovery or reward. The bottom nav already uses `select()`.
 - **Touch targets:** at least 48 × 48 px, including small icon buttons and chips that can be tapped. The visual can be smaller if the hit area is padded out.
 - **Text scale:** every game component must still fit at text scale 1.3 on a 320 px wide phone, using `AppLayout` (`umsquest_app/lib/widgets/app_layout.dart`) for padding and size classes.
+- **Smooth on mid-range phones and the iPhone PWA:** no BackdropFilter on cards or anywhere in a scrolling list; glows are plain BoxShadows; each animated piece sits in a `RepaintBoundary`; photos are decoded once at the size they're shown (`cacheWidth`) and cached; patterns are painted once; at most one looping effect per card and two per screen.
 
 ## Do's and Don'ts
 
@@ -450,11 +498,14 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Do** build every new game effect once as a shared widget or helper and reuse it, so motion and celebration feel the same on every screen.
 - **Do** keep app animations mostly between 150 and 400 ms, and replace motion with an instant change or a fade when `MediaQuery.disableAnimations` is on.
 - **Do** make every tappable thing at least 48 × 48 px and keep meaningful text at 4.5:1 contrast or better for reading in sunlight.
+- **Do** make every tappable card and tile a `GamePressable`: squash, glow change and a haptic.
+- **Do** use the organiser's cover photo on quest and place cards, under a scrim, and the theme gradient with its code pattern when there is none.
 
 ### Don't:
 - **Don't** make app dark mode neutral grey or near-black; it stays green-tinted (Night Canopy #10201A).
 - **Don't** re-colour content in dark mode: badge art, quest and campus theme gradients, rarity and category colours, and photos stay as they are.
-- **Don't** give any app surface other than the primary button a hard, unblurred edge shadow.
+- **Don't** give any app surface other than a `GameButton` a hard, unblurred edge shadow.
+- **Don't** use BackdropFilter blur on cards or in lists, or run more than two shine or pulse effects on one screen.
 - **Don't** use Fredoka for body text, tables, inputs or figures in either app.
 - **Don't** use mint in the portal as decoration; it marks active, primary, focus or live.
 - **Don't** change what is binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. No fonts other than the default and Fredoka.
@@ -463,6 +514,7 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Don't** add image, font, Lottie or sound assets, or packages with native code, without asking the owner; they cannot ship as a Shorebird patch.
 - **Don't** run confetti, particles, blur or looping effects over the map while the player is navigating.
 - **Don't** make the app look like a generic SaaS dashboard: no rows of flat grey cards, stat tiles and charts as the main screen.
-- **Don't** use slot-machine or casino effects: flashing lights, spinning reels, rapid colour cycling, countdown pressure or near-miss teasing.
-- **Don't** tip into childish cartoon overload: one illustrated moment per screen at most, with plain, heavy type doing the rest.
-- **Don't** put gradients on everything. In the player app, gradients belong to the header, the primary game button and quest and campus theme artwork; cards, lists and backgrounds stay flat.
+- **Don't** use slot-machine or casino effects: flashing lights, spinning reels, rapid colour cycling, countdown pressure or near-miss teasing. Shine is slow and soft, and only on something new or unclaimed.
+- **Don't** show anything that isn't real: no placeholder counts, made-up ranks or invented timers.
+- **Don't** draw illustrations on cards or add picture assets: card art is the uploaded cover photo, or the theme gradient with its code pattern. Sparkles stay small and few, kept for key moments (the next quest, something new or unclaimed, a reward).
+- **Don't** put gradients on everything. In the player app they belong to the header, the hero card, the buttons (green and gold), photo scrims and quest and campus theme artwork. Ordinary game cards are the card colour with gloss and glow, and page backgrounds stay plain.
