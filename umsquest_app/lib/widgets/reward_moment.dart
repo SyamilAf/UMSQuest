@@ -184,7 +184,23 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                       children: [
-                        _PopIn(child: _CheckMedallion(size: 52)),
+                        // A celebration: the tick and its sparkles pop in
+                        // once, then stay still (DESIGN.md, "Celebration").
+                        _PopIn(
+                          child: SizedBox(
+                            width: 60,
+                            height: 60,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Center(child: _CheckMedallion(size: 52)),
+                                const Positioned(top: -4, right: -2, child: GameSparkle(size: 13)),
+                                Positioned(bottom: 0, left: -5, child: GameSparkle(size: 9, color: Colors.white.withValues(alpha: 0.9))),
+                                const Positioned(bottom: -5, right: 4, child: GameSparkle(size: 8)),
+                              ],
+                            ),
+                          ),
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(

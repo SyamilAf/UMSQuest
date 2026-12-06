@@ -16,6 +16,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/game_card.dart';
+import '../widgets/game_button.dart';
 import '../widgets/game_header.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/game_progress_bar.dart';
@@ -195,15 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       children: [
                         if (context.watch<AuthService>().isGuest) ...[
-                          _ProfileNavRow(
-                            colors: colors,
-                            icon: Icons.cloud_upload_outlined,
-                            iconBackground: colors.warningBackground,
-                            iconColor: colors.warningText,
-                            title: 'Save your progress',
-                            subtitle: 'You\'re playing as a guest. Link Google or an email to keep everything.',
-                            onTap: () => showGuestSaveSheet(context),
-                          ),
+                          _SaveProgressCard(colors: colors),
                           const SizedBox(height: 14),
                         ],
                         GameCard(
@@ -316,6 +309,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+/// The guest's key call to action (Level 2): a game card glowing in streak
+/// amber with a clear primary button.
+class _SaveProgressCard extends StatelessWidget {
+  const _SaveProgressCard({required this.colors});
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return GameCard(
+      accent: colors.warningText,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.cloud_upload_outlined, color: colors.warningText, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Save your progress', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'You\'re playing as a guest. Link Google or an email to keep everything.',
+                      style: TextStyle(color: colors.textSecondary, fontSize: 12, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GameButton(label: 'Save my progress', icon: Icons.cloud_upload_outlined, onPressed: () => showGuestSaveSheet(context)),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileNavRow extends StatelessWidget {
   const _ProfileNavRow({
     required this.colors,
@@ -337,11 +377,9 @@ class _ProfileNavRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A row that opens a screen: a GameCard glowing in its icon's colour.
-    return GameCard(
+    // A row that opens a screen: Level 3 (calm), a flat row.
+    return GameCard.calm(
       onTap: onTap,
-      accent: iconColor,
-      padding: const EdgeInsets.all(14),
       semanticLabel: '$title. $subtitle',
       child: Row(
         children: [

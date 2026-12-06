@@ -23,10 +23,10 @@ import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_artwork.dart';
 import '../widgets/campus_theme.dart';
-import '../widgets/game_button.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_entrance.dart';
 import '../widgets/game_pressable.dart';
+import '../widgets/next_quest_panel.dart';
 import '../theme/game_motion.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/guest_save_sheet.dart';
@@ -823,91 +823,8 @@ class _LevelCard extends StatelessWidget {
             ),
             if (quest != null) ...[
               const SizedBox(height: 18),
-              _NextQuestRow(quest: quest, onTap: () => onOpenQuest(quest)),
+              NextQuestPanel(quest: quest, onTap: () => onOpenQuest(quest)),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The hero's call to action: today's next quest in a lighter panel (its
-/// cover photo or theme artwork, the name and reward) with the gold Play
-/// button, which shines. The whole panel is one tap target and squashes
-/// when pressed.
-class _NextQuestRow extends StatelessWidget {
-  const _NextQuestRow({required this.quest, required this.onTap});
-
-  final CampusQuest quest;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // On a narrow phone the Play button is just its icon, so the name has room.
-    final compact = AppLayout.isCompact(context);
-    final reward = [
-      if (quest.xpReward > 0) '+${quest.xpReward} XP',
-      if (quest.points > 0) '+${quest.points} pts',
-    ].join('  ·  ');
-    return GamePressable(
-      onTap: onTap,
-      semanticLabel: 'Next quest: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. Play',
-      builder: (context, pressed) => AnimatedContainer(
-        duration: GameMotion.of(context, GameMotion.press),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: pressed ? 0.18 : 0.13),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                width: 58,
-                height: 58,
-                child: CampusArtwork(
-                  theme: quest.theme,
-                  seed: CampusArtwork.seedOf(quest.id),
-                  photo: quest.coverThumbBytes,
-                  iconSize: 30,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'NEXT QUEST',
-                    style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    quest.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, height: 1.2),
-                  ),
-                  if (reward.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      reward,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 12.5),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            ExcludeSemantics(
-              child: GameButton.gold(label: 'Play', onPressed: onTap, shine: true, iconOnly: compact),
-            ),
           ],
         ),
       ),

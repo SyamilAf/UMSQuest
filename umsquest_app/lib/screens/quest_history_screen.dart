@@ -13,7 +13,6 @@ import '../services/auth_service.dart';
 import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/campus_theme.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_error_state.dart';
 import '../utils/friendly_error.dart';
@@ -185,15 +184,12 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = campusThemeStyle(entry.theme);
     final cover = entry.cover;
 
-    // A game card glowing in the quest's theme colour, with its photo (or
-    // theme artwork) as the thumbnail.
-    return GameCard(
-      accent: style.gradient.first,
+    // Level 3 (calm): a flat row; the quest's photo (or theme artwork) is
+    // its only colour.
+    return GameCard.calm(
       padding: const EdgeInsets.all(12),
-      radius: 18,
       child: Row(
         children: [
           ClipRRect(

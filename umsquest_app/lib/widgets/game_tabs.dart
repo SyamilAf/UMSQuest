@@ -35,8 +35,9 @@ class GameTabs<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final index = tabs.indexWhere((t) => t.value == selected);
-    // The theme colour, darkened if needed so it reads on the white pill.
-    final selectedInk = AppColors.readableOn(AppColors.brandGreen, Colors.white);
+    // Treasure Ink on the gold pill (8.6:1). Gold marks the chosen tab on
+    // every screen (DESIGN.md, "The Gold Means Achievement Rule").
+    const selectedInk = AppColors.treasureInk;
     final duration = GameMotion.of(context, GameMotion.state);
 
     return Container(
@@ -61,12 +62,12 @@ class GameTabs<T> extends StatelessWidget {
                   top: _inset,
                   bottom: _inset,
                   child: DecoratedBox(
-                    // A glossy white pill: lit from above, resting on a soft shadow.
+                    // A glossy gold pill: lit from above, resting on a soft shadow.
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.white, Color.lerp(Colors.white, AppColors.brandGreen, 0.07)!],
+                        colors: [AppColors.treasureGoldLight, AppColors.treasureGold],
                       ),
                       borderRadius: BorderRadius.circular(999),
                       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 8, offset: const Offset(0, 3))],

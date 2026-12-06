@@ -27,6 +27,7 @@ import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_card.dart';
+import '../widgets/count_up_text.dart';
 import '../widgets/game_entrance.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_sparkle.dart';
@@ -471,6 +472,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
         break;
       }
     }
+    // The next reward to save up for: the cheapest one still out of reach.
+    CampusReward? nextGoal;
+    for (final reward in catalogue) {
+      if (lockedForGuest(reward) || reward.pointsCost <= _availablePoints) continue;
+      if (nextGoal == null || reward.pointsCost < nextGoal.pointsCost) nextGoal = reward;
+    }
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -479,10 +486,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
           children: [
+            _PointsHero(available: _availablePoints, claimable: claimableCount, nextGoal: nextGoal, played: _arrived),
+            const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: StatChip(icon: Icons.star, value: '$_availablePoints', label: 'Available', tone: StatTone.points, boxed: true)),
-                const SizedBox(width: 10),
                 Expanded(child: StatChip(icon: Icons.card_giftcard, value: '$claimableCount', label: 'Claimable', boxed: true)),
                 const SizedBox(width: 10),
                 Expanded(child: StatChip(icon: Icons.inventory_2_outlined, value: '${_userRewards.length}', label: 'Claimed', boxed: true)),
@@ -585,6 +592,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
       child: ListView(
         padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
         children: [
+          _TitleHero(
+            current: _currentTitleName,
+            next: _nextTitle,
+            totalPoints: _stats.totalPoints,
+            played: _arrived,
+          ),
+          const SizedBox(height: 16),
           if (_recentlyUnlocked.isNotEmpty) ...[
             _RecentlyUnlockedBanner(colors: colors, badges: _recentlyUnlocked),
             const SizedBox(height: 16),
@@ -592,8 +606,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
           Row(
             children: [
               Expanded(child: StatChip(icon: Icons.military_tech, value: '$collectedCount', label: 'Badges', boxed: true)),
-              const SizedBox(width: 10),
-              Expanded(child: StatChip(icon: Icons.workspace_premium, value: _currentTitleName, label: 'Title', boxed: true)),
               const SizedBox(width: 10),
               Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${_stats.questsCompletedCount}', label: 'Quests', boxed: true)),
             ],
@@ -623,30 +635,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Text('Title & Badge Progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-          const SizedBox(height: 10),
-          _ProgressCard(
-            colors: colors,
-            eyebrow: 'CURRENT TITLE',
-            title: _currentTitleName,
-            accent: colors.successText,
-            trailing: Icon(Icons.check_circle, color: colors.successText, size: 20),
-            caption: 'Active automatically',
-            progress: 1,
-          ),
-          if (_nextTitle != null) ...[
-            const SizedBox(height: 10),
-            _ProgressCard(
-              colors: colors,
-              eyebrow: 'NEXT TITLE',
-              title: _nextTitle!.name,
-              accent: AppColors.treasureGoldDeep,
-              caption: 'Reach ${_nextTitle!.pointsThreshold} points',
-              progress: (_stats.totalPoints / _nextTitle!.pointsThreshold).clamp(0, 1).toDouble(),
-            ),
-          ],
           if (_featuredInProgressBadge != null) ...[
+            const SizedBox(height: 20),
+            Text('Badge Progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             const SizedBox(height: 10),
             _ProgressCard(
               colors: colors,
@@ -736,18 +727,161 @@ class _RewardsScreenState extends State<RewardsScreen> {
   }
 }
 
+/// The Rewards tab's hero (Level 1): the points the player can spend,
+/// counting up, how many rewards are ready, and the next reward to save up
+/// for with a gold bar. Every figure is real.
+class _PointsHero extends StatelessWidget {
+  const _PointsHero({required this.available, required this.claimable, required this.nextGoal, required this.played});
+
+  final int available;
+  final int claimable;
+  final CampusReward? nextGoal;
+  final Set<Object> played;
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = nextGoal;
+    final white70 = Colors.white.withValues(alpha: 0.82);
+    return GameCard.hero(
+      played: played,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'YOUR POINTS',
+            style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
+          ),
+          const SizedBox(height: 2),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 6,
+            children: [
+              CountUpText(available, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, height: 1.1)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('to spend', style: TextStyle(color: white70, fontWeight: FontWeight.w800, fontSize: 13)),
+              ),
+            ],
+          ),
+          if (claimable > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.card_giftcard, size: 16, color: AppColors.treasureGold),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    claimable == 1 ? '1 reward ready to claim' : '$claimable rewards ready to claim',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (goal != null) ...[
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Next: ${goal.name}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('$available / ${goal.pointsCost} pts', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            GameProgressBar(
+              value: available / goal.pointsCost,
+              onDark: true,
+              color: AppColors.treasureGold,
+              semanticsLabel: 'Points toward ${goal.name}',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The Badges tab's hero (Level 1): the player's title, and the points
+/// still to go to the next one with a gold bar.
+class _TitleHero extends StatelessWidget {
+  const _TitleHero({required this.current, required this.next, required this.totalPoints, required this.played});
+
+  final String current;
+  final CampusTitle? next;
+  final int totalPoints;
+  final Set<Object> played;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = this.next;
+    final white70 = Colors.white.withValues(alpha: 0.82);
+    return GameCard.hero(
+      played: played,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.workspace_premium, size: 16, color: AppColors.treasureGold),
+              SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'YOUR TITLE',
+                  style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(current, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24, height: 1.15)),
+          const SizedBox(height: 12),
+          if (next != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Next: ${next.name}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('$totalPoints / ${next.pointsThreshold} pts', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            GameProgressBar(
+              value: totalPoints / next.pointsThreshold,
+              onDark: true,
+              color: AppColors.treasureGold,
+              semanticsLabel: 'Points toward ${next.name}',
+            ),
+          ] else
+            Text('The highest title. Well explored!', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.colors, required this.eyebrow, required this.title, required this.caption, required this.progress, this.trailing, this.accent});
+  const _ProgressCard({required this.colors, required this.eyebrow, required this.title, required this.caption, required this.progress, this.accent});
   final AppColors colors;
 
-  /// The glow under the card: success green for the current title, treasure
-  /// gold for the next, the badge's rarity colour for a challenge badge.
+  /// The glow under the card: the badge's rarity colour.
   final Color? accent;
   final String eyebrow;
   final String title;
   final String caption;
   final double progress;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -769,7 +903,6 @@ class _ProgressCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) trailing!,
             ],
           ),
           const SizedBox(height: 4),
@@ -1178,7 +1311,8 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Something new: a gold-glowing card with a sparkle and the slow shine.
+    // Something new: a gold-glowing card with one shine (sparkles belong to
+    // the hero).
     return GameShine(
       borderRadius: BorderRadius.circular(22),
       reducedOutline: true,
@@ -1195,8 +1329,6 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
                 Flexible(
                   child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
                 ),
-                const SizedBox(width: 6),
-                const GameSparkle(size: 11),
               ],
             ),
             const SizedBox(height: 10),

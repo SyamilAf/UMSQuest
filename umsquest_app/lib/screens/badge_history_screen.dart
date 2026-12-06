@@ -142,11 +142,9 @@ class _BadgeHistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = entry.badge!;
-    // A game card glowing in the badge's rarity colour.
-    return GameCard(
-      accent: rarityColor(badge.rarity),
+    // Level 3 (calm): a flat row; the badge art is its only colour.
+    return GameCard.calm(
       padding: const EdgeInsets.all(12),
-      radius: 18,
       child: Row(
         children: [
           BadgeArtwork(badge: badge, earned: true, size: 52),

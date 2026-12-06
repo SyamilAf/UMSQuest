@@ -13,10 +13,9 @@ import '../services/leaderboard_events_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
-import '../theme/game_motion.dart';
 import '../widgets/game_entrance.dart';
+import '../widgets/game_card.dart';
 import '../widgets/game_header.dart';
-import '../widgets/game_pressable.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'event_leaderboard_screen.dart';
@@ -340,85 +339,72 @@ class _NotificationRow extends StatelessWidget {
     final opens = item.isBroadcast ? item.actionTarget != null : item.isActionable;
     final surface = item.isRead ? colors.cardBackground : colors.successBackground;
 
-    // Squashes when pressed; unread rows keep their green tint and glow
-    // softly in their category colour.
-    return GamePressable(
+    // Level 3 (calm): a flat row. Unread rows keep their green tint and
+    // border; the category colour stays on the icon tile and the link.
+    return GameCard.calm(
       onTap: onTap,
-      builder: (context, pressed) => AnimatedContainer(
-        duration: GameMotion.of(context, GameMotion.press),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: item.isRead ? colors.cardBorder : colors.successBorder),
-          boxShadow: [
-            if (item.isRead)
-              BoxShadow(color: colors.shadow, blurRadius: pressed ? 4 : 10, offset: Offset(0, pressed ? 1 : 4))
-            else
-              colors.glowOf(style.color, pressed: pressed),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (thumb != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(aspectRatio: 2, child: Image.memory(thumb, fit: BoxFit.cover, gaplessPlayback: true)),
-              ),
-              const SizedBox(height: 10),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: style.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(style.icon, color: style.inkOn(surface, tint: 0.14), size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(item.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                          ),
-                          if (!item.isRead)
-                            Container(width: 8, height: 8, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: colors.successText, shape: BoxShape.circle)),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.body,
-                        maxLines: item.isBroadcast ? 2 : null,
-                        overflow: item.isBroadcast ? TextOverflow.ellipsis : null,
-                        style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
-                      ),
-                      const SizedBox(height: 6),
-                      // Wrap: on a narrow phone with large text, "Tap to
-                      // view" moves under the date instead of overflowing.
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 2,
-                        children: [
-                          Text(formatHistoryTimestamp(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 11)),
-                          if (opens)
-                            Text('Tap to view →', style: TextStyle(color: style.inkOn(surface), fontSize: 11, fontWeight: FontWeight.w700))
-                          else if (item.isBroadcast)
-                            Text('Tap to read', style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      color: surface,
+      borderColor: item.isRead ? colors.cardBorder : colors.successBorder,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (thumb != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(aspectRatio: 2, child: Image.memory(thumb, fit: BoxFit.cover, gaplessPlayback: true)),
             ),
+            const SizedBox(height: 10),
           ],
-        ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: style.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                child: Icon(style.icon, color: style.inkOn(surface, tint: 0.14), size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(item.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                        ),
+                        if (!item.isRead)
+                          Container(width: 8, height: 8, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: colors.successText, shape: BoxShape.circle)),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.body,
+                      maxLines: item.isBroadcast ? 2 : null,
+                      overflow: item.isBroadcast ? TextOverflow.ellipsis : null,
+                      style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
+                    ),
+                    const SizedBox(height: 6),
+                    // Wrap: on a narrow phone with large text, "Tap to
+                    // view" moves under the date instead of overflowing.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(formatHistoryTimestamp(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 11)),
+                        if (opens)
+                          Text('Tap to view →', style: TextStyle(color: style.inkOn(surface), fontSize: 11, fontWeight: FontWeight.w700))
+                        else if (item.isBroadcast)
+                          Text('Tap to read', style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

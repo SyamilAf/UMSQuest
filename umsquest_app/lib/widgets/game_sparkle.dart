@@ -7,8 +7,8 @@ import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
 
 /// A small code-drawn four-point star (the discovery twinkle's shape), for
-/// the hero card and beside the gold button (DESIGN.md, "Sparkles"). Still:
-/// sparkles only twinkle in reward moments.
+/// the Level 1 hero (at most five on a screen) and celebrations (DESIGN.md,
+/// "Sparkles"). Still: sparkles only move in celebrations.
 class GameSparkle extends StatelessWidget {
   const GameSparkle({super.key, this.size = 12, this.color = AppColors.treasureGold});
 
@@ -46,10 +46,12 @@ class _SparklePainter extends CustomPainter {
   bool shouldRepaint(covariant _SparklePainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// A soft diagonal shine that sweeps across [child] once every 4 s, for
-/// something new or unclaimed (DESIGN.md, "Shine and pulse"). Keep at most
-/// two on a screen. With reduce motion it doesn't move: [child] is shown as
-/// it is (pass [reducedOutline] to add a still gold outline instead).
+/// A soft diagonal shine that sweeps across [child] once when it appears,
+/// and once more when the player comes back to its screen, then rests: it
+/// never loops (DESIGN.md, "Shine"). For something new or unclaimed; keep
+/// at most two on a screen. With reduce motion it doesn't move: [child] is
+/// shown as it is (pass [reducedOutline] to add a still gold outline
+/// instead).
 class GameShine extends StatefulWidget {
   const GameShine({super.key, required this.child, required this.borderRadius, this.reducedOutline = false});
 
@@ -62,26 +64,34 @@ class GameShine extends StatefulWidget {
 }
 
 class _GameShineState extends State<GameShine> with SingleTickerProviderStateMixin {
-  /// A 0.9 s sweep every 4 s. Between sweeps nothing runs: no frames, no
-  /// battery. Off-screen routes mute the ticker, so nothing draws there.
-  static const _period = Duration(seconds: 4);
+  /// One 0.9 s sweep, a moment after the screen settles. Before and after
+  /// it nothing runs: no frames, no battery.
+  static const _delay = Duration(milliseconds: 600);
   static const _sweep = Duration(milliseconds: 900);
 
   late final AnimationController _controller = AnimationController(vsync: this, duration: _sweep);
   Timer? _timer;
+
+  /// Whether this screen was the top one last time we looked: it sweeps
+  /// again when the player comes back to it.
+  bool _wasCurrent = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (GameMotion.reduced(context)) {
       _timer?.cancel();
-      _timer = null;
       _controller.reset();
-    } else {
-      _timer ??= Timer.periodic(_period, (_) {
+      return;
+    }
+    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    if (isCurrent && !_wasCurrent) {
+      _timer?.cancel();
+      _timer = Timer(_delay, () {
         if (mounted) _controller.forward(from: 0);
       });
     }
+    _wasCurrent = isCurrent;
   }
 
   @override

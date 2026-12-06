@@ -13,6 +13,9 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/next_quest_panel.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/game_error_state.dart';
@@ -42,6 +45,9 @@ class _QuestsScreenState extends State<QuestsScreen> {
   bool _isLoading = true;
   String? _error;
   String _selectedFrequency = 'daily';
+
+  /// What already arrived during this visit (the hero, the quest cards).
+  final Set<Object> _arrived = {};
 
   @override
   void initState() {
@@ -107,11 +113,42 @@ class _QuestsScreenState extends State<QuestsScreen> {
     _loadQuests();
   }
 
+  /// The featured quest (DESIGN.md, "Quests tab"): the tab's hero, with the
+  /// gold Play button. The whole card opens the quest.
+  Widget _featuredHero(CampusQuest quest) {
+    final eyebrow = 'NEXT ${_selectedFrequency.toUpperCase()} QUEST';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: GameCard.hero(
+        onTap: () => _openQuest(quest),
+        semanticLabel: NextQuestPanel.semanticsFor(quest, eyebrow: 'Next ${_selectedFrequency} quest'),
+        played: _arrived,
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+        child: NextQuestPanel(
+          quest: quest,
+          onTap: () => _openQuest(quest),
+          eyebrow: eyebrow,
+          framed: false,
+          thumbSize: 72,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final visibleQuests = _visibleQuests;
     final completedCount = visibleQuests.where((q) => q.state == 'completed').length;
+    // The tab's one hero: the first quest the player can still play.
+    CampusQuest? featured;
+    for (final quest in visibleQuests) {
+      if (quest.state != 'completed' && quest.state != 'locked') {
+        featured = quest;
+        break;
+      }
+    }
+    final listed = visibleQuests.where((quest) => quest != featured).toList();
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
@@ -182,11 +219,19 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         ),
                       ),
                     )
-                  else
-                    ...visibleQuests.map((quest) => Padding(
+                  else ...[
+                    if (featured != null) _featuredHero(featured),
+                    for (var i = 0; i < listed.length; i++)
+                      GameEntrance(
+                        index: i,
+                        id: listed[i].id,
+                        played: _arrived,
+                        child: Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: QuestCard(quest: quest, onTap: () => _openQuest(quest)),
-                        )),
+                          child: QuestCard(quest: listed[i], onTap: () => _openQuest(listed[i])),
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
