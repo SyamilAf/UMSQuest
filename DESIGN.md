@@ -38,6 +38,7 @@ colors:
   treasure-gold-deep: "#E2A400"
   treasure-ink: "#4A3000"
   visitor-blue: "#245BE8"
+  alert-red: "#DC2626"
   admin-mint: "#16B97A"
   admin-mint-soft: "#E7F8F0"
   admin-mint-text: "#0F8A5B"
@@ -272,6 +273,7 @@ The game's own vocabulary, so XP, points, time and student content look the same
 - **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
 - **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow, the discovery medallion, the level medallion and the reward moments' eyebrow. Artwork colours, same in both modes. **Treasure Ink** (treasure-ink) is the text and icon colour on treasure gold (8.6:1).
 - **Visitor Blue** (visitor-blue): the avatar circle behind a campus visitor's initial; a UMS student's is the theme colour. Always through `AppColors.avatarFill(isStudent:)`.
+- **Alert Red** (alert-red): unread-count badges such as the dashboard bell, with white text (4.8:1). The same in both modes so the count always reads (`AppColors.alertRed`).
 - **Accent Text** (`accentText`): brand-coloured text and links. It follows the App Theme reward and is nudged lighter or darker by `AppColors.readableOn` until it reaches 4.5:1, whatever colour the theme picks.
 
 ### Named Rules
@@ -376,7 +378,8 @@ Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.da
 - **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.
 - **App header (`GameHeader`, `umsquest_app/lib/widgets/game_header.dart`):** every screen's header except the dashboard hero and the quiz's in-play bar. The Forest Canopy → Deep Sea gradient (it follows the App Theme reward), square at the bottom, a 24px 900-weight white title (up to two lines) with an optional quiet subtitle under it, then fixed slots: a round back button (`onBack`), a picture before the title (`leading`), one action after it (`trailing`: a round `GameHeaderButton` or a `GameHeaderTextButton` pill, both 48px to tap), and what sits underneath (`bottom`: `GameTabs`, a caption, or Profile's player card). Don't build a header by hand.
 - **Quest card (`umsquest_app/lib/widgets/quest_card.dart`):** says what kind of quest it is before where: the type icon and label (GPS Check-In, Quiz Challenge, Photo Challenge ...) in Accent Text, and for a quest with several steps a "2 of 3" pill, above the place row.
-- **Dashboard hero:** the same gradient with 26px corners, the greeting and the player's progress; it stays its own design.
+- **Dashboard hero:** the same gradient with 26px corners: the player's identity, three stats and, when there is one, the **Next quest** row (today's first playable quest on a translucent white panel: its theme tile, a treasure-gold "NEXT QUEST" eyebrow, the name, the reward, and a treasure-gold Play pill; icon only on compact phones). It is the dashboard's one focus; it stays its own design.
+- **Dashboard secondary cards:** everything under the hero is flat: card colour, a Dew Line border, 20px corners, 16px padding, a 40px tinted icon tile. The Daily Challenge uses the streak amber (warning tokens) and turns success green once the goal is met; Student Features (students only) uses the student purple. Order: quick actions, Daily Challenge, Student Features, Today's Quests, Featured Locations. No gradient cards on the dashboard other than the hero and quest/campus theme artwork.
 - **Admin panel:** white, 24px corners, 24px padding, the admin panel shadow, Fredoka 18px heading with an optional mint count pill.
 - **Admin stat card:** white, 22px corners, 22px padding. On hover it lifts 2px and shows a pale mint border.
 

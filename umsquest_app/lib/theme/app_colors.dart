@@ -154,6 +154,10 @@ class AppColors {
   /// completed-quest tick): 8.6:1 on [treasureGold].
   static const treasureInk = Color(0xFF4A3000);
 
+  /// Unread-count badges (the dashboard bell): white text on it is 4.8:1.
+  /// The same in both modes so the count always reads.
+  static const alertRed = Color(0xFFDC2626);
+
   /// [color], moved toward white (on a dark background) or black (on a light
   /// one) in small steps until it reaches [minContrast] against
   /// [background]. Returns [color] unchanged when it already does.

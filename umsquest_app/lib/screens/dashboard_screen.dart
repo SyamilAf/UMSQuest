@@ -20,6 +20,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart' show CooldownBuilder;
 import '../widgets/campus_theme.dart';
+import '../theme/game_haptics.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../widgets/stat_chip.dart';
@@ -339,6 +340,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// The one quest the hero points at: the first of today's quests the
+  /// player can still play. Null while loading or when they're all done.
+  CampusQuest? get _nextQuest {
+    for (final quest in _todaysQuests) {
+      if (quest.state != 'completed' && quest.state != 'locked') return quest;
+    }
+    return null;
+  }
+
   /// A dashboard quest opens that quest, like a card in the Quests tab.
   Future<void> _openQuest(CampusQuest quest) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest)));
@@ -407,6 +417,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   frameId: profile?.equippedFrameId,
                   rank: _myRank,
                   onRankTap: () => _handleNavTap('Ranks'),
+                  nextQuest: _nextQuest,
+                  onOpenQuest: _openQuest,
                 ),
                 Transform.translate(
                   offset: const Offset(0, -20),
@@ -440,8 +452,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             }
                           },
                         ),
+                        const SizedBox(height: 20),
+                        _DailyChallengeCard(colors: colors, completedToday: stats.questsCompletedToday),
                         if (isStudent) ...[
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 12),
                           _StudentFeaturesCard(
                             colors: colors,
                             unlocked: studentFeaturesUnlocked,
@@ -449,18 +463,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             percent: studentFeaturesPercent,
                           ),
                         ],
-                        const SizedBox(height: 16),
-                        _DailyChallengeCard(completedToday: stats.questsCompletedToday),
                         const SizedBox(height: 24),
-                        if (_featuredPlaces.isNotEmpty) ...[
-                          _FeaturedLocationsSection(
-                            colors: colors,
-                            places: _featuredPlaces,
-                            onOpenMap: () => _handleNavTap('Map'),
-                            onOpenPlace: _openPlace,
-                          ),
-                          const SizedBox(height: 24),
-                        ],
                         _TodaysQuestsSection(
                           colors: colors,
                           quests: _todaysQuests,
@@ -474,6 +477,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             _loadUserStats();
                           },
                         ),
+                        if (_featuredPlaces.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          _FeaturedLocationsSection(
+                            colors: colors,
+                            places: _featuredPlaces,
+                            onOpenMap: () => _handleNavTap('Map'),
+                            onOpenPlace: _openPlace,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -676,7 +688,7 @@ class _DashboardHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.local_fire_department, size: 15, color: Color(0xFFF5941D)),
+                      Icon(Icons.local_fire_department, size: 15, color: colors.warningText),
                       const SizedBox(width: 4),
                       Text('$streak', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 13)),
                     ],
@@ -714,7 +726,7 @@ class _DashboardHeader extends StatelessWidget {
                           padding: const EdgeInsets.all(3),
                           constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE0483E),
+                            color: AppColors.alertRed,
                             shape: BoxShape.circle,
                             border: Border.all(color: colors.scaffoldBackground, width: 2),
                           ),
@@ -748,6 +760,8 @@ class _LevelCard extends StatelessWidget {
     required this.frameId,
     required this.rank,
     required this.onRankTap,
+    required this.nextQuest,
+    required this.onOpenQuest,
   });
 
   final bool isStudent;
@@ -762,8 +776,15 @@ class _LevelCard extends StatelessWidget {
   final int? rank;
   final VoidCallback onRankTap;
 
+  /// Today's next playable quest: the hero's one call to action.
+  final CampusQuest? nextQuest;
+  final ValueChanged<CampusQuest> onOpenQuest;
+
   @override
   Widget build(BuildContext context) {
+    final quest = nextQuest;
+    // The dashboard's one hero: the player's progress and the next thing
+    // to do. Everything under it is a flat card.
     // This card is intentionally the SAME in both light and dark mode --
     // it's already a dark green gradient brand element, not part of the
     // surrounding page chrome, so it doesn't need a theme-dependent
@@ -803,7 +824,106 @@ class _LevelCard extends StatelessWidget {
               Expanded(child: StatChip(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges', onDark: true)),
             ],
           ),
+          if (quest != null) ...[
+            const SizedBox(height: 18),
+            _NextQuestRow(quest: quest, onTap: () => onOpenQuest(quest)),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// The hero's call to action: today's next quest, its reward and a
+/// treasure-gold Play pill. The whole row is one 48 px+ tap target.
+class _NextQuestRow extends StatelessWidget {
+  const _NextQuestRow({required this.quest, required this.onTap});
+
+  final CampusQuest quest;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = campusThemeStyle(quest.theme);
+    // On a narrow phone the pill is just the play icon, so the name has room.
+    final compact = AppLayout.isCompact(context);
+    final reward = [
+      if (quest.xpReward > 0) '+${quest.xpReward} XP',
+      if (quest.points > 0) '+${quest.points} pts',
+    ].join('  ·  ');
+    return Semantics(
+      button: true,
+      label: 'Next quest: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. Play',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: () {
+            GameHaptics.press();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(questModeIcon(quest.mode), color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NEXT QUEST',
+                        style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        quest.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.25),
+                      ),
+                      if (reward.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          reward,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w700, fontSize: 12.5),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: 10),
+                  decoration: BoxDecoration(color: AppColors.treasureGold, borderRadius: BorderRadius.circular(999)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.play_arrow_rounded, size: 18, color: AppColors.treasureInk),
+                      if (!compact) ...const [
+                        SizedBox(width: 2),
+                        Text('Play', style: TextStyle(color: AppColors.treasureInk, fontWeight: FontWeight.w900, fontSize: 13.5)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -859,10 +979,10 @@ class _StudentFeaturesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.successBackground,
-        borderRadius: BorderRadius.circular(22),
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.cardBorder),
       ),
       child: Column(
@@ -874,7 +994,7 @@ class _StudentFeaturesCard extends StatelessWidget {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: colors.timeBackground, borderRadius: BorderRadius.circular(14)),
                 child: Icon(Icons.school, color: colors.studentText, size: 22),
               ),
               const SizedBox(width: 12),
@@ -921,59 +1041,71 @@ class _StudentFeaturesCard extends StatelessWidget {
 }
 
 class _DailyChallengeCard extends StatelessWidget {
-  const _DailyChallengeCard({required this.completedToday});
+  const _DailyChallengeCard({required this.colors, required this.completedToday});
 
+  final AppColors colors;
   final int completedToday;
   static const int _dailyGoal = 3;
 
   @override
   Widget build(BuildContext context) {
-    // Same principle as _LevelCard -- this is a themed accent card
-    // (orange gradient), not page chrome, so it stays consistent between
-    // light and dark mode rather than needing its own variant.
+    // A flat secondary card (DESIGN.md: one hero per screen). The streak
+    // amber marks it; once the goal is met it turns to the success green.
     final resetsLabel = dailyResetLabel().replaceFirst('New daily quests', 'New');
     final progress = (completedToday / _dailyGoal).clamp(0, 1).toDouble();
     final goalReached = completedToday >= _dailyGoal;
+    final accent = goalReached ? colors.successText : colors.warningText;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFF7A640), Color(0xFFEE6A3A)]),
-        borderRadius: BorderRadius.circular(22),
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.local_fire_department, color: Colors.white, size: 17),
-              const SizedBox(width: 7),
-              const Expanded(
-                child: Text('Daily Challenge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: goalReached ? colors.successBackground : colors.warningBackground,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(goalReached ? Icons.check_circle_rounded : Icons.local_fire_department, color: accent, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text('Daily Challenge', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(999)),
-                child: Text(resetsLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
+              Flexible(
+                child: Text(
+                  resetsLabel,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 12),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             goalReached
-                ? 'Nice work -- you completed $_dailyGoal quests today!'
+                ? 'Nice work! You completed $_dailyGoal quests today.'
                 : 'Complete $_dailyGoal quests today to finish this daily goal.',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 13.5, height: 1.4),
+            style: TextStyle(color: colors.textSecondary, fontSize: 13.5, height: 1.4),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: GameProgressBar(value: progress, color: Colors.white, onDark: true),
+                child: GameProgressBar(value: progress, color: accent),
               ),
               const SizedBox(width: 10),
-              Text('$completedToday/$_dailyGoal', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+              Text('$completedToday/$_dailyGoal', style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 13)),
             ],
           ),
         ],

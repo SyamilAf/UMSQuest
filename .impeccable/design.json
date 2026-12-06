@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T10:37:48+00:00",
+  "generatedAt": "2026-12-06T10:40:34+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -542,6 +542,21 @@
           "#6398ff",
           "#98c3ff",
           "#d3efff"
+        ]
+      },
+      "alert-red": {
+        "role": "secondary",
+        "displayName": "Alert Red",
+        "canonical": "#DC2626",
+        "tonalRamp": [
+          "#230000",
+          "#500000",
+          "#810000",
+          "#b70000",
+          "#e12c2a",
+          "#f96a5e",
+          "#ffa295",
+          "#ffdbd2"
         ]
       },
       "admin-mint": {
