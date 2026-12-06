@@ -10,11 +10,17 @@ import '../services/leaderboard_events_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_error_state.dart';
 import 'event_leaderboard_screen.dart';
 import '../utils/friendly_error.dart';
 
 /// The Events tab of the leaderboard: seasonal / time-limited leaderboards
 /// this player can take part in -- live, coming up, and past results.
+///
+/// Look (DESIGN.md, "Leaderboard events"): each event is a Level 2 game
+/// card with its status, dates, prize and the player's own standing, all
+/// from the event and its saved results.
 class LeaderboardEventsTab extends StatefulWidget {
   const LeaderboardEventsTab({super.key});
 
@@ -83,14 +89,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.errorText)),
-        ),
-      );
-    }
+    if (_error != null) return GameErrorState(message: _error!, onRetry: _load);
 
     final now = DateTime.now();
     final userId = context.watch<AuthService>().currentUser?.uid ?? '';
@@ -105,8 +104,15 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
           padding: const EdgeInsets.all(32),
           children: [
             const SizedBox(height: 40),
-            const Text('🗓️', textAlign: TextAlign.center, style: TextStyle(fontSize: 44)),
-            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: colors.warningBackground, shape: BoxShape.circle, border: Border.all(color: colors.warningBorder)),
+                child: Icon(Icons.event_rounded, size: 30, color: colors.warningText),
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(
               'No events right now',
               textAlign: TextAlign.center,
@@ -138,7 +144,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
           for (final e in list)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _EventCard(
+              child: LeaderboardEventCard(
                 event: e,
                 now: now,
                 results: _results[e.id],
@@ -165,8 +171,10 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
   }
 }
 
-class _EventCard extends StatelessWidget {
-  const _EventCard({
+/// One event on the Events tab (DESIGN.md, "Leaderboard events").
+class LeaderboardEventCard extends StatelessWidget {
+  const LeaderboardEventCard({
+    super.key,
     required this.event,
     required this.now,
     required this.results,
@@ -205,59 +213,146 @@ class _EventCard extends StatelessWidget {
     }
     final winner = results?.isFinal == true && results!.rows.isNotEmpty ? results!.rows.first : null;
 
-    return InkWell(
+    final live = phase == EventPhase.live;
+    final winnerName = winner != null && winner.userId != userId ? winner.name : null;
+    final prize = event.prizeEnabled
+        ? '${event.prizeTopN == 1 ? 'Winner gets' : 'Top ${event.prizeTopN} win'} a ${event.prizeKind == 'badge' ? 'badge' : 'reward'}'
+        : null;
+
+    return GameCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: phase == EventPhase.live ? AppColors.treasureGold : colors.cardBorder, width: phase == EventPhase.live ? 1.4 : 1),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            EventIconTile(icon: event.icon, size: 52),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: colors.textPrimary)),
-                  const SizedBox(height: 3),
-                  Text(eventDateRange(event.startAt, event.endAt), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      EventPhaseChip(phase: phase),
-                      Text(eventWhenText(event, now), style: TextStyle(color: colors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                      if (event.prizeEnabled)
-                        EventInfoPill(icon: Icons.card_giftcard, label: event.prizeTopN == 1 ? 'Winner gets a prize' : 'Top ${event.prizeTopN} win a prize'),
-                    ],
-                  ),
-                  if (mine != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(10)),
-                      child: Text(mine, style: TextStyle(color: colors.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
+      accent: live ? AppColors.brandGreen : null,
+      radius: 20,
+      padding: const EdgeInsets.all(14),
+      semanticLabel: [
+        event.title,
+        switch (phase) { EventPhase.live => 'Live', EventPhase.upcoming => 'Upcoming', EventPhase.ended => 'Ended' },
+        eventWhenText(event, now),
+        eventDateRange(event.startAt, event.endAt),
+        ?prize,
+        ?mine,
+        if (winnerName != null) 'Winner: $winnerName',
+        'Open the event',
+      ].join('. '),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              EventIconTile(icon: event.icon, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: colors.textPrimary, height: 1.25),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        EventPhaseChip(phase: phase),
+                        Text(
+                          eventWhenText(event, now),
+                          style: TextStyle(color: live ? colors.successText : colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                      ],
                     ),
                   ],
-                  if (winner != null && winner.userId != userId) ...[
-                    const SizedBox(height: 6),
-                    Text('🏆 Winner: ${winner.name}', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.iconMuted),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.calendar_today_rounded, size: 13, color: colors.textSecondary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  eventDateRange(event.startAt, event.endAt),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          if (prize != null) ...[
+            const SizedBox(height: 8),
+            _PrizePill(label: prize),
+          ],
+          if (mine != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                children: [
+                  Icon(Icons.person_rounded, size: 15, color: colors.accentText),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(mine, style: TextStyle(color: colors.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.iconMuted),
           ],
-        ),
+          if (winnerName != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.emoji_events_rounded, size: 15, color: AppColors.treasureGoldDeep),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Winner: $winnerName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Top 3 win a badge": the event's prize, in treasure gold (gold means
+/// achievement).
+class _PrizePill extends StatelessWidget {
+  const _PrizePill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: const LinearGradient(colors: [AppColors.treasureGoldLight, AppColors.treasureGold]),
+        border: Border.all(color: AppColors.treasureGoldDeep),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.card_giftcard_rounded, size: 13, color: AppColors.treasureInk),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(label, style: const TextStyle(color: AppColors.treasureInk, fontSize: 11.5, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }

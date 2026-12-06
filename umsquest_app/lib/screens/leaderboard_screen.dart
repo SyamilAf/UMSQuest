@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/campus_title.dart';
 import '../models/leaderboard_entry.dart';
 import '../models/leaderboard_event.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
+import '../services/badges_service.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/leaderboard_events_service.dart';
 import '../services/leaderboard_service.dart';
@@ -16,12 +18,12 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/player_profile_dialog.dart';
-import '../widgets/framed_avatar.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_tabs.dart';
-import '../widgets/game_progress_bar.dart';
 import '../widgets/game_error_state.dart';
 import '../widgets/leaderboard_podium.dart';
+import '../widgets/leaderboard_row.dart';
+import '../widgets/leaderboard_standings.dart';
 import '../widgets/rank_art.dart';
 import '../widgets/your_rank_card.dart';
 import '../map/open_campus_map.dart';
@@ -30,12 +32,6 @@ import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
 import '../utils/friendly_error.dart';
-
-// How many entries show in the main scrolling list before the current
-// user's own row is pinned separately below (if they're not already in
-// that range). A future admin setting ("number of users displayed") could
-// make this configurable -- see the class doc comment.
-const int _visibleCount = 10;
 
 const List<Color> _avatarPalette = AppColors.avatarPalette;
 
@@ -110,11 +106,42 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   /// The live seasonal event for the header pill, if there is one.
   LeaderboardEvent? _season;
 
+  /// The live event with prizes, for the "Rewards for Top 3" banner: the
+  /// seasonal one when it has prizes, otherwise the one ending soonest.
+  LeaderboardEvent? _prizeEvent;
+
+  /// The admin's titles, lowest threshold first, for each row's
+  /// "Lv.N · title" and its bar towards the next title.
+  List<CampusTitle> _titles = const [];
+
   @override
   void initState() {
     super.initState();
     if (_mode != _LeaderboardMode.events) _load();
     _loadSeason();
+    _loadTitles();
+  }
+
+  Future<void> _loadTitles() async {
+    try {
+      final titles = [...await BadgesService().fetchTitlesCached()]..sort((a, b) => a.pointsThreshold.compareTo(b.pointsThreshold));
+      if (mounted) setState(() => _titles = titles);
+    } catch (_) {
+      // Rows fall back to "Explorer" without a bar.
+    }
+  }
+
+  /// A player's title from their lifetime points, and how far they are
+  /// towards the next one (1 once they hold the highest; null when the
+  /// admin has made no titles).
+  ({String name, double? progress, String? next}) _titleFor(int points) {
+    final name = CampusTitle.nameFor(_titles, points);
+    if (_titles.isEmpty) return (name: name, progress: null, next: null);
+    final from = CampusTitle.reachedBy(_titles, points)?.pointsThreshold ?? 0;
+    final next = _titles.where((t) => t.pointsThreshold > points).firstOrNull;
+    if (next == null) return (name: name, progress: 1, next: null);
+    final span = next.pointsThreshold - from;
+    return (name: name, progress: span <= 0 ? 1 : ((points - from) / span).clamp(0.0, 1.0), next: next.name);
   }
 
   String _keyFor(_LeaderboardMode mode, LeaderboardPeriod period) =>
@@ -189,10 +216,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       final isStudent = context.read<AuthService>().userProfile?.userType == UserType.student;
       final now = DateTime.now();
       final live = (await LeaderboardEventsService().fetchEvents())
-          .where((e) => e.type == 'seasonal' && e.phaseAt(now) == EventPhase.live && e.isOpenTo(isStudent: isStudent))
+          .where((e) => e.phaseAt(now) == EventPhase.live && e.isOpenTo(isStudent: isStudent))
           .toList()
         ..sort((a, b) => a.endAt.compareTo(b.endAt));
-      if (mounted && live.isNotEmpty) setState(() => _season = live.first);
+      final season = live.where((e) => e.type == 'seasonal').firstOrNull;
+      final prize = season != null && season.prizeEnabled ? season : live.where((e) => e.prizeEnabled).firstOrNull;
+      if (mounted && (season != null || prize != null)) {
+        setState(() {
+          _season = season;
+          _prizeEvent = prize;
+        });
+      }
     } catch (_) {
       // The pill is extra; the leaderboard works without it.
     }
@@ -345,20 +379,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget _standings(AppColors colors, AuthService auth) {
     final userId = auth.currentUser?.uid;
     final myIndex = userId == null ? -1 : _entries.indexWhere((e) => e.userId == userId);
-    final listed = _entries.skip(3).take(_visibleCount - 3).toList();
-    final meIsListed = myIndex >= 0 && myIndex < _visibleCount;
+    final entries = _entries;
 
     Color avatarColor(int index) => _avatarPalette[index % _avatarPalette.length];
     final podium = [
-      for (var i = 0; i < _entries.length && i < 3; i++)
+      for (var i = 0; i < entries.length && i < 3; i++)
         PodiumPlace(
-          name: _entries[i].displayName,
-          initial: _initialsFor(_entries[i].displayName),
-          score: _scoreFor(_entries[i]),
+          name: entries[i].displayName,
+          initial: _initialsFor(entries[i].displayName),
+          score: _scoreFor(entries[i]),
           avatarColor: avatarColor(i),
-          photoBase64: _entries[i].photoBase64,
-          frameId: _entries[i].frameId,
-          onTap: () => showPlayerProfileDialog(context, _entries[i], rank: i + 1),
+          photoBase64: entries[i].photoBase64,
+          frameId: entries[i].frameId,
+          onTap: () => showPlayerProfileDialog(context, entries[i], rank: i + 1),
         ),
     ];
 
@@ -366,10 +399,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (auth.isGuest) {
       yourRank = YourRankCard.guest(onSave: () => showGuestSaveSheet(context));
     } else if (myIndex >= 0) {
-      final me = _entries[myIndex];
+      final me = entries[myIndex];
       yourRank = YourRankCard.ranked(
         rank: myIndex + 1,
-        total: _entries.length,
+        total: entries.length,
         score: _scoreFor(me),
         name: me.displayName.trim().split(RegExp(r'\s+')).first,
         initial: _initialsFor(me.displayName),
@@ -387,52 +420,47 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
-        children: [
-          LeaderboardPodium(
-            places: podium,
-            rise: _rise,
-            countUp: _countUp,
-            emptyMessage: _entries.isEmpty ? _emptyMessage : null,
-          ),
-          const SizedBox(height: 14),
-          yourRank,
-          if (listed.isNotEmpty) const SizedBox(height: 20),
-          ...listed.asMap().entries.map((e) {
-            final index = e.key + 3;
-            final entry = e.value;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _LeaderboardRow(
-                colors: colors,
-                rank: index + 1,
-                entry: entry,
-                score: _scoreFor(entry),
-                topScore: _scoreFor(_entries.first),
-                color: avatarColor(index),
-                isMe: entry.userId == userId,
-              ),
-            );
-          }),
-          if (!meIsListed && myIndex >= 3) ...[
-            const SizedBox(height: 8),
-            const Divider(),
-            const SizedBox(height: 8),
-            _LeaderboardRow(
-              colors: colors,
-              rank: myIndex + 1,
-              entry: _entries[myIndex],
-              score: _scoreFor(_entries[myIndex]),
-              topScore: _scoreFor(_entries.first),
-              color: avatarColor(myIndex),
-              isMe: true,
-            ),
-          ],
-        ],
+    Widget rowAt(int index) {
+      final entry = entries[index];
+      final title = _titleFor(entry.totalPoints);
+      return LeaderboardRow(
+        rank: index + 1,
+        name: entry.displayName,
+        initial: _initialsFor(entry.displayName),
+        avatarColor: avatarColor(index),
+        score: _scoreFor(entry),
+        level: entry.level,
+        title: title.name,
+        titleProgress: title.progress,
+        nextTitle: title.next,
+        photoBase64: entry.photoBase64,
+        frameId: entry.frameId,
+        isMe: index == myIndex,
+        onTap: () => showPlayerProfileDialog(context, entry, rank: index + 1),
+      );
+    }
+
+    final prize = _prizeEvent;
+    return LeaderboardStandings(
+      podium: LeaderboardPodium(
+        places: podium,
+        rise: _rise,
+        countUp: _countUp,
+        emptyMessage: entries.isEmpty ? _emptyMessage : null,
       ),
+      yourRank: yourRank,
+      rowCount: entries.length > 3 ? entries.length - 3 : 0,
+      rowAt: rowAt,
+      myIndex: myIndex,
+      banner: prize == null
+          ? null
+          : PrizeBanner(
+              eventTitle: prize.title,
+              topN: prize.prizeTopN,
+              prizeIsBadge: prize.prizeKind == 'badge',
+              onView: () => _openEvent(prize),
+            ),
+      onRefresh: _load,
     );
   }
 }
@@ -526,86 +554,6 @@ class _SeasonPill extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LeaderboardRow extends StatelessWidget {
-  const _LeaderboardRow({
-    required this.colors,
-    required this.rank,
-    required this.entry,
-    required this.score,
-    required this.topScore,
-    required this.color,
-    required this.isMe,
-  });
-
-  final AppColors colors;
-  final int rank;
-  final LeaderboardEntry entry;
-  final int score;
-  final int topScore;
-  final Color color;
-  final bool isMe;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = topScore <= 0 ? 0.0 : (score / topScore).clamp(0, 1).toDouble();
-
-    return InkWell(
-      onTap: () => showPlayerProfileDialog(context, entry, rank: rank),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: colors.cardBackground,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isMe ? AppColors.brandGreenBright : colors.cardBorder, width: isMe ? 1.5 : 1),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              child: Text('$rank', textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 13)),
-            ),
-            const SizedBox(width: 8),
-            FramedAvatar(
-              frameId: entry.frameId,
-              photoBase64: entry.photoBase64,
-              initial: _initialsFor(entry.displayName),
-              backgroundColor: color,
-              radius: 18,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isMe ? 'You (${entry.displayName.split(' ').first})' : entry.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: colors.textPrimary),
-                  ),
-                  Text('Lvl ${entry.level}', style: TextStyle(color: colors.textSecondary, fontSize: 11.5)),
-                  const SizedBox(height: 5),
-                  GameProgressBar(value: progress, slim: true, color: rank <= 3 ? AppColors.rankGold : null),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: '$score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
-                  TextSpan(text: 'pts', style: TextStyle(fontSize: 11, color: colors.textMuted)),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

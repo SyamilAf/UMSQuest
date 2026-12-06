@@ -35,10 +35,10 @@ class GameCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.radius = 22,
     this.semanticLabel,
+    this.borderColor,
   })  : hero = false,
         calm = false,
         color = null,
-        borderColor = null,
         played = null,
         entrance = false;
 
@@ -87,6 +87,9 @@ class GameCard extends StatelessWidget {
   final bool hero;
   final bool calm;
   final Color? color;
+
+  /// The card's edge: the Dew Line by default. A game card given a colour
+  /// draws it 1.5px wide (the player's own leaderboard row in gold).
   final Color? borderColor;
   final Set<Object>? played;
 
@@ -203,7 +206,7 @@ class GameCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: shape,
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors.cardGloss),
-        border: Border.all(color: colors.cardBorder),
+        border: Border.all(color: borderColor ?? colors.cardBorder, width: borderColor == null ? 1 : 1.5),
         boxShadow: [
           if (accent != null)
             colors.glowOf(accent, pressed: pressed)

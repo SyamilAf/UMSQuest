@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T15:32:41+00:00",
+  "generatedAt": "2026-12-06T15:41:10+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -1241,7 +1241,7 @@
       },
       {
         "name": "The Gold Means Achievement Rule",
-        "body": "Reward Gold (the treasure-gold tokens) marks achievement only: rank #1 and crowns, rewards and things won, the level coin, the selected tab, and the one main \"Play\" call to action. Never a decorative border, a heading colour or a second button on the same screen. Places 2 and 3 use Medal Silver and Bronze; the player's own row uses the theme colour unless they are #1.",
+        "body": "Reward Gold (the treasure-gold tokens) marks achievement only: rank #1 and crowns, rewards and things won, the level coin, the selected tab, and the one main \"Play\" call to action. Never a decorative border, a heading colour or a second button on the same screen. Places 2 and 3 use Medal Silver and Bronze. The player's own leaderboard row is picked out in gold (owner decision 2026-12-06: their own standing is their achievement), with no crown: the crown is #1's alone.",
         "section": "colors"
       },
       {

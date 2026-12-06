@@ -24,6 +24,7 @@ class GameProgressBar extends StatelessWidget {
     this.slim = false,
     this.onDark = false,
     this.semanticsLabel,
+    this.animate = true,
   });
 
   final double value;
@@ -31,6 +32,10 @@ class GameProgressBar extends StatelessWidget {
   final bool slim;
   final bool onDark;
   final String? semanticsLabel;
+
+  /// False: the fill is simply there (rows built as a list scrolls, which
+  /// would otherwise fill again each time they come into view).
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +55,8 @@ class GameProgressBar extends StatelessWidget {
           child: ColoredBox(
             color: track,
             child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: target),
-              duration: GameMotion.of(context, GameMotion.reward),
+              tween: Tween(begin: animate ? 0 : target, end: target),
+              duration: animate ? GameMotion.of(context, GameMotion.reward) : Duration.zero,
               curve: GameMotion.arrive,
               builder: (context, shown, _) => Align(
                 alignment: AlignmentDirectional.centerStart,
