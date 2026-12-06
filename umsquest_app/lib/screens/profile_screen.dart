@@ -82,12 +82,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This is coming in a later stage.')),
-    );
-  }
-
   void _handleNavTap(String label) {
     switch (label) {
       case 'Home':
@@ -335,18 +329,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                         ),
-                        if (isStudent) ...[
-                          const SizedBox(height: 14),
-                          _ProfileNavRow(
-                            colors: colors,
-                            icon: Icons.school,
-                            iconBackground: colors.cardBackgroundSubtle,
-                            iconColor: const Color(0xFF6D28D9),
-                            title: 'Student Hub',
-                            subtitle: 'Exclusive features for UMS students',
-                            onTap: _showComingSoon,
-                          ),
-                        ],
+                        // A "Student Hub" row comes back here once the
+                        // student features it opens exist.
                       ],
                     ),
                   ),

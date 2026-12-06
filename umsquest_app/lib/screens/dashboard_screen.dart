@@ -9,6 +9,7 @@ import '../models/user_profile.dart';
 import '../models/user_stats.dart';
 import '../services/auth_service.dart';
 import '../services/leaderboard_service.dart';
+import '../services/locations_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
@@ -24,32 +25,31 @@ import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
+import 'quest_detail_screen.dart';
 import 'quests_screen.dart';
 import 'rewards_screen.dart';
 
 // ---------------------------------------------------------------------------
-// Only Featured Locations and Quick Actions/greeting copy remain
-// placeholder-ish below (no backing "locations discovered" or module
-// system yet). Points/Quests/Badges/XP/Level are now REAL, computed from
-// this user's actual QuestProgress (see UserStats + computeUserStats).
-// Rank and Streak are deliberately shown as "not available yet" rather
-// than a fabricated number -- see the class doc comment on UserStats.
+// Everything on the dashboard is real: points, quests, badges, XP and level
+// come from this user's QuestProgress (see UserStats + computeUserStats),
+// the rank chip from the all-time leaderboard, and Featured Locations from
+// the admin-managed locations and quests in Firestore. Nothing is shown
+// that the app can't back with data, and every button goes somewhere.
 // ---------------------------------------------------------------------------
 
 const _studentFeatureThreshold = 1000;
 
-class _FeaturedLocation {
-  final String name;
-  final int quests;
-  final String theme;
-  const _FeaturedLocation(this.name, this.quests, this.theme);
-}
+/// How many places Featured Locations shows at most.
+const _maxFeaturedPlaces = 5;
 
-const _featuredLocations = [
-  _FeaturedLocation('Pantai UMS', 3, 'beach'),
-  _FeaturedLocation('Library', 2, 'library'),
-  _FeaturedLocation('Eco Trail', 4, 'forest'),
-];
+/// A real campus location with quests this player can play there.
+class _FeaturedPlace {
+  final String locationId;
+  final String name;
+  final int questCount;
+  final String theme;
+  const _FeaturedPlace(this.locationId, this.name, this.questCount, this.theme);
+}
 
 class _QuickAction {
   final String label;
@@ -57,15 +57,9 @@ class _QuickAction {
   const _QuickAction(this.label, this.icon);
 }
 
-const _studentActions = [
-  _QuickAction('Explore', Icons.explore),
-  _QuickAction('Quests', Icons.bolt),
-  _QuickAction('Rewards', Icons.emoji_events_outlined),
-  _QuickAction('Student', Icons.school),
-  _QuickAction('Ranks', Icons.leaderboard),
-];
-
-const _externalActions = [
+// Every action opens a real screen. A "Student" action comes back once the
+// student features it would open exist.
+const _quickActions = [
   _QuickAction('Explore', Icons.explore),
   _QuickAction('Quests', Icons.bolt),
   _QuickAction('Rewards', Icons.emoji_events_outlined),
@@ -107,9 +101,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final QuestProgressService _progressService = QuestProgressService();
   final LeaderboardService _leaderboardService = LeaderboardService();
   final NotificationsService _notificationsService = NotificationsService();
+  final LocationsService _locationsService = LocationsService();
   int _unreadNotifications = 0;
   List<CampusQuest> _todaysQuests = [];
+  List<_FeaturedPlace> _featuredPlaces = [];
   bool _isLoadingQuests = true;
+
+  /// This player's place on the all-time leaderboard; null for guests,
+  /// before it loads, or when they have no entry yet.
+  int? _myRank;
   UserStats _userStats = const UserStats();
   bool _hasLoadedStatsOnce = false;
 
@@ -210,9 +210,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
           frameId: auth.userProfile?.equippedFrameId,
         );
       }
+
+      // The rank chip: read after the sync above, so it counts this
+      // player's latest points. Same ranking as the Ranks tab's All Time.
+      if (!auth.isGuest) await _loadMyRank(userId);
     } catch (_) {
       // Non-fatal: dashboard just keeps showing zeros until this resolves.
     }
+  }
+
+  Future<void> _loadMyRank(String userId) async {
+    try {
+      final entries = await _leaderboardService.fetchLeaderboard(LeaderboardPeriod.allTime);
+      final index = entries.indexWhere((e) => e.userId == userId);
+      if (mounted) setState(() => _myRank = index < 0 ? null : index + 1);
+    } catch (_) {
+      // Non-fatal: the chip just stays hidden.
+    }
+  }
+
+  /// Real places with the most quests this player can still do there, from the
+  /// same quest list as Today's Quests. Places are the admin-managed
+  /// locations; a quest counts for the place it is linked to.
+  Future<List<_FeaturedPlace>> _featuredPlacesFor(List<CampusQuest> playable) async {
+    final byLocation = <String, List<CampusQuest>>{};
+    for (final quest in playable) {
+      final id = quest.locationId;
+      if (id == null || id.isEmpty) continue;
+      (byLocation[id] ??= []).add(quest);
+    }
+    if (byLocation.isEmpty) return [];
+
+    final locations = await _locationsService.fetchAllLocations();
+    final places = [
+      for (final location in locations)
+        if (byLocation[location.id] case final quests?)
+          _FeaturedPlace(location.id, location.name, quests.length, quests.first.theme),
+    ];
+    places.sort((a, b) {
+      final byCount = b.questCount.compareTo(a.questCount);
+      return byCount != 0 ? byCount : a.name.compareTo(b.name);
+    });
+    return places.take(_maxFeaturedPlaces).toList();
   }
 
   Future<void> _loadTodaysQuests() async {
@@ -229,19 +268,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       if (!mounted) return;
       final isStudent = context.read<AuthService>().userProfile?.userType == UserType.student;
+      // External users never see student-only quests here -- same rule as
+      // the Quests tab itself, enforced independently since this fetches
+      // its own quest list rather than sharing QuestsScreen's.
+      final visible = resolvedQuests.where((q) => !q.isStudentOnly || isStudent).toList();
       setState(() {
         // "Today's Quests" shows the daily ones, same as the Quests tab's
         // default view -- capped at 3 so the dashboard stays a summary,
-        // not a full duplicate of the Quests tab. External users never
-        // see student-only quests here either -- same rule as the Quests
-        // tab itself, just enforced independently since this fetches its
-        // own quest list rather than sharing QuestsScreen's.
-        _todaysQuests = resolvedQuests
-            .where((q) => q.frequency == 'daily')
-            .where((q) => !q.isStudentOnly || isStudent)
-            .take(3)
-            .toList();
+        // not a full duplicate of the Quests tab.
+        _todaysQuests = visible.where((q) => q.frequency == 'daily').take(3).toList();
       });
+
+      // Featured Locations loads after, so it never holds up the quests.
+      // A place counts the quests the player can still do there: not
+      // locked and not already completed.
+      try {
+        final open = visible.where((q) => q.state != 'locked' && q.state != 'completed').toList();
+        final featured = await _featuredPlacesFor(open);
+        if (mounted) setState(() => _featuredPlaces = featured);
+      } catch (_) {
+        // Non-fatal: Featured Locations keeps what it had (or stays hidden).
+      }
     } catch (_) {
       // Non-fatal for the dashboard -- the Quests tab is the real source
       // of truth and will show its own error if Firestore is unreachable.
@@ -275,6 +322,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// A dashboard quest opens that quest, like a card in the Quests tab.
+  Future<void> _openQuest(CampusQuest quest) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest)));
+    _loadTodaysQuests();
+    _loadUserStats();
+  }
+
+  /// A Featured Locations tile opens the map on that place, with its card.
+  Future<void> _openPlace(String locationId) async {
+    await openCampusMap(context, focusLocationId: locationId);
+    _loadTodaysQuests();
+    _loadUserStats();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -283,7 +344,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final isStudent = profile?.userType == UserType.student;
 
     final stats = _userStats;
-    final actions = isStudent ? _studentActions : _externalActions;
     final greeting = _getTimeGreeting();
 
     // The mockup shows the student header personalized with the student's
@@ -325,7 +385,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onNotificationsTap: _openNotifications,
                   ),
                 ),
-                _LevelCard(isStudent: isStudent, stats: stats, xpPercent: xpPercent),
+                _LevelCard(
+                  isStudent: isStudent,
+                  stats: stats,
+                  xpPercent: xpPercent,
+                  rank: _myRank,
+                  onRankTap: () => _handleNavTap('Ranks'),
+                ),
                 Transform.translate(
                   offset: const Offset(0, -20),
                   child: Container(
@@ -343,15 +409,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                         _QuickActions(
                           colors: colors,
-                          actions: actions,
+                          actions: _quickActions,
                           onTap: (label) async {
-                            if (label == 'Rewards') {
-                              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen()));
-                              _loadUserStats();
-                            } else if (label == 'Ranks') {
-                              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
+                            switch (label) {
+                              case 'Explore':
+                                await _handleNavTap('Map');
+                              case 'Quests':
+                                await _handleNavTap('Quests');
+                              case 'Rewards':
+                                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen()));
+                                _loadUserStats();
+                              case 'Ranks':
+                                await _handleNavTap('Ranks');
                             }
-                            // Explore/Student: not built yet.
                           },
                         ),
                         if (isStudent) ...[
@@ -366,12 +436,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const SizedBox(height: 16),
                         _DailyChallengeCard(completedToday: stats.questsCompletedToday),
                         const SizedBox(height: 24),
-                        _FeaturedLocationsSection(colors: colors),
-                        const SizedBox(height: 24),
+                        if (_featuredPlaces.isNotEmpty) ...[
+                          _FeaturedLocationsSection(
+                            colors: colors,
+                            places: _featuredPlaces,
+                            onOpenMap: () => _handleNavTap('Map'),
+                            onOpenPlace: _openPlace,
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                         _TodaysQuestsSection(
                           colors: colors,
                           quests: _todaysQuests,
                           isLoading: _isLoadingQuests,
+                          onOpenQuest: _openQuest,
                           onSeeAll: () async {
                             await Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => const QuestsScreen()),
@@ -648,11 +726,22 @@ class _DashboardHeader extends StatelessWidget {
 }
 
 class _LevelCard extends StatelessWidget {
-  const _LevelCard({required this.isStudent, required this.stats, required this.xpPercent});
+  const _LevelCard({
+    required this.isStudent,
+    required this.stats,
+    required this.xpPercent,
+    required this.rank,
+    required this.onRankTap,
+  });
 
   final bool isStudent;
   final UserStats stats;
   final int xpPercent;
+
+  /// All-time leaderboard place; the chip is hidden while this is null
+  /// (guests, still loading, or no entry yet).
+  final int? rank;
+  final VoidCallback onRankTap;
 
   @override
   Widget build(BuildContext context) {
@@ -691,23 +780,10 @@ class _LevelCard extends StatelessWidget {
               Expanded(
                 child: Text('Level ${stats.level} Explorer', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.trending_up, size: 13, color: Color(0xFFBAF5D6)),
-                    const SizedBox(width: 5),
-                    // No leaderboard/ranking system exists yet -- this
-                    // honestly says so rather than showing a fabricated
-                    // "Rank #N". A real Ranks module (comparing all users)
-                    // is planned as its own separate feature.
-                    const Text('Unranked', style: TextStyle(color: Color(0xFFBAF5D6), fontWeight: FontWeight.w800, fontSize: 12)),
-                  ],
-                ),
-              ),
+              if (rank != null) ...[
+                const SizedBox(width: 8),
+                _RankChip(rank: rank!, onTap: onRankTap),
+              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -740,6 +816,49 @@ class _LevelCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Rank #N" on the level card; opens the Ranks tab. The visible pill is
+/// small, but the tap area is at least 48 px tall.
+class _RankChip extends StatelessWidget {
+  const _RankChip({required this.rank, required this.onTap});
+
+  final int rank;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const color = Color(0xFFBAF5D6);
+    return Semantics(
+      button: true,
+      label: 'Rank $rank on the leaderboard. Open Ranks.',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.leaderboard, size: 13, color: color),
+                  const SizedBox(width: 5),
+                  Text('Rank #$rank', style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.chevron_right, size: 15, color: color),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -956,8 +1075,16 @@ class _DailyChallengeCard extends StatelessWidget {
 }
 
 class _FeaturedLocationsSection extends StatelessWidget {
-  const _FeaturedLocationsSection({required this.colors});
+  const _FeaturedLocationsSection({
+    required this.colors,
+    required this.places,
+    required this.onOpenMap,
+    required this.onOpenPlace,
+  });
   final AppColors colors;
+  final List<_FeaturedPlace> places;
+  final VoidCallback onOpenMap;
+  final ValueChanged<String> onOpenPlace;
 
   @override
   Widget build(BuildContext context) {
@@ -973,7 +1100,7 @@ class _FeaturedLocationsSection extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             TextButton(
-              onPressed: () => openCampusMap(context),
+              onPressed: onOpenMap,
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
               child: const Text('Open Map →', style: TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w800, fontSize: 13)),
             ),
@@ -986,35 +1113,49 @@ class _FeaturedLocationsSection extends StatelessWidget {
           height: math.max(92.0, 20 + 24 + textScaler.scale(13) * 1.2 * 2 + textScaler.scale(11) * 1.3 + 4),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: _featuredLocations.length,
+            itemCount: places.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
-              final location = _featuredLocations[index];
-              final style = campusThemeStyle(location.theme);
-              return Container(
-                width: 128,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: style.gradient,
-                  ),
+              final place = places[index];
+              final style = campusThemeStyle(place.theme);
+              final questsLabel = place.questCount == 1 ? '1 quest' : '${place.questCount} quests';
+              return Semantics(
+                button: true,
+                label: '${place.name}, $questsLabel. Open on the map.',
+                excludeSemantics: true,
+                child: Material(
                   borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 24)),
-                    const Spacer(),
-                    Text(
-                      location.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                  clipBehavior: Clip.antiAlias,
+                  child: Ink(
+                    width: 128,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: style.gradient,
+                      ),
                     ),
-                    Text('${location.quests} quests', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11)),
-                  ],
+                    child: InkWell(
+                      onTap: () => onOpenPlace(place.locationId),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 24)),
+                            const Spacer(),
+                            Text(
+                              place.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                            ),
+                            Text(questsLabel, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               );
             },
@@ -1030,12 +1171,14 @@ class _TodaysQuestsSection extends StatelessWidget {
     required this.colors,
     required this.quests,
     required this.isLoading,
+    required this.onOpenQuest,
     required this.onSeeAll,
   });
 
   final AppColors colors;
   final List<CampusQuest> quests;
   final bool isLoading;
+  final ValueChanged<CampusQuest> onOpenQuest;
   final VoidCallback onSeeAll;
 
   @override
@@ -1071,7 +1214,7 @@ class _TodaysQuestsSection extends StatelessWidget {
         else
           ...quests.map((quest) => Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: QuestCard(quest: quest, onTap: onSeeAll),
+                child: QuestCard(quest: quest, onTap: () => onOpenQuest(quest)),
               )),
       ],
     );
