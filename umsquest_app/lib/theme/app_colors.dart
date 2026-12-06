@@ -97,6 +97,43 @@ class AppColors {
   Color get successBorder => isDark ? const Color(0xFF2E5A44) : const Color(0xFFBEEBD1);
   Color get warningBorder => isDark ? const Color(0xFF5A4720) : const Color(0xFFF5D98B);
 
+  // --- Glossy game style (DESIGN.md, "Gloss, glow and scrim") -------------
+
+  /// Quick-action tiles: each action keeps its own colour for its icon and
+  /// glow (3:1 or better on the tile). Quests uses the theme colour.
+  Color get actionExplore => isDark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
+  Color get actionQuests => accentText;
+  Color get actionRewards => isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+  Color get actionRanks => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF2563EB);
+
+  /// The thin highlight along a game card's top edge, as if lit from above.
+  Color get cardHighlight => Colors.white.withValues(alpha: isDark ? 0.07 : 0.9);
+
+  /// A game card's fill: the card colour, a touch lighter at the top.
+  List<Color> get cardGloss => isDark
+      ? [Color.lerp(cardBackground, Colors.white, 0.045)!, cardBackground]
+      : [cardBackground, Color.lerp(cardBackground, cardBackgroundSubtle, 0.55)!];
+
+  /// A soft glow in [color] under a card or tile; tighter while [pressed].
+  BoxShadow glowOf(Color color, {bool pressed = false}) => BoxShadow(
+        color: color.withValues(alpha: isDark ? 0.40 : 0.28),
+        blurRadius: pressed ? 8 : 18,
+        offset: Offset(0, pressed ? 2 : 6),
+      );
+
+  /// Over a photo or theme artwork, from clear to dark at the bottom, so
+  /// white text on it reads at 4.5:1 or better. Same in both modes.
+  static const photoScrim = [Color(0x00000000), Color(0xB8000000)];
+
+  /// The wash behind pills at the top of a picture.
+  static const photoTopWash = [Color(0x59000000), Color(0x00000000)];
+
+  /// The code-drawn pattern on a theme card with no photo.
+  static const patternInk = Color(0x1FFFFFFF);
+
+  /// The bright middle of a shine sweep.
+  static const shine = Color(0x59FFFFFF);
+
   /// Neutral information: an upcoming event, feedback that was reviewed.
   Color get infoBackground => isDark ? const Color(0xFF172A46) : const Color(0xFFE8F0FF);
   Color get infoText => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF2952CC);

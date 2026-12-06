@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'count_up_text.dart';
 
 /// What a [StatChip] counts, which sets its colour: XP is amber, points are
 /// blue, time is violet, and everything else (quests, badges, streak,
@@ -18,7 +19,9 @@ enum StatTone { neutral, xp, points, time }
 ///   with a treasure-gold icon.
 ///
 /// Value and label stay on one line and shrink a little rather than wrap,
-/// so a row still fits a 320 px phone at text scale 1.3.
+/// so a row still fits a 320 px phone at text scale 1.3. A plain whole
+/// number counts up to its value (CountUpText); "+50 XP" or "10 min" are
+/// shown as they are.
 class StatChip extends StatelessWidget {
   const StatChip({
     super.key,
@@ -65,6 +68,8 @@ class StatChip extends StatelessWidget {
       labelColor = colors.textSecondary;
     }
 
+    final valueStyle = TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.2, color: valueColor);
+    final number = int.tryParse(value);
     final content = Semantics(
       label: '$label: $value',
       excludeSemantics: true,
@@ -75,7 +80,7 @@ class StatChip extends StatelessWidget {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(value, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.2, color: valueColor)),
+            child: number != null ? CountUpText(number, style: valueStyle) : Text(value, maxLines: 1, style: valueStyle),
           ),
           const SizedBox(height: 1),
           FittedBox(

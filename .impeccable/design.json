@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:20:40+00:00",
+  "generatedAt": "2026-12-06T14:33:10+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -1086,7 +1086,7 @@
       "name": "App Photo Card",
       "kind": "card",
       "refersTo": "app-photo-card",
-      "description": "GamePhotoCard: the cover photo (or theme gradient with a code-drawn contour pattern) under a dark scrim, pills on a dark wash, a solid info panel and a compact Go button.",
+      "description": "QuestCard on GameCard with CampusArtwork: the cover photo (or theme gradient with a code-drawn contour pattern) under a dark scrim, pills on a dark wash, a solid info panel and a compact Go button.",
       "html": "<div class=\"ds-pcard\"><div class=\"pic\"><span class=\"pills\"><u>Easy</u><u>Daily</u></span><strong>Library Scholar</strong></div><div class=\"info\"><small>GPS Check-In &middot; UMS Library</small><button>Go</button></div></div>",
       "css": ".ds-pcard { font-family: Roboto, system-ui, sans-serif; width: 300px; border-radius: 22px; overflow: hidden; background: #fff; border: 1px solid #E5EFE9; box-shadow: 0 6px 18px rgba(18,124,88,0.18); } .ds-pcard .pic { position: relative; height: 120px; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.72)), repeating-radial-gradient(circle at 30% 120%, rgba(255,255,255,0) 0 14px, rgba(255,255,255,0.12) 14px 15px), linear-gradient(135deg, #F6B23E, #7A3E0A); } .ds-pcard .pills { display: flex; gap: 6px; } .ds-pcard u { text-decoration: none; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,0.35); font-size: 11px; font-weight: 800; } .ds-pcard strong { font-size: 18px; font-weight: 800; } .ds-pcard .info { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; } .ds-pcard small { color: #6B7280; font-size: 12.5px; font-weight: 700; } .ds-pcard button { min-width: 48px; min-height: 36px; padding: 8px 16px; border: none; border-radius: 999px; color: #fff; font-weight: 800; background: linear-gradient(180deg, #24AC7A, #127C58); box-shadow: 0 3px 0 #0B5A3E; }"
     },

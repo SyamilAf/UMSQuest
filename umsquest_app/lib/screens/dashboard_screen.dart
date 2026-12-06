@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -16,11 +17,17 @@ import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/action_tile.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart' show CooldownBuilder;
+import '../widgets/campus_artwork.dart';
 import '../widgets/campus_theme.dart';
-import '../theme/game_haptics.dart';
+import '../widgets/game_button.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/game_pressable.dart';
+import '../theme/game_motion.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../widgets/stat_chip.dart';
@@ -53,22 +60,33 @@ class _FeaturedPlace {
   final String name;
   final int questCount;
   final String theme;
-  const _FeaturedPlace(this.locationId, this.name, this.questCount, this.theme);
+
+  /// The organiser's cover photo, when the place has one.
+  final Uint8List? photo;
+  const _FeaturedPlace(this.locationId, this.name, this.questCount, this.theme, this.photo);
 }
 
 class _QuickAction {
   final String label;
   final IconData icon;
-  const _QuickAction(this.label, this.icon);
+
+  /// Each action's own colour (DESIGN.md, "Action tile colours").
+  final Color Function(AppColors colors) color;
+  const _QuickAction(this.label, this.icon, this.color);
 }
+
+Color _exploreColor(AppColors c) => c.actionExplore;
+Color _questsColor(AppColors c) => c.actionQuests;
+Color _rewardsColor(AppColors c) => c.actionRewards;
+Color _ranksColor(AppColors c) => c.actionRanks;
 
 // Every action opens a real screen. A "Student" action comes back once the
 // student features it would open exist.
 const _quickActions = [
-  _QuickAction('Explore', Icons.explore),
-  _QuickAction('Quests', Icons.bolt),
-  _QuickAction('Rewards', Icons.emoji_events_outlined),
-  _QuickAction('Ranks', Icons.leaderboard),
+  _QuickAction('Explore', Icons.explore, _exploreColor),
+  _QuickAction('Quests', Icons.bolt, _questsColor),
+  _QuickAction('Rewards', Icons.emoji_events_rounded, _rewardsColor),
+  _QuickAction('Ranks', Icons.leaderboard_rounded, _ranksColor),
 ];
 
 String _toDisplayFirstName(String? fullName) {
@@ -260,7 +278,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final places = [
       for (final location in locations)
         if (byLocation[location.id] case final quests?)
-          _FeaturedPlace(location.id, location.name, quests.length, quests.first.theme),
+          _FeaturedPlace(location.id, location.name, quests.length, quests.first.theme, location.coverThumbBytes),
     ];
     places.sort((a, b) {
       final byCount = b.questCount.compareTo(a.questCount);
@@ -417,74 +435,67 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   nextQuest: _nextQuest,
                   onOpenQuest: _openQuest,
                 ),
-                Transform.translate(
-                  offset: const Offset(0, -20),
-                  child: Container(
-                    padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 22, AppLayout.pagePadding(context), 8),
-                    decoration: BoxDecoration(
-                      color: colors.scaffoldBackground,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (auth.needsVisitorEmailVerification && !auth.verifyBannerDismissed) ...[
-                          _VerifyEmailBanner(colors: colors, email: auth.currentUser?.email ?? ''),
-                          const SizedBox(height: 16),
-                        ],
-                        _QuickActions(
-                          colors: colors,
-                          actions: _quickActions,
-                          onTap: (label) async {
-                            switch (label) {
-                              case 'Explore':
-                                await _handleNavTap('Map');
-                              case 'Quests':
-                                await _handleNavTap('Quests');
-                              case 'Rewards':
-                                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen()));
-                                _loadUserStats();
-                              case 'Ranks':
-                                await _handleNavTap('Ranks');
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        _DailyChallengeCard(colors: colors, completedToday: stats.questsCompletedToday),
-                        if (isStudent) ...[
-                          const SizedBox(height: 12),
-                          _StudentFeaturesCard(
-                            colors: colors,
-                            unlocked: studentFeaturesUnlocked,
-                            points: stats.totalPoints,
-                            percent: studentFeaturesPercent,
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        _TodaysQuestsSection(
-                          colors: colors,
-                          quests: _todaysQuests,
-                          isLoading: _isLoadingQuests,
-                          onOpenQuest: _openQuest,
-                          onSeeAll: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const QuestsScreen()),
-                            );
-                            _loadTodaysQuests();
-                            _loadUserStats();
-                          },
-                        ),
-                        if (_featuredPlaces.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          _FeaturedLocationsSection(
-                            colors: colors,
-                            places: _featuredPlaces,
-                            onOpenMap: () => _handleNavTap('Map'),
-                            onOpenPlace: _openPlace,
-                          ),
-                        ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 20, AppLayout.pagePadding(context), 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (auth.needsVisitorEmailVerification && !auth.verifyBannerDismissed) ...[
+                        _VerifyEmailBanner(colors: colors, email: auth.currentUser?.email ?? ''),
+                        const SizedBox(height: 16),
                       ],
-                    ),
+                      _QuickActions(
+                        colors: colors,
+                        actions: _quickActions,
+                        onTap: (label) async {
+                          switch (label) {
+                            case 'Explore':
+                              await _handleNavTap('Map');
+                            case 'Quests':
+                              await _handleNavTap('Quests');
+                            case 'Rewards':
+                              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen()));
+                              _loadUserStats();
+                            case 'Ranks':
+                              await _handleNavTap('Ranks');
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      _DailyChallengeCard(colors: colors, completedToday: stats.questsCompletedToday),
+                      if (isStudent) ...[
+                        const SizedBox(height: 12),
+                        _StudentFeaturesCard(
+                          colors: colors,
+                          unlocked: studentFeaturesUnlocked,
+                          points: stats.totalPoints,
+                          percent: studentFeaturesPercent,
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      _TodaysQuestsSection(
+                        colors: colors,
+                        quests: _todaysQuests,
+                        isLoading: _isLoadingQuests,
+                        onOpenQuest: _openQuest,
+                        onSeeAll: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const QuestsScreen()),
+                          );
+                          _loadTodaysQuests();
+                          _loadUserStats();
+                        },
+                      ),
+                      if (_featuredPlaces.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _FeaturedLocationsSection(
+                          colors: colors,
+                          places: _featuredPlaces,
+                          onOpenMap: () => _handleNavTap('Map'),
+                          onOpenPlace: _openPlace,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -780,59 +791,51 @@ class _LevelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quest = nextQuest;
-    // The dashboard's one hero: the player's progress and the next thing
-    // to do. Everything under it is a flat card.
-    // This card is intentionally the SAME in both light and dark mode --
-    // it's already a dark green gradient brand element, not part of the
-    // surrounding page chrome, so it doesn't need a theme-dependent
-    // variant (same reasoning as the header banner across the app).
+    // The dashboard's one hero (GameCard.hero): the player's progress and
+    // the next thing to do. The same in light and dark mode; it follows the
+    // App Theme reward.
     final side = AppLayout.pagePadding(context);
-    return Container(
-      margin: EdgeInsets.fromLTRB(side, 16, side, 0),
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-        ),
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PlayerIdentity.row(
-            isStudent: isStudent,
-            level: stats.level,
-            title: title,
-            initial: avatarInitial,
-            photoBase64: photoBase64,
-            frameId: frameId,
-            rank: rank,
-            onRankTap: onRankTap,
-            xpIntoLevel: stats.xpIntoCurrentLevel,
-            xpForLevel: stats.xpTargetForCurrentLevel,
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(child: StatChip(icon: Icons.star, value: '${stats.totalPoints}', label: 'Points', onDark: true)),
-              Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${stats.questsCompletedCount}', label: 'Quests', onDark: true)),
-              Expanded(child: StatChip(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges', onDark: true)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+      child: GameCard.hero(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PlayerIdentity.row(
+              isStudent: isStudent,
+              level: stats.level,
+              title: title,
+              initial: avatarInitial,
+              photoBase64: photoBase64,
+              frameId: frameId,
+              rank: rank,
+              onRankTap: onRankTap,
+              xpIntoLevel: stats.xpIntoCurrentLevel,
+              xpForLevel: stats.xpTargetForCurrentLevel,
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(child: StatChip(icon: Icons.star, value: '${stats.totalPoints}', label: 'Points', onDark: true)),
+                Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${stats.questsCompletedCount}', label: 'Quests', onDark: true)),
+                Expanded(child: StatChip(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges', onDark: true)),
+              ],
+            ),
+            if (quest != null) ...[
+              const SizedBox(height: 18),
+              _NextQuestRow(quest: quest, onTap: () => onOpenQuest(quest)),
             ],
-          ),
-          if (quest != null) ...[
-            const SizedBox(height: 18),
-            _NextQuestRow(quest: quest, onTap: () => onOpenQuest(quest)),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The hero's call to action: today's next quest, its reward and a
-/// treasure-gold Play pill. The whole row is one 48 px+ tap target.
+/// The hero's call to action: today's next quest in a lighter panel (its
+/// cover photo or theme artwork, the name and reward) with the gold Play
+/// button, which shines. The whole panel is one tap target and squashes
+/// when pressed.
 class _NextQuestRow extends StatelessWidget {
   const _NextQuestRow({required this.quest, required this.onTap});
 
@@ -841,85 +844,71 @@ class _NextQuestRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = campusThemeStyle(quest.theme);
-    // On a narrow phone the pill is just the play icon, so the name has room.
+    // On a narrow phone the Play button is just its icon, so the name has room.
     final compact = AppLayout.isCompact(context);
     final reward = [
       if (quest.xpReward > 0) '+${quest.xpReward} XP',
       if (quest.points > 0) '+${quest.points} pts',
     ].join('  ·  ');
-    return Semantics(
-      button: true,
-      label: 'Next quest: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. Play',
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: () {
-            GameHaptics.press();
-            onTap();
-          },
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(questModeIcon(quest.mode), color: Colors.white, size: 22),
+    return GamePressable(
+      onTap: onTap,
+      semanticLabel: 'Next quest: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. Play',
+      builder: (context, pressed) => AnimatedContainer(
+        duration: GameMotion.of(context, GameMotion.press),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: pressed ? 0.18 : 0.13),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: 58,
+                height: 58,
+                child: CampusArtwork(
+                  theme: quest.theme,
+                  seed: CampusArtwork.seedOf(quest.id),
+                  photo: quest.coverThumbBytes,
+                  iconSize: 30,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'NEXT QUEST',
-                        style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        quest.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.25),
-                      ),
-                      if (reward.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          reward,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w700, fontSize: 12.5),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: 10),
-                  decoration: BoxDecoration(color: AppColors.treasureGold, borderRadius: BorderRadius.circular(999)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.play_arrow_rounded, size: 18, color: AppColors.treasureInk),
-                      if (!compact) ...const [
-                        SizedBox(width: 2),
-                        Text('Play', style: TextStyle(color: AppColors.treasureInk, fontWeight: FontWeight.w900, fontSize: 13.5)),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'NEXT QUEST',
+                    style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    quest.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, height: 1.2),
+                  ),
+                  if (reward.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      reward,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 12.5),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            ExcludeSemantics(
+              child: GameButton.gold(label: 'Play', onPressed: onTap, shine: true, iconOnly: compact),
+            ),
+          ],
         ),
       ),
     );
@@ -935,33 +924,22 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      // Flexible: the same spacing as before when they fit; on a narrow
-      // phone with large text each gets an equal share and its label shrinks.
-      children: actions.map((action) {
-        return Flexible(
-          child: InkWell(
-            onTap: () => onTap(action.label),
-            borderRadius: BorderRadius.circular(18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(18)),
-                  child: Icon(action.icon, color: AppColors.brandGreen, size: 22),
-                ),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(action.label, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-                ),
-              ],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      // Each tile gets an equal share; on a narrow phone with large text the
+      // tiles and labels shrink a little rather than overflow.
+      children: [
+        for (var i = 0; i < actions.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: ActionTile(
+              icon: actions[i].icon,
+              label: actions[i].label,
+              color: actions[i].color(colors),
+              onTap: () => onTap(actions[i].label),
             ),
           ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 }
@@ -975,13 +953,8 @@ class _StudentFeaturesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.cardBorder),
-      ),
+    return GameCard(
+      accent: colors.studentText,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1046,20 +1019,15 @@ class _DailyChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A flat secondary card (DESIGN.md: one hero per screen). The streak
-    // amber marks it; once the goal is met it turns to the success green.
+    // A secondary GameCard (DESIGN.md: one hero per screen) glowing in the
+    // streak amber; once the goal is met it turns to the success green.
     final resetsLabel = dailyResetLabel().replaceFirst('New daily quests', 'New');
     final progress = (completedToday / _dailyGoal).clamp(0, 1).toDouble();
     final goalReached = completedToday >= _dailyGoal;
     final accent = goalReached ? colors.successText : colors.warningText;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.cardBorder),
-      ),
+    return GameCard(
+      accent: accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1146,52 +1114,62 @@ class _FeaturedLocationsSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          // 92 at normal text size; taller with larger text, so a two-line
-          // name still fits.
-          height: math.max(92.0, 20 + 24 + textScaler.scale(13) * 1.2 * 2 + textScaler.scale(11) * 1.3 + 4),
+          // 104 at normal text size; taller with larger text, so a two-line
+          // name still fits. The extra bottom room is for the glow.
+          height: math.max(104.0, 20 + 24 + textScaler.scale(13) * 1.2 * 2 + textScaler.scale(11) * 1.3 + 16),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.only(bottom: 12),
             itemCount: places.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               final place = places[index];
               final style = campusThemeStyle(place.theme);
               final questsLabel = place.questCount == 1 ? '1 quest' : '${place.questCount} quests';
-              return Semantics(
-                button: true,
-                label: '${place.name}, $questsLabel. Open on the map.',
-                excludeSemantics: true,
-                child: Material(
-                  borderRadius: BorderRadius.circular(18),
-                  clipBehavior: Clip.antiAlias,
-                  child: Ink(
-                    width: 128,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: style.gradient,
-                      ),
-                    ),
-                    child: InkWell(
-                      onTap: () => onOpenPlace(place.locationId),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 24)),
-                            const Spacer(),
-                            Text(
-                              place.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
-                            ),
-                            Text(questsLabel, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11)),
-                          ],
+              // No entrance animation here: this strip scrolls sideways and
+              // builds lazily, so it would replay while scrolling.
+              return GamePressable(
+                onTap: () => onOpenPlace(place.locationId),
+                semanticLabel: '${place.name}, $questsLabel. Open on the map.',
+                builder: (context, pressed) => AnimatedContainer(
+                  duration: GameMotion.of(context, GameMotion.press),
+                  width: 136,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [colors.glowOf(style.gradient.first, pressed: pressed)],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CampusArtwork(
+                          theme: place.theme,
+                          seed: CampusArtwork.seedOf(place.locationId),
+                          photo: place.photo,
+                          iconSize: 0,
+                          scrim: true,
                         ),
-                      ),
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (place.photo == null)
+                                Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 22)),
+                              const Spacer(),
+                              Text(
+                                place.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5, height: 1.2),
+                              ),
+                              Text(questsLabel, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 11, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1251,10 +1229,14 @@ class _TodaysQuestsSection extends StatelessWidget {
             child: Text('No quests yet -- check back soon!', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
           )
         else
-          ...quests.map((quest) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: QuestCard(quest: quest, onTap: () => onOpenQuest(quest)),
-              )),
+          for (var i = 0; i < quests.length; i++)
+            GameEntrance(
+              index: i,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: QuestCard(quest: quests[i], onTap: () => onOpenQuest(quests[i])),
+              ),
+            ),
       ],
     );
   }

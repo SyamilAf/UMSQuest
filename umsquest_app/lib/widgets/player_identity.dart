@@ -92,6 +92,17 @@ class PlayerIdentity extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 3)),
         child: avatar,
       );
+    } else {
+      // The glow ring: a thin light rim and a soft treasure-gold glow.
+      avatar = Container(
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 2),
+          boxShadow: [BoxShadow(color: AppColors.treasureGold.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 4))],
+        ),
+        child: avatar,
+      );
     }
     avatar = Stack(
       clipBehavior: Clip.none,
