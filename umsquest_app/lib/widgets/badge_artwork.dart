@@ -7,7 +7,7 @@ import '../models/campus_quest.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import 'badge_theme.dart';
-import 'game_button.dart';
+import 'reward_moment.dart';
 
 /// Ring colour for each rarity set in Badge Management.
 Color rarityColor(String rarity) {
@@ -295,87 +295,22 @@ Future<void> showBadgeDetailSheet(
   );
 }
 
-/// "Badge unlocked!" -- one celebration card per new badge, in turn.
+/// "New badge!" -- the full-screen reward moment, one per new badge, in
+/// turn (see reward_moment.dart).
 Future<void> showBadgesUnlocked(BuildContext context, List<CampusBadge> badges) async {
   for (var i = 0; i < badges.length; i++) {
     if (!context.mounted) return;
     final badge = badges[i];
-    final isLast = i == badges.length - 1;
-    await showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close',
-      barrierColor: Colors.black.withValues(alpha: 0.72),
-      transitionDuration: const Duration(milliseconds: 320),
-      transitionBuilder: (context, animation, _, child) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutBack);
-        return FadeTransition(opacity: animation, child: ScaleTransition(scale: curved, child: child));
-      },
-      pageBuilder: (dialogContext, _, __) {
-        final colors = AppColors.of(dialogContext);
-        final color = rarityColor(badge.rarity);
-        // Scrolls when taller than the screen (landscape, large text) and
-        // keeps to a phone-card width.
-        return SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Material(
-                  color: colors.cardBackground,
-                  borderRadius: BorderRadius.circular(26),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'BADGE UNLOCKED!',
-                          style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1.2),
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]),
-                          ),
-                          child: BadgeArtwork(badge: badge, earned: true, size: 140),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          badge.name,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
-                        ),
-                        if (badge.description.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            badge.description,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13.5, height: 1.4, color: colors.textSecondary),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        GameButton(
-                          label: isLast ? 'Awesome!' : 'Next (${badges.length - i - 1} more)',
-                          onPressed: () => Navigator.of(dialogContext).pop(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+    final remaining = badges.length - i - 1;
+    await showRewardMoment(
+      context,
+      eyebrow: 'NEW BADGE!',
+      title: badge.name,
+      subtitle: '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}',
+      body: badge.description.isEmpty ? null : badge.description,
+      art: BadgeArtwork(badge: badge, earned: true, size: 140),
+      glow: rarityColor(badge.rarity),
+      doneLabel: remaining == 0 ? 'Awesome!' : 'Next ($remaining more)',
     );
   }
 }

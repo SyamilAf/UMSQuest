@@ -26,6 +26,7 @@ import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
+import '../widgets/reward_moment.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
 import '../map/open_campus_map.dart';
@@ -225,17 +226,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
         // Not critical.
       }
 
-      if (reward.rewardType == 'certificate') {
-        _showMessage('${reward.name} claimed!', action: SnackBarAction(label: 'View', onPressed: () => _openCertificate(reward, claim)));
-      } else if (reward.rewardType == 'profile_frame') {
-        _showMessage('${reward.name} claimed!', action: SnackBarAction(label: 'Wear it', onPressed: () => _setFrame(reward.id)));
-      } else if (reward.rewardType == 'app_theme') {
-        _showMessage('${reward.name} claimed!', action: SnackBarAction(label: 'Apply', onPressed: () => _setTheme(reward)));
-      } else if (reward.rewardType == 'challenge_access' || reward.rewardType == 'memory_album') {
-        _showMessage('${reward.name} claimed!', action: SnackBarAction(label: 'Open', onPressed: () => _openReward(reward)));
-      } else {
-        _showMessage('${reward.name} claimed!');
-      }
+      if (!mounted) return;
+      setState(() => _isClaiming = false);
+      await _celebrateClaim(reward, claim, pointsLeft: available - reward.pointsCost);
     } on StateError catch (error) {
       _showMessage(error.message);
       _load();
@@ -244,6 +237,41 @@ class _RewardsScreenState extends State<RewardsScreen> {
     } finally {
       if (mounted) setState(() => _isClaiming = false);
     }
+  }
+
+  /// The full-screen "Reward unlocked!" moment, with the one thing to do
+  /// with this reward as its main button.
+  Future<void> _celebrateClaim(CampusReward reward, UserReward claim, {required int pointsLeft}) async {
+    final (String? label, IconData? icon, VoidCallback? use) = switch (reward.rewardType) {
+      'certificate' => ('View certificate', Icons.visibility_outlined, () => _openCertificate(reward, claim)),
+      'profile_frame' => ('Wear it now', Icons.check_circle_outline, () => _setFrame(reward.id)),
+      'app_theme' => ('Apply theme', Icons.palette_outlined, () => _setTheme(reward)),
+      'challenge_access' => ('Play now', Icons.lock_open, () => _openReward(reward)),
+      'memory_album' => ('Open album', Icons.photo_album_outlined, () => _openReward(reward)),
+      _ => (null, null, null),
+    };
+    final style = rewardIconStyle(reward.icon);
+    final chosen = await showRewardMoment(
+      context,
+      eyebrow: 'REWARD UNLOCKED!',
+      title: reward.name,
+      subtitle: 'You spent ${reward.pointsCost} points · $pointsLeft left',
+      body: reward.description.isEmpty ? null : reward.description,
+      // Built inside the moment, where AppColors can follow the theme.
+      art: Builder(builder: (context) {
+        final colors = AppColors.of(context);
+        return Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(18)),
+          child: _RewardThumb(colors: colors, reward: reward, size: 112, style: style),
+        );
+      }),
+      glow: style.background,
+      doneLabel: label == null ? 'Awesome!' : 'Later',
+      actionLabel: label,
+      actionIcon: icon,
+    );
+    if (chosen && mounted) use?.call();
   }
 
   void _openCertificate(CampusReward reward, UserReward claim) {

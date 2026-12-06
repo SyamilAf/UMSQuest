@@ -9,10 +9,13 @@ import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_button.dart';
+import '../widgets/reward_moment.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/notifications_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/game_haptics.dart';
+import '../theme/game_motion.dart';
 
 /// What the quiz screen hands back to the quest detail screen.
 class QuizOutcome {
@@ -158,6 +161,7 @@ class _QuizScreenState extends State<QuizScreen> {
         _savedProgress = progress;
         _completedNow = completedNow;
       });
+      if (completedNow) GameHaptics.reward();
       if (completedNow) maybePromptGuestSave(context, questsCompleted: 1);
       if (timeUp) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Time\'s up! Your answers were submitted.')));
@@ -465,22 +469,29 @@ class _QuizScreenState extends State<QuizScreen> {
                 child: SizedBox(
                   width: 128,
                   height: 128,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CircularProgressIndicator(
-                        value: score / 100,
-                        strokeWidth: 10,
-                        backgroundColor: colors.progressTrack,
-                        valueColor: AlwaysStoppedAnimation(passed ? const Color(0xFF22C55E) : const Color(0xFFF59E0B)),
-                      ),
-                      Center(
-                        child: Text(
-                          '$score%',
-                          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: colors.textPrimary),
+                  // The ring fills to the score in one beat (at once with
+                  // reduce motion on).
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: score / 100),
+                    duration: GameMotion.of(context, GameMotion.reward),
+                    curve: GameMotion.arrive,
+                    builder: (context, value, _) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: value,
+                          strokeWidth: 10,
+                          backgroundColor: colors.progressTrack,
+                          valueColor: AlwaysStoppedAnimation(passed ? AppColors.brandGreenBright : colors.warningText),
                         ),
-                      ),
-                    ],
+                        Center(
+                          child: Text(
+                            '$score%',
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: colors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -498,25 +509,7 @@ class _QuizScreenState extends State<QuizScreen> {
               ),
               if (_completedNow) ...[
                 const SizedBox(height: 14),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _RewardChip(
-                      icon: Icons.bolt,
-                      text: '+${widget.quest.xpReward} XP',
-                      background: const Color(0xFFFEF3C7),
-                      foreground: const Color(0xFFB45309),
-                    ),
-                    _RewardChip(
-                      icon: Icons.star,
-                      text: '+${widget.quest.points} pts',
-                      background: const Color(0xFFDBEAFE),
-                      foreground: const Color(0xFF1D4ED8),
-                    ),
-                  ],
-                ),
+                RewardGainChips(xp: widget.quest.xpReward, points: widget.quest.points, alignment: WrapAlignment.center),
               ],
               if (!passed && triesLeft != null) ...[
                 const SizedBox(height: 10),
@@ -637,30 +630,6 @@ class _QuizScreenState extends State<QuizScreen> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RewardChip extends StatelessWidget {
-  const _RewardChip({required this.icon, required this.text, required this.background, required this.foreground});
-  final IconData icon;
-  final String text;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: foreground),
-          const SizedBox(width: 4),
-          Text(text, style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 13)),
         ],
       ),
     );

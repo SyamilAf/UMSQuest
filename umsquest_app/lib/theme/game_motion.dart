@@ -15,6 +15,11 @@ abstract final class GameMotion {
   /// sequence of beats, never one slow animation.
   static const reward = Duration(milliseconds: 400);
 
+  /// A full-screen reward moment as a whole: the pop, the words rising in
+  /// and one confetti burst settling, as overlapping beats of about
+  /// [reward] each.
+  static const celebration = Duration(milliseconds: 1400);
+
   /// The fade used instead of movement when reduce motion is on.
   static const reducedFade = Duration(milliseconds: 150);
 

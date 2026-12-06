@@ -36,6 +36,7 @@ colors:
   treasure-gold: "#FFD45C"
   treasure-gold-light: "#FFE08A"
   treasure-gold-deep: "#E2A400"
+  treasure-ink: "#4A3000"
   admin-mint: "#16B97A"
   admin-mint-soft: "#E7F8F0"
   admin-mint-text: "#0F8A5B"
@@ -254,7 +255,7 @@ The game's own vocabulary, so XP, points, time and student content look the same
 - **Time Violet** (time-text on time-bg; dark #C4B5FD on #2A2346): estimated time and durations.
 - **Student Violet** (`studentText`, same as time-text; dark #C4B5FD) for student content on a card, and **Student Fill** (student-fill, with white text) for the "Student" pill.
 - **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
-- **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow and the discovery medallion. Artwork colours, same in both modes.
+- **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow, the discovery medallion, the level medallion and the reward moments' eyebrow. Artwork colours, same in both modes. **Treasure Ink** (treasure-ink) is the text and icon colour on treasure gold (8.6:1).
 - **Accent Text** (`accentText`): brand-coloured text and links. It follows the App Theme reward and is nudged lighter or darker by `AppColors.readableOn` until it reaches 4.5:1, whatever colour the theme picks.
 
 ### Named Rules
@@ -364,6 +365,14 @@ The pieces that make the app a treasure map. Reuse them; don't create a parallel
 - **Discovery celebration:** the full-screen `DiscoveryOverlay` with its `_ConfettiPainter` (`umsquest_app/lib/widgets/navigation_overlays.dart`), shown when the player reaches a place for the first time.
 - **Quest and campus themes:** beach, library, forest, mosque and others each pair a light and a dark colour as a gradient with an icon. They are fixed artwork and stay the same in light and dark mode.
 
+### Reward Moments (app)
+The celebration is scaled to the reward, and every reward goes through `umsquest_app/lib/widgets/reward_moment.dart`. Don't use a snackbar or a plain dialog for something won.
+- **Compact card (`showQuestCompleteMoment`):** a normal completed quest. A card slides up from the bottom with a treasure-gold tick that pops, "QUEST COMPLETE!", the quest name, a short line ("Checked in!") and the XP and points chips (`RewardGainChips`). A reward haptic. It closes by itself after 2.8 s or on a tap; screen-reader users keep it until they tap it. The quiz's own result screen plays this part for quizzes (score ring fills in one beat, the same chips).
+- **Full screen (`showRewardMoment`):** a level-up (`showLevelUpMoment`, with the `LevelMedallion`), a new badge (`showBadgesUnlocked`, one per badge, "Next (n more)") or a claimed reward. The header gradient fills the screen; the art sits on a glow in its own colour (the badge's rarity, the reward's colour, or treasure gold), pops in, and one confetti burst flies out of it and fades. Never loops. Treasure-gold eyebrow, white 900-weight title, then the GameButton. A claimed reward's main button is the thing to do with it ("Apply theme", "Wear it now", "View certificate", "Play now", "Open album") with "Later" beside it.
+- **Order after a quest:** compact card, then level-up if the quest's XP crossed a level, then each new badge, then the guest "save your progress" prompt.
+- **Reduce motion:** the card and the screen fade in; no slide, pop or confetti. Everything they say is still shown.
+- **Map discovery stays its own moment:** `DiscoveryOverlay` is not replaced by these.
+
 ### Game Components and Motion (app)
 One shared set, used everywhere. A new effect is added once as a shared widget or helper and then reused, never written inline for one screen.
 - **Built with Flutter only:** widgets, implicit animations (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedScale`), explicit `AnimationController`s and `CustomPainter`. No new image, font, Lottie or sound assets without the owner's say-so, and no packages with native code. Pure-Dart animation packages (such as `flutter_animate`) only after asking.
@@ -371,7 +380,7 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Easing:** decelerate in (`Curves.easeOutCubic`) for things arriving, accelerate out for things leaving, and a gentle overshoot (`Curves.easeOutBack`) only for reward pops.
 - **Reduce motion:** when `GameMotion.reduced(context)` is true (the system's `MediaQuery.disableAnimations`), swap movement, scale and confetti for an instant change or a short fade (`GameMotion.fadeOr`), and keep the information (the reward text, the badge) on screen. New and touched motion must honour it.
 - **While navigating:** no confetti, particles, blur or looping effects over the live map. The trail and the explorer token are the only moving things until the player arrives.
-- **Shared helpers:** durations, curves and the reduce-motion check live in `GameMotion` (`umsquest_app/lib/theme/game_motion.dart`): `press` 120 ms, `state` 250 ms, `reward` 400 ms per beat, `arrive` / `leave` / `pop` curves, and `GameMotion.reduced(context)`. Use these values, never a one-off `Duration` or curve.
+- **Shared helpers:** durations, curves and the reduce-motion check live in `GameMotion` (`umsquest_app/lib/theme/game_motion.dart`): `press` 120 ms, `state` 250 ms, `reward` 400 ms per beat, `celebration` 1400 ms for a whole full-screen moment made of overlapping beats, `arrive` / `leave` / `pop` curves, and `GameMotion.reduced(context)`. Use these values, never a one-off `Duration` or curve.
 - **Haptics:** Flutter's built-in `HapticFeedback` only, through `GameHaptics` (`umsquest_app/lib/theme/game_haptics.dart`): `select()` for toggles and tabs, `press()` for the primary button, `reward()` for a discovery or reward. The bottom nav already uses `select()`.
 - **Touch targets:** at least 48 × 48 px, including small icon buttons and chips that can be tapped. The visual can be smaller if the hit area is padded out.
 - **Text scale:** every game component must still fit at text scale 1.3 on a 320 px wide phone, using `AppLayout` (`umsquest_app/lib/widgets/app_layout.dart`) for padding and size classes.

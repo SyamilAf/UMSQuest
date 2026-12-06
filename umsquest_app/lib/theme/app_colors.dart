@@ -137,6 +137,10 @@ class AppColors {
   static const treasureGoldLight = Color(0xFFFFE08A);
   static const treasureGoldDeep = Color(0xFFE2A400);
 
+  /// Text and icons drawn on treasure gold (the level medallion, the
+  /// completed-quest tick): 8.6:1 on [treasureGold].
+  static const treasureInk = Color(0xFF4A3000);
+
   /// [color], moved toward white (on a dark background) or black (on a light
   /// one) in small steps until it reaches [minContrast] against
   /// [background]. Returns [color] unchanged when it already does.

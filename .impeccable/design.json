@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T09:49:40+00:00",
+  "generatedAt": "2026-12-06T09:56:04+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -512,6 +512,21 @@
           "#c7952e",
           "#e3be7c",
           "#ffebc4"
+        ]
+      },
+      "treasure-ink": {
+        "role": "tertiary",
+        "displayName": "Treasure Ink",
+        "canonical": "#4A3000",
+        "tonalRamp": [
+          "#110a02",
+          "#2f210c",
+          "#503c1d",
+          "#74582f",
+          "#95784d",
+          "#b39a76",
+          "#d4c1a6",
+          "#f9eddc"
         ]
       },
       "admin-mint": {

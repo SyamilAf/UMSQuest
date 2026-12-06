@@ -14,6 +14,7 @@ import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../models/user_badge.dart';
 import '../models/user_profile.dart';
+import '../models/user_stats.dart';
 import '../platform/temp_photo_io.dart' if (dart.library.js_interop) '../platform/temp_photo_web.dart';
 import '../services/auth_service.dart';
 import '../widgets/guest_save_sheet.dart';
@@ -27,6 +28,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_button.dart';
+import '../widgets/reward_moment.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
@@ -177,7 +179,34 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     }
   }
 
-  /// After a new completion: awards any badges now earned and celebrates.
+  /// After a new completion, the celebration scaled to what was won: the
+  /// compact "Quest complete!" card (skipped when the quiz's result screen
+  /// already showed it), then a full-screen level-up if this quest's XP
+  /// crossed into a new level, then one full-screen moment per new badge.
+  Future<void> _celebrateCompletion(String userId, CampusQuest quest, {String? message, bool showCard = true}) async {
+    // Read the new totals while the card is showing.
+    final stats = _statsAfterCompletion(userId);
+    if (showCard && mounted) {
+      await showQuestCompleteMoment(context, questName: quest.name, xp: quest.xpReward, points: quest.points, message: message);
+    }
+    final after = await stats;
+    if (!mounted) return;
+    if (after != null && quest.xpReward > 0) {
+      final before = UserStats(totalXp: math.max(0, after.totalXp - quest.xpReward));
+      if (after.level > before.level) await showLevelUpMoment(context, level: after.level);
+    }
+    if (mounted) await _awardBadges(userId);
+  }
+
+  Future<UserStats?> _statsAfterCompletion(String userId) async {
+    try {
+      return await _progressService.computeUserStats(userId);
+    } catch (_) {
+      return null; // No level-up moment; the dashboard still notices it.
+    }
+  }
+
+  /// Awards any badges now earned and celebrates each.
   Future<void> _awardBadges(String userId) async {
     try {
       final newly = await BadgesService().checkAndAwardBadges(userId, isStudent: _isStudent);
@@ -340,10 +369,16 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     if (isNew) await _notifyQuestCompleted(userId, quest);
 
     if (!mounted) return isNew;
-    setState(() => _applyProgress(progress));
-    _showMessage(isNew ? successMessage : _doneMessage);
-    if (isNew) await _awardBadges(userId);
-    if (isNew && mounted) await maybePromptGuestSave(context, questsCompleted: 1);
+    setState(() {
+      _applyProgress(progress);
+      _isCompleting = false;
+    });
+    if (!isNew) {
+      _showMessage(_doneMessage);
+      return false;
+    }
+    await _celebrateCompletion(userId, quest, message: successMessage);
+    if (mounted) await maybePromptGuestSave(context, questsCompleted: 1);
     return isNew;
   }
 
@@ -421,7 +456,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
     try {
       if (!await _isNear(quest.latitude, quest.longitude, quest.locationName, 'check in')) return;
-      await _recordCompletion(userId, quest, 'Checked in! Quest completed.');
+      await _recordCompletion(userId, quest, 'Checked in!');
     } catch (error) {
       _showMessage('Could not complete check-in: $error');
     } finally {
@@ -463,13 +498,13 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       setState(() => _applyProgress(updatedProgress));
 
       final done = currentCheckpointIds(_quest, updatedProgress).length;
-      if (finished) _awardBadges(userId);
-      if (finished) maybePromptGuestSave(context, questsCompleted: 1);
-      _showMessage(
-        finished
-            ? 'Checked in at ${checkpoint.name}! Quest completed.'
-            : 'Checked in at ${checkpoint.name}! $done of ${_quest.requiredCheckpointCount} done.',
-      );
+      if (finished) {
+        setState(() => _checkingInCheckpointId = null);
+        await _celebrateCompletion(userId, _quest, message: 'Checked in at ${checkpoint.name}!');
+        if (mounted) await maybePromptGuestSave(context, questsCompleted: 1);
+      } else {
+        _showMessage('Checked in at ${checkpoint.name}! $done of ${_quest.requiredCheckpointCount} done.');
+      }
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
@@ -540,7 +575,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
       // The photo confirms a challenge photo was taken just now. It's only
       // kept if the player chooses to save it to their Memory Album.
-      final isNew = await _recordCompletion(userId, quest, 'Photo captured! Quest completed.');
+      final isNew = await _recordCompletion(userId, quest, 'Photo captured!');
       if (isNew && _albumCapacity > 0 && mounted) await _offerAlbumSave(userId, quest, photo);
     } catch (error) {
       _showMessage('Could not complete this quest: $error');
@@ -597,7 +632,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     if (saved != null) {
       final passedNow = saved.completionCount > attempt.completionCount;
       setState(() => _applyProgress(saved));
-      if (passedNow) await _awardBadges(userId);
+      // The quiz's result screen was the "quest complete" moment.
+      if (passedNow) await _celebrateCompletion(userId, quest, showCard: false);
     } else {
       // Left half-way: the used try is already saved, so reload it.
       await _loadProgress();
