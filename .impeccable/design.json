@@ -1,0 +1,879 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T09:16:30+00:00",
+  "title": "Design System: UMSQuest",
+  "extensions": {
+    "colorMeta": {
+      "brand-green": {
+        "role": "primary",
+        "displayName": "Campus Green",
+        "canonical": "#127C58",
+        "tonalRamp": [
+          "#001007",
+          "#002d1c",
+          "#004d33",
+          "#006f4d",
+          "#31916c",
+          "#68b08f",
+          "#9ed2b9",
+          "#d8f7e7"
+        ]
+      },
+      "button-face-top": {
+        "role": "primary",
+        "displayName": "Lagoon Green",
+        "canonical": "#24AC7A",
+        "tonalRamp": [
+          "#001105",
+          "#002f18",
+          "#00502f",
+          "#007347",
+          "#009565",
+          "#54b48a",
+          "#93d5b5",
+          "#d2fae5"
+        ]
+      },
+      "button-edge": {
+        "role": "primary",
+        "displayName": "Deep Fern",
+        "canonical": "#0B5A3E",
+        "tonalRamp": [
+          "#000f07",
+          "#082b1d",
+          "#174a35",
+          "#286c50",
+          "#488d6e",
+          "#75ad92",
+          "#a7cfba",
+          "#ddf6e8"
+        ]
+      },
+      "header-forest": {
+        "role": "secondary",
+        "displayName": "Forest Canopy",
+        "canonical": "#1F6B52",
+        "tonalRamp": [
+          "#000f08",
+          "#062b1f",
+          "#144b38",
+          "#246c54",
+          "#458d73",
+          "#73ad95",
+          "#a5cfbd",
+          "#dcf6ea"
+        ]
+      },
+      "header-deep-sea": {
+        "role": "secondary",
+        "displayName": "Deep Sea",
+        "canonical": "#12384A",
+        "tonalRamp": [
+          "#040d12",
+          "#142730",
+          "#294452",
+          "#3f6376",
+          "#5d8398",
+          "#84a4b5",
+          "#b0c8d6",
+          "#e2f1fa"
+        ]
+      },
+      "bright-green": {
+        "role": "tertiary",
+        "displayName": "Leaf Green",
+        "canonical": "#22C55E",
+        "tonalRamp": [
+          "#001200",
+          "#003100",
+          "#005303",
+          "#00770f",
+          "#009a34",
+          "#46b966",
+          "#8cd99b",
+          "#cefdd6"
+        ]
+      },
+      "reward-gold": {
+        "role": "tertiary",
+        "displayName": "Reward Gold",
+        "canonical": "#CA8A04",
+        "tonalRamp": [
+          "#170700",
+          "#391c00",
+          "#603400",
+          "#894e00",
+          "#ad6e00",
+          "#c89341",
+          "#e5bd84",
+          "#ffeac8"
+        ]
+      },
+      "app-bg": {
+        "role": "neutral",
+        "displayName": "Morning Mist",
+        "canonical": "#F1FAF5",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212523",
+          "#3c413e",
+          "#58605c",
+          "#777f7b",
+          "#99a09c",
+          "#c0c5c3",
+          "#ecefed"
+        ]
+      },
+      "app-bg-dark": {
+        "role": "neutral",
+        "displayName": "Night Canopy",
+        "canonical": "#10201A",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2623",
+          "#36433e",
+          "#51625b",
+          "#70827a",
+          "#93a39c",
+          "#bbc7c2",
+          "#e9f0ed"
+        ]
+      },
+      "app-card": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "app-card-dark": {
+        "role": "neutral",
+        "displayName": "Moss Card",
+        "canonical": "#1B2C25",
+        "tonalRamp": [
+          "#080c0a",
+          "#1d2622",
+          "#36433d",
+          "#50625a",
+          "#6f837a",
+          "#92a39b",
+          "#bbc8c2",
+          "#e9f1ed"
+        ]
+      },
+      "app-card-subtle": {
+        "role": "neutral",
+        "displayName": "Leaf Tint",
+        "canonical": "#ECFBF3",
+        "tonalRamp": [
+          "#090c0a",
+          "#1f2622",
+          "#39423d",
+          "#55615b",
+          "#74817a",
+          "#96a29c",
+          "#bec6c2",
+          "#ebf0ed"
+        ]
+      },
+      "app-border": {
+        "role": "neutral",
+        "displayName": "Dew Line",
+        "canonical": "#E5EFE9",
+        "tonalRamp": [
+          "#090c0a",
+          "#212523",
+          "#3b413e",
+          "#58605b",
+          "#77807a",
+          "#99a19c",
+          "#c0c6c2",
+          "#ecefed"
+        ]
+      },
+      "app-border-dark": {
+        "role": "neutral",
+        "displayName": "Moss Line",
+        "canonical": "#2E453C",
+        "tonalRamp": [
+          "#070d0a",
+          "#1b2722",
+          "#33443d",
+          "#4c645a",
+          "#6b847a",
+          "#8fa49b",
+          "#b9c8c2",
+          "#e7f1ed"
+        ]
+      },
+      "app-text": {
+        "role": "neutral",
+        "displayName": "Field Ink",
+        "canonical": "#10231D",
+        "tonalRamp": [
+          "#070d0b",
+          "#1c2723",
+          "#35443e",
+          "#4f635c",
+          "#6d837b",
+          "#91a39d",
+          "#bac8c3",
+          "#e8f1ed"
+        ]
+      },
+      "app-text-dark": {
+        "role": "neutral",
+        "displayName": "Pale Leaf",
+        "canonical": "#EFF7F2",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222523",
+          "#3c413e",
+          "#595f5b",
+          "#787f7b",
+          "#9aa09c",
+          "#c1c5c2",
+          "#ecefed"
+        ]
+      },
+      "app-text-secondary": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#6B7280",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242b",
+          "#3b404a",
+          "#575e6b",
+          "#767d8c",
+          "#989fab",
+          "#bfc4ce",
+          "#eceef4"
+        ]
+      },
+      "app-text-muted": {
+        "role": "neutral",
+        "displayName": "Lichen",
+        "canonical": "#94A49E",
+        "tonalRamp": [
+          "#080c0b",
+          "#1f2623",
+          "#38423f",
+          "#53615c",
+          "#72817c",
+          "#95a29d",
+          "#bdc7c3",
+          "#eaf0ee"
+        ]
+      },
+      "error-red": {
+        "role": "error",
+        "displayName": "Alarm Red",
+        "canonical": "#DC2626",
+        "tonalRamp": [
+          "#230000",
+          "#500000",
+          "#810000",
+          "#b70000",
+          "#e12c2a",
+          "#f96a5e",
+          "#ffa295",
+          "#ffdbd2"
+        ]
+      },
+      "success-text": {
+        "role": "success",
+        "displayName": "Success Green",
+        "canonical": "#15803D",
+        "tonalRamp": [
+          "#001002",
+          "#002e0d",
+          "#004e1e",
+          "#007131",
+          "#31934f",
+          "#67b278",
+          "#9ed4a8",
+          "#d8f9dd"
+        ]
+      },
+      "warning-text": {
+        "role": "warning",
+        "displayName": "Amber",
+        "canonical": "#B45309",
+        "tonalRamp": [
+          "#1c0300",
+          "#421300",
+          "#6c2700",
+          "#993e00",
+          "#c05e1c",
+          "#da8658",
+          "#f4b492",
+          "#ffe5d0"
+        ]
+      },
+      "admin-mint": {
+        "role": "primary",
+        "displayName": "Signal Mint",
+        "canonical": "#16B97A",
+        "tonalRamp": [
+          "#001204",
+          "#003014",
+          "#005128",
+          "#00753d",
+          "#00985b",
+          "#49b682",
+          "#8dd7af",
+          "#cffbe1"
+        ]
+      },
+      "admin-mint-soft": {
+        "role": "primary",
+        "displayName": "Mint Wash",
+        "canonical": "#E7F8F0",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2623",
+          "#38433e",
+          "#53615b",
+          "#72817a",
+          "#95a29c",
+          "#bdc7c2",
+          "#eaf0ed"
+        ]
+      },
+      "admin-mint-text": {
+        "role": "primary",
+        "displayName": "Mint Ink",
+        "canonical": "#0F8A5B",
+        "tonalRamp": [
+          "#001105",
+          "#002e18",
+          "#004e2e",
+          "#007145",
+          "#219363",
+          "#61b289",
+          "#9ad4b4",
+          "#d6f8e4"
+        ]
+      },
+      "admin-navy": {
+        "role": "secondary",
+        "displayName": "Midnight Navy",
+        "canonical": "#070B18",
+        "tonalRamp": [
+          "#090b10",
+          "#21242c",
+          "#3b3f4c",
+          "#575d6e",
+          "#767d8f",
+          "#989eae",
+          "#bfc4d0",
+          "#ebeef6"
+        ]
+      },
+      "admin-navy-raised": {
+        "role": "secondary",
+        "displayName": "Raised Navy",
+        "canonical": "#151C33",
+        "tonalRamp": [
+          "#080b12",
+          "#1f2431",
+          "#383f53",
+          "#545d77",
+          "#727c99",
+          "#959eb7",
+          "#bdc4d7",
+          "#eaeefa"
+        ]
+      },
+      "admin-navy-line": {
+        "role": "secondary",
+        "displayName": "Navy Seam",
+        "canonical": "#1F2842",
+        "tonalRamp": [
+          "#080b13",
+          "#1e2432",
+          "#373f54",
+          "#525d79",
+          "#717d9c",
+          "#949eb9",
+          "#bcc4d8",
+          "#e9eefb"
+        ]
+      },
+      "admin-nav-text": {
+        "role": "neutral",
+        "displayName": "Sidebar Mist",
+        "canonical": "#AEB7CB",
+        "tonalRamp": [
+          "#090b10",
+          "#20242d",
+          "#3a404c",
+          "#565e6f",
+          "#757d90",
+          "#979eae",
+          "#bfc4d0",
+          "#ebeef6"
+        ]
+      },
+      "admin-surface": {
+        "role": "neutral",
+        "displayName": "Cool Concrete",
+        "canonical": "#EEF2F6",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4042",
+          "#5b5e61",
+          "#7a7e81",
+          "#9c9fa2",
+          "#c2c4c7",
+          "#edeff0"
+        ]
+      },
+      "admin-card": {
+        "role": "neutral",
+        "displayName": "Admin White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "admin-ink": {
+        "role": "neutral",
+        "displayName": "Admin Ink",
+        "canonical": "#1D2A24",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2623",
+          "#38433e",
+          "#53615b",
+          "#72817a",
+          "#95a29c",
+          "#bdc7c2",
+          "#eaf0ed"
+        ]
+      },
+      "admin-slate": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#344054",
+        "tonalRamp": [
+          "#080b11",
+          "#1e242f",
+          "#374050",
+          "#525e73",
+          "#707e94",
+          "#939fb3",
+          "#bcc5d3",
+          "#e9eff8"
+        ]
+      },
+      "admin-muted": {
+        "role": "neutral",
+        "displayName": "Sage Grey",
+        "canonical": "#64746C",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2622",
+          "#38433d",
+          "#53625a",
+          "#71827a",
+          "#94a29b",
+          "#bcc7c2",
+          "#eaf0ed"
+        ]
+      },
+      "admin-line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#DFE7E2",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222523",
+          "#3c413e",
+          "#595f5b",
+          "#787f7b",
+          "#9aa09c",
+          "#c1c5c2",
+          "#ecefed"
+        ]
+      },
+      "admin-danger": {
+        "role": "error",
+        "displayName": "Admin Danger",
+        "canonical": "#B42318",
+        "tonalRamp": [
+          "#200000",
+          "#4a0201",
+          "#790f08",
+          "#ab1f14",
+          "#d44536",
+          "#ed7665",
+          "#ffa99a",
+          "#ffdfd5"
+        ]
+      },
+      "admin-login-forest": {
+        "role": "secondary",
+        "displayName": "Login Forest",
+        "canonical": "#0F3D2E",
+        "tonalRamp": [
+          "#030e09",
+          "#132921",
+          "#28473b",
+          "#3d6857",
+          "#5c8876",
+          "#83a899",
+          "#b0ccc0",
+          "#e2f3ec"
+        ]
+      },
+      "admin-login-gold": {
+        "role": "tertiary",
+        "displayName": "Sunrise Gold",
+        "canonical": "#FFC83D",
+        "tonalRamp": [
+          "#160800",
+          "#371e00",
+          "#5c3700",
+          "#845300",
+          "#a77300",
+          "#c39729",
+          "#e0c07a",
+          "#ffedc3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "app-headline": {
+        "displayName": "App Headline",
+        "purpose": "Screen and header titles in the player app."
+      },
+      "app-title": {
+        "displayName": "App Title",
+        "purpose": "Card titles and section heads."
+      },
+      "app-body": {
+        "displayName": "App Body",
+        "purpose": "Descriptions, list text, card meta (12.5-14.5px in use)."
+      },
+      "app-button": {
+        "displayName": "App Button",
+        "purpose": "The primary game button label."
+      },
+      "app-label": {
+        "displayName": "App Label",
+        "purpose": "Bottom-nav labels, pills, XP and points figures."
+      },
+      "admin-display": {
+        "displayName": "Admin Display",
+        "purpose": "Dashboard hero greeting."
+      },
+      "admin-headline": {
+        "displayName": "Admin Headline",
+        "purpose": "Top bar page title and form page titles."
+      },
+      "admin-title": {
+        "displayName": "Admin Title",
+        "purpose": "Panel and form-card headings."
+      },
+      "admin-body": {
+        "displayName": "Admin Body",
+        "purpose": "Lists, drawers, dialogs, inputs."
+      },
+      "admin-stat": {
+        "displayName": "Admin Stat",
+        "purpose": "Dashboard stat-card figures."
+      },
+      "admin-label": {
+        "displayName": "Admin Label",
+        "purpose": "Uppercase stat labels, eyebrows and captions."
+      }
+    },
+    "shadows": [
+      {
+        "name": "app-card-lift",
+        "value": "0 4px 12px rgba(0,0,0,0.08)",
+        "purpose": "App cards and floating map controls (black 8% light / 40% dark, blur 10-20)."
+      },
+      {
+        "name": "game-button-edge",
+        "value": "0 4px 0 #0B5A3E, 0 10px 14px rgba(18,124,88,0.25)",
+        "purpose": "App primary button only; edge drops to 1px while pressed."
+      },
+      {
+        "name": "admin-panel",
+        "value": "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
+        "purpose": "Admin panels and stat cards."
+      },
+      {
+        "name": "mint-glow",
+        "value": "0 6px 16px rgba(22,185,122,0.3)",
+        "purpose": "Active admin nav item (0 4px 12px at 0.25 on primary buttons)."
+      },
+      {
+        "name": "drawer",
+        "value": "-12px 0 40px rgba(7,11,24,0.18)",
+        "purpose": "Admin details drawer."
+      },
+      {
+        "name": "modal",
+        "value": "0 24px 60px rgba(7,11,24,0.3)",
+        "purpose": "Admin confirmation modal."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 24px rgba(7,11,24,0.25)",
+        "purpose": "Admin toast."
+      }
+    ],
+    "motion": [
+      {
+        "name": "app-press",
+        "value": "90-150ms",
+        "purpose": "Presses and toggles; the game button edge collapses in 90ms."
+      },
+      {
+        "name": "app-state",
+        "value": "200-300ms, Curves.easeOutCubic",
+        "purpose": "State changes and sheets in the player app."
+      },
+      {
+        "name": "app-reward-beat",
+        "value": "up to ~400ms per beat, Curves.easeOutBack",
+        "purpose": "Reward and discovery pops; longer celebrations are a sequence of beats."
+      },
+      {
+        "name": "app-reduce-motion",
+        "value": "MediaQuery.disableAnimations -> instant or short fade",
+        "purpose": "Replaces movement, scale and confetti when reduce motion is on."
+      },
+      {
+        "name": "admin-state",
+        "value": "0.15s ease",
+        "purpose": "Hover, border and focus transitions in the portal."
+      },
+      {
+        "name": "admin-drawer-slide",
+        "value": "0.2s ease, translateX(40px) to 0",
+        "purpose": "Details drawer entrance."
+      },
+      {
+        "name": "admin-modal-pop",
+        "value": "0.16s ease, scale(0.96) to 1",
+        "purpose": "Modal entrance."
+      },
+      {
+        "name": "admin-live-pulse",
+        "value": "1.6s ease-in-out infinite",
+        "purpose": "Live dot pulse."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "app-compact",
+        "value": "360px"
+      },
+      {
+        "name": "app-wide",
+        "value": "430px"
+      },
+      {
+        "name": "app-max-content / web-frame",
+        "value": "480px"
+      },
+      {
+        "name": "app-short-height",
+        "value": "640px"
+      },
+      {
+        "name": "admin-drawer-nav",
+        "value": "960px"
+      },
+      {
+        "name": "admin-single-column",
+        "value": "1100px"
+      },
+      {
+        "name": "admin-two-stat",
+        "value": "1280px"
+      },
+      {
+        "name": "admin-login-narrow",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "App Primary Button",
+      "kind": "button",
+      "refersTo": "app-button-primary",
+      "description": "The game button: green face on a darker edge that presses down. One main action per screen.",
+      "html": "<button class=\"ds-app-btn\">Start Quest</button>",
+      "css": ".ds-app-btn { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 15px 0; border: none; border-radius: 16px; color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 0.3px; background: linear-gradient(180deg, #24AC7A, #127C58); box-shadow: 0 4px 0 #0B5A3E, 0 10px 14px rgba(18,124,88,0.25); transition: transform 90ms, box-shadow 90ms; cursor: pointer; } .ds-app-btn:hover { filter: brightness(1.04); } .ds-app-btn:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; } .ds-app-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0B5A3E, 0 7px 14px rgba(18,124,88,0.25); }"
+    },
+    {
+      "name": "App Outline Button",
+      "kind": "button",
+      "refersTo": "app-button-outline",
+      "description": "Secondary choice beside the game button.",
+      "html": "<button class=\"ds-app-outline\">Continue as guest</button>",
+      "css": ".ds-app-outline { font-family: Roboto, system-ui, sans-serif; width: 280px; padding: 14px 0; background: #fff; color: #127C58; border: 1.5px solid #127C58; border-radius: 16px; font-weight: 800; font-size: 15px; cursor: pointer; } .ds-app-outline:hover { background: #ECFBF3; } .ds-app-outline:focus-visible { outline: 3px solid #22C55E; outline-offset: 3px; }"
+    },
+    {
+      "name": "App Header Card",
+      "kind": "card",
+      "refersTo": "app-header",
+      "description": "Forest-to-deep-sea header that frames app screens; colours follow the App Theme reward.",
+      "html": "<div class=\"ds-app-header\"><small>Welcome back</small><strong>Explorer</strong></div>",
+      "css": ".ds-app-header { font-family: Roboto, system-ui, sans-serif; width: 300px; padding: 20px; border-radius: 26px; color: #fff; background: linear-gradient(135deg, #1F6B52, #12384A); display: grid; gap: 4px; } .ds-app-header small { font-size: 13px; font-weight: 600; opacity: 0.8; } .ds-app-header strong { font-size: 22px; font-weight: 800; }"
+    },
+    {
+      "name": "App Bottom Nav",
+      "kind": "nav",
+      "refersTo": "app-bottom-nav",
+      "description": "Five equal tabs; active tab in Campus Green.",
+      "html": "<nav class=\"ds-app-nav\"><a class=\"on\">Home</a><a>Map</a><a>Quests</a><a>Ranks</a><a>Profile</a></nav>",
+      "css": ".ds-app-nav { font-family: Roboto, system-ui, sans-serif; width: 340px; display: flex; background: #fff; border-top: 1px solid #E5EFE9; padding: 10px 4px; } .ds-app-nav a { flex: 1; text-align: center; font-size: 10.5px; font-weight: 700; color: #94A49E; cursor: pointer; padding: 4px; border-radius: 8px; } .ds-app-nav a::before { content: \"\"; display: block; width: 20px; height: 20px; margin: 0 auto 3px; border-radius: 6px; background: currentColor; opacity: 0.85; } .ds-app-nav a.on { color: #127C58; } .ds-app-nav a:hover { color: #6B7280; } .ds-app-nav a.on:hover { color: #127C58; } .ds-app-nav a:focus-visible { outline: 2px solid #127C58; }"
+    },
+    {
+      "name": "Admin Primary Button",
+      "kind": "button",
+      "refersTo": "admin-button-primary",
+      "description": "The portal's main action, in Signal Mint.",
+      "html": "<button class=\"ds-adm-btn\">Save quest</button>",
+      "css": ".ds-adm-btn { font-family: Inter, system-ui, sans-serif; height: 42px; padding: 0 18px; border: 1.5px solid transparent; border-radius: 12px; background: #16B97A; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 4px 12px rgba(22,185,122,0.25); cursor: pointer; transition: filter 0.15s; } .ds-adm-btn:hover { filter: brightness(1.05); } .ds-adm-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(22,185,122,0.3); }"
+    },
+    {
+      "name": "Admin Ghost Button",
+      "kind": "button",
+      "refersTo": "admin-button-ghost",
+      "description": "Secondary and cancel actions.",
+      "html": "<button class=\"ds-adm-ghost\">Cancel</button>",
+      "css": ".ds-adm-ghost { font-family: Inter, system-ui, sans-serif; height: 42px; padding: 0 18px; border: 1.5px solid #DFE7E2; border-radius: 12px; background: #fff; color: #344054; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.15s; } .ds-adm-ghost:hover { background: #EEF2F6; } .ds-adm-ghost:focus-visible { outline: none; border-color: #16B97A; box-shadow: 0 0 0 3px rgba(22,185,122,0.14); }"
+    },
+    {
+      "name": "Admin Input",
+      "kind": "input",
+      "refersTo": "admin-input",
+      "description": "Form field with the mint focus ring.",
+      "html": "<label class=\"ds-adm-field\"><span>Quest title</span><input placeholder=\"e.g. Find the library\" /></label>",
+      "css": ".ds-adm-field { font-family: Inter, system-ui, sans-serif; display: grid; gap: 6px; width: 300px; } .ds-adm-field span { font-size: 14px; font-weight: 600; color: #344054; } .ds-adm-field input { padding: 11px 13px; border: 1.5px solid #DFE7E2; border-radius: 12px; font: inherit; font-size: 14.5px; color: #1D2A24; background: #fff; outline: none; transition: border-color 0.15s, box-shadow 0.15s; } .ds-adm-field input:hover { border-color: #c7d3cc; } .ds-adm-field input:focus { border-color: #16B97A; box-shadow: 0 0 0 3px rgba(22,185,122,0.14); }"
+    },
+    {
+      "name": "Admin Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "admin-nav-item",
+      "description": "Navy sidebar; the active item is Signal Mint.",
+      "html": "<nav class=\"ds-adm-nav\"><a class=\"on\">Dashboard</a><a>Quests</a><a>Locations</a></nav>",
+      "css": ".ds-adm-nav { font-family: Inter, system-ui, sans-serif; width: 228px; background: #070B18; padding: 18px 14px; display: grid; gap: 4px; border-radius: 12px; } .ds-adm-nav a { padding: 12px 16px; border-radius: 14px; color: #AEB7CB; font-weight: 600; font-size: 15px; cursor: pointer; transition: background 0.15s, color 0.15s; } .ds-adm-nav a:hover { background: #151C33; color: #fff; } .ds-adm-nav a.on { background: #16B97A; color: #fff; box-shadow: 0 6px 16px rgba(22,185,122,0.3); } .ds-adm-nav a:focus-visible { outline: 2px solid #16B97A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Admin Chips",
+      "kind": "chip",
+      "refersTo": "admin-chip",
+      "description": "Tinted pills for account type and status.",
+      "html": "<div class=\"ds-adm-chips\"><span class=\"ok\">Active</span><span class=\"student\">Student</span><span class=\"external\">External</span><span class=\"guest\">Guest</span><span class=\"danger\">Suspended</span></div>",
+      "css": ".ds-adm-chips { font-family: Inter, system-ui, sans-serif; display: flex; gap: 6px; flex-wrap: wrap; } .ds-adm-chips span { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; } .ds-adm-chips .ok { background: #E7F8F0; color: #0F8A5B; } .ds-adm-chips .student { background: #e8f0ff; color: #2952cc; } .ds-adm-chips .external { background: #f2eefe; color: #6b3fd4; } .ds-adm-chips .guest { background: #fff1e6; color: #b45309; } .ds-adm-chips .danger { background: #fee2e2; color: #b91c1c; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Campus Treasure Map",
+    "overview": "UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.\n\nPlay is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the game never tips into a childish cartoon overload. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.\n\nThe **admin portal** (React, desktop) is the organisers' tent. A dark navy sidebar holds the navigation, and the work sits on a pale cool-grey surface in large white panels. Mint is the one signal colour: active nav, primary action, focus and \"live\". Fredoka gives headings a friendly, rounded game voice that echoes the player app, while Inter carries the dense content: tables, forms, numbers.\n\nBinding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. Open to improvement: the player app's components, screen layouts, feedback and motion, to make it feel more like a game, as long as every change follows this design system and is applied consistently through shared components. This file records the current system and sets the rules for improving it.",
+    "keyCharacteristics": [
+      "Green is the brand in both apps; the player app's green can be swapped by an App Theme reward, the admin's mint is fixed.",
+      "A campus-treasure-map game: illustrated scene, game pins, explorer token, glowing trail, confetti on discovery.",
+      "Heavy type in the app (800–900 weight titles and labels); Fredoka headings over Inter in the portal.",
+      "Soft corners on a tight scale: 12–16px for controls, 22–26px for big panels and headers, full pills for chips.",
+      "Light, diffuse shadows for cards; hard-edged depth only on the app's primary button.",
+      "Short, shared motion (150–400 ms) that respects reduce motion and stays out of the way while navigating.",
+      "Content colours (badges, quest and campus themes, rarity, categories) are fixed artwork and never follow light/dark mode."
+    ],
+    "rules": [
+      {
+        "name": "The Theme Reward Rule",
+        "body": "In the player app, only three colours belong to the App Theme: primary, header start and header end. Read them through `AppColors.brandGreen` and `AppColors.headerGradientStart/End` so a reward re-colours the whole app. Everything else stays fixed.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green-Tinted Dark Rule",
+        "body": "App dark mode is a green-tinted charcoal (Night Canopy, Moss Card), never neutral grey and never near-black. Dark mode changes the chrome only: badge art, quest and campus theme gradients, avatars and the brand green look the same in both modes.",
+        "section": "colors"
+      },
+      {
+        "name": "The AppColors Only Rule",
+        "body": "The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the XP and points colours in `quest_card.dart`) and move into `AppColors` when that code is next touched.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sunlight Contrast Rule",
+        "body": "Text and icons that carry meaning must stay readable outdoors in bright sun: body text at least 4.5:1 against its background, large text and icons at least 3:1, in both light and dark mode. Lichen (app-text-muted) is for decoration and disabled states only, never for information the player needs.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Signal Rule",
+        "body": "In the portal, mint means \"this is active, primary or live\". Don't spend it on decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Heavy Voice Rule",
+        "body": "In the app, titles and labels sit at 800. Reserve 900 for the primary button and big moments; drop to regular weight only for running text. Fredoka's heaviest weight is 700, so headings, titles and the primary button set in Fredoka use 600–700, and the default-font labels keep 800.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fredoka Is For Headings Rule",
+        "body": "In the portal, Fredoka appears only in headings and the brand name; body text, numbers, inputs and tables stay in Inter. In the app, Fredoka (once `google_fonts` is approved) appears only in headings, titles and the primary button; body text, numbers and inputs stay on the default font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pressed Edge Rule",
+        "body": "Only the app's primary button gets a hard edge. Other app surfaces use soft shadow or none.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** read app chrome colours from `AppColors.of(context)` getters and add any new token there with its light and dark values, rather than hardcoding hex in a screen.",
+      "**Do** use `AppColors.brandGreen` and the header gradient getters wherever the App Theme should apply, so a theme reward re-colours them.",
+      "**Do** keep the app's design identical on Android and the PWA; it is one Flutter codebase drawing to a canvas.",
+      "**Do** let the app follow system text size up to 1.3×, and shrink labels to fit (as the bottom nav does) rather than letting them overflow on 320px phones.",
+      "**Do** use the mint focus ring (`0 0 0 3px rgba(22,185,122,0.14)`) on every admin input and control that takes focus.",
+      "**Do** keep numbers in Inter in the portal and at 700–800 weight in the app.",
+      "**Do** build every new game effect once as a shared widget or helper and reuse it, so motion and celebration feel the same on every screen.",
+      "**Do** keep app animations mostly between 150 and 400 ms, and replace motion with an instant change or a fade when `MediaQuery.disableAnimations` is on.",
+      "**Do** make every tappable thing at least 48 × 48 px and keep meaningful text at 4.5:1 contrast or better for reading in sunlight."
+    ],
+    "donts": [
+      "**Don't** make app dark mode neutral grey or near-black; it stays green-tinted (Night Canopy #10201A).",
+      "**Don't** re-colour content in dark mode: badge art, quest and campus theme gradients, rarity and category colours, and photos stay as they are.",
+      "**Don't** give any app surface other than the primary button a hard, unblurred edge shadow.",
+      "**Don't** use Fredoka for body text, tables, inputs or figures in either app.",
+      "**Don't** use mint in the portal as decoration; it marks active, primary, focus or live.",
+      "**Don't** change what is binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. No fonts other than the default and Fredoka.",
+      "**Don't** improve one screen's components, layout, feedback or motion in isolation; every change follows this design system and goes through shared components.",
+      "**Don't** hard-code a colour in a player-app screen or widget; add it to `AppColors` with light and dark values.",
+      "**Don't** add image, font, Lottie or sound assets, or packages with native code, without asking the owner; they cannot ship as a Shorebird patch.",
+      "**Don't** run confetti, particles, blur or looping effects over the map while the player is navigating.",
+      "**Don't** make the app look like a generic SaaS dashboard: no rows of flat grey cards, stat tiles and charts as the main screen.",
+      "**Don't** use slot-machine or casino effects: flashing lights, spinning reels, rapid colour cycling, countdown pressure or near-miss teasing.",
+      "**Don't** tip into childish cartoon overload: one illustrated moment per screen at most, with plain, heavy type doing the rest.",
+      "**Don't** put gradients on everything. In the player app, gradients belong to the header, the primary game button and quest and campus theme artwork; cards, lists and backgrounds stay flat."
+    ]
+  }
+}

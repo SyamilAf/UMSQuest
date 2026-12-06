@@ -1,0 +1,371 @@
+---
+name: UMSQuest
+description: A campus exploration game for Universiti Malaysia Sabah, with a staff portal that runs it.
+colors:
+  brand-green: "#127C58"
+  button-face-top: "#24AC7A"
+  button-edge: "#0B5A3E"
+  header-forest: "#1F6B52"
+  header-deep-sea: "#12384A"
+  bright-green: "#22C55E"
+  reward-gold: "#CA8A04"
+  app-bg: "#F1FAF5"
+  app-bg-dark: "#10201A"
+  app-card: "#FFFFFF"
+  app-card-dark: "#1B2C25"
+  app-card-subtle: "#ECFBF3"
+  app-border: "#E5EFE9"
+  app-border-dark: "#2E453C"
+  app-text: "#10231D"
+  app-text-dark: "#EFF7F2"
+  app-text-secondary: "#6B7280"
+  app-text-muted: "#94A49E"
+  error-red: "#DC2626"
+  success-text: "#15803D"
+  warning-text: "#B45309"
+  admin-mint: "#16B97A"
+  admin-mint-soft: "#E7F8F0"
+  admin-mint-text: "#0F8A5B"
+  admin-navy: "#070B18"
+  admin-navy-raised: "#151C33"
+  admin-navy-line: "#1F2842"
+  admin-nav-text: "#AEB7CB"
+  admin-surface: "#EEF2F6"
+  admin-card: "#FFFFFF"
+  admin-ink: "#1D2A24"
+  admin-slate: "#344054"
+  admin-muted: "#64746C"
+  admin-line: "#DFE7E2"
+  admin-danger: "#B42318"
+  admin-login-forest: "#0F3D2E"
+  admin-login-gold: "#FFC83D"
+typography:
+  app-headline:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 800
+  app-title:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 800
+  app-body:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "13px"
+  app-button:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 900
+    letterSpacing: "0.3px"
+  app-label:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "10.5px"
+    fontWeight: 700
+  admin-display:
+    fontFamily: "Fredoka, Inter, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+  admin-headline:
+    fontFamily: "Fredoka, Inter, sans-serif"
+    fontSize: "26px"
+    fontWeight: 700
+  admin-title:
+    fontFamily: "Fredoka, Inter, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+  admin-body:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
+  admin-stat:
+    fontFamily: "Inter, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+  admin-label:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    letterSpacing: "0.06em"
+rounded:
+  sm: "12px"
+  md: "14px"
+  lg: "16px"
+  xl: "18px"
+  card: "22px"
+  panel: "24px"
+  header: "26px"
+  pill: "999px"
+spacing:
+  xs: "6px"
+  sm: "12px"
+  card: "14px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+components:
+  app-button-primary:
+    backgroundColor: "{colors.brand-green}"
+    textColor: "{colors.app-card}"
+    typography: "{typography.app-button}"
+    rounded: "{rounded.lg}"
+    padding: "15px 0"
+    width: "100%"
+  app-button-outline:
+    backgroundColor: "{colors.app-card}"
+    textColor: "{colors.brand-green}"
+    rounded: "{rounded.lg}"
+    padding: "14px 0"
+    width: "100%"
+  app-card:
+    backgroundColor: "{colors.app-card}"
+    textColor: "{colors.app-text}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.card}"
+  app-card-dark:
+    backgroundColor: "{colors.app-card-dark}"
+    textColor: "{colors.app-text-dark}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.card}"
+  app-header:
+    backgroundColor: "{colors.header-forest}"
+    textColor: "{colors.app-card}"
+    rounded: "{rounded.header}"
+  app-pill:
+    rounded: "{rounded.pill}"
+    padding: "5px 10px"
+  app-bottom-nav:
+    backgroundColor: "{colors.app-card}"
+    textColor: "{colors.app-text-muted}"
+    typography: "{typography.app-label}"
+  app-bottom-nav-active:
+    textColor: "{colors.brand-green}"
+  admin-button-primary:
+    backgroundColor: "{colors.admin-mint}"
+    textColor: "{colors.admin-card}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "42px"
+  admin-button-ghost:
+    backgroundColor: "{colors.admin-card}"
+    textColor: "{colors.admin-slate}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "42px"
+  admin-button-danger:
+    backgroundColor: "{colors.error-red}"
+    textColor: "{colors.admin-card}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "42px"
+  admin-input:
+    backgroundColor: "{colors.admin-card}"
+    textColor: "{colors.admin-ink}"
+    rounded: "{rounded.sm}"
+    padding: "11px 13px"
+  admin-nav-item:
+    backgroundColor: "{colors.admin-navy}"
+    textColor: "{colors.admin-nav-text}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
+  admin-nav-item-active:
+    backgroundColor: "{colors.admin-mint}"
+    textColor: "{colors.admin-card}"
+  admin-panel:
+    backgroundColor: "{colors.admin-card}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.lg}"
+  admin-chip:
+    backgroundColor: "{colors.admin-mint-soft}"
+    textColor: "{colors.admin-mint-text}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px"
+---
+
+# Design System: UMSQuest
+
+## Overview
+
+**Creative North Star: "The Campus Treasure Map"**
+
+UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.
+
+Play is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the game never tips into a childish cartoon overload. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.
+
+The **admin portal** (React, desktop) is the organisers' tent. A dark navy sidebar holds the navigation, and the work sits on a pale cool-grey surface in large white panels. Mint is the one signal colour: active nav, primary action, focus and "live". Fredoka gives headings a friendly, rounded game voice that echoes the player app, while Inter carries the dense content: tables, forms, numbers.
+
+Binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. Open to improvement: the player app's components, screen layouts, feedback and motion, to make it feel more like a game, as long as every change follows this design system and is applied consistently through shared components. This file records the current system and sets the rules for improving it.
+
+**Key Characteristics:**
+- Green is the brand in both apps; the player app's green can be swapped by an App Theme reward, the admin's mint is fixed.
+- A campus-treasure-map game: illustrated scene, game pins, explorer token, glowing trail, confetti on discovery.
+- Heavy type in the app (800–900 weight titles and labels); Fredoka headings over Inter in the portal.
+- Soft corners on a tight scale: 12–16px for controls, 22–26px for big panels and headers, full pills for chips.
+- Light, diffuse shadows for cards; hard-edged depth only on the app's primary button.
+- Short, shared motion (150–400 ms) that respects reduce motion and stays out of the way while navigating.
+- Content colours (badges, quest and campus themes, rarity, categories) are fixed artwork and never follow light/dark mode.
+
+## Colors
+
+A green-first palette: one deep campus green as the brand, mint as the portal's signal, and green-tinted neutrals so even the greys feel like they belong outdoors.
+
+### Primary
+- **Campus Green** (brand-green): the player app's buttons, highlights, selected tab and active nav icon. It comes from `AppColors.brandGreen`, which an App Theme reward can replace. The primary button paints it as a gradient from **Lagoon Green** (button-face-top) down to Campus Green, sitting on a **Deep Fern** edge (button-edge).
+- **Signal Mint** (admin-mint): the portal's single accent. Active sidebar item, primary button, focus border, live dot. Its soft tint **Mint Wash** (admin-mint-soft) backs chips, pills and selected rows, with **Mint Ink** (admin-mint-text) as the readable text on that tint.
+
+### Secondary
+- **Forest Canopy → Deep Sea** (header-forest to header-deep-sea): the diagonal gradient on the app's headers (top-left to bottom-right). Like Campus Green, an App Theme reward can swap both ends. It is dark enough to carry white text in both light and dark mode.
+- **Midnight Navy** (admin-navy): the portal's sidebar, toast background and modal/drawer scrims (as `rgba(7, 11, 24, 0.4–0.5)`). **Raised Navy** (admin-navy-raised) is the sidebar hover and logout button; **Navy Seam** (admin-navy-line) divides sidebar sections.
+
+### Tertiary
+- **Reward Gold** (reward-gold): the app's achievement gold: filled rating stars, title and reward icons. The portal's login brand mark uses the warmer **Sunrise Gold** (admin-login-gold).
+- **Leaf Green** (bright-green): lively accents on top of the brand green: switch tracks when on, the selected-photo outline, loading spinners and the completed-quest tick.
+
+### Neutral
+- **Morning Mist** (app-bg): the app's light scaffold, faintly green. Its dark twin is **Night Canopy** (app-bg-dark).
+- **Paper White / Moss Card** (app-card, app-card-dark): app cards, sheets, bottom nav and inputs in light and dark. **Leaf Tint** (app-card-subtle) is the quieter card.
+- **Dew Line / Moss Line** (app-border, app-border-dark): card borders, dividers and progress tracks.
+- **Field Ink** (app-text) and **Pale Leaf** (app-text-dark): primary text in light and dark. **Slate** (app-text-secondary) and **Lichen** (app-text-muted) step down from there; Lichen is also the inactive nav colour.
+- **Cool Concrete** (admin-surface): the portal's page background behind panels. **Admin Ink** (admin-ink), **Slate Ink** (admin-slate) and **Sage Grey** (admin-muted) are its text steps; **Hairline** (admin-line) borders inputs, cards and the top bar.
+- Status: **Alarm Red** (error-red) for errors and destructive buttons, **Admin Danger** (admin-danger) for the portal's error text, **Success Green** (success-text) and **Amber** (warning-text) for status text on their pale backgrounds.
+
+### Named Rules
+**The Theme Reward Rule.** In the player app, only three colours belong to the App Theme: primary, header start and header end. Read them through `AppColors.brandGreen` and `AppColors.headerGradientStart/End` so a reward re-colours the whole app. Everything else stays fixed.
+
+**The Green-Tinted Dark Rule.** App dark mode is a green-tinted charcoal (Night Canopy, Moss Card), never neutral grey and never near-black. Dark mode changes the chrome only: badge art, quest and campus theme gradients, avatars and the brand green look the same in both modes.
+
+**The AppColors Only Rule.** The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the XP and points colours in `quest_card.dart`) and move into `AppColors` when that code is next touched.
+
+**The Sunlight Contrast Rule.** Text and icons that carry meaning must stay readable outdoors in bright sun: body text at least 4.5:1 against its background, large text and icons at least 3:1, in both light and dark mode. Lichen (app-text-muted) is for decoration and disabled states only, never for information the player needs.
+
+**The One Signal Rule.** In the portal, mint means "this is active, primary or live". Don't spend it on decoration.
+
+## Typography
+
+**App Font:** the platform's default Material font (Roboto on Android and in the Flutter web build) for body text, numbers and inputs. No font file is bundled.
+**App Heading Font (allowed, not yet in use):** Fredoka, matching the admin portal's heading font, for app headings, titles and the primary button label only. It is loaded through the pure-Dart `google_fonts` package, never as a bundled font file, and `google_fonts` is added only after asking the owner. Until then, these roles stay on the default font.
+**Admin Heading Font:** Fredoka (500–700, Google Fonts), with Inter as fallback.
+**Admin Body Font:** Inter (400–700, Google Fonts), with system-ui as fallback.
+
+**Character:** The app speaks in a single heavy sans: most titles, labels and figures are set at 800, and the main button goes to 900 with a little tracking. The portal pairs a rounded, playful Fredoka for headings and the brand name with a plain Inter for everything you read or type.
+
+### Hierarchy
+- **App headline** (800, 22px): screen and header titles.
+- **App title** (800, 16px): card titles, section heads.
+- **App body** (13–14.5px; 12.5–13px is the most common size): descriptions, list text, card meta.
+- **App button** (900, 15px, 0.3px tracking): the primary game button's label.
+- **App label** (700, 10.5–12px): bottom-nav labels, pills, XP and points figures.
+- **Admin display** (Fredoka 700, 32px): the dashboard hero greeting.
+- **Admin headline** (Fredoka 700, 26px): the top bar page title and form page titles.
+- **Admin title** (Fredoka 600, 18px): panel and form-card headings; drawer section heads at 15px.
+- **Admin body** (Inter 400, 14–14.5px, 1.45–1.55 line height): lists, drawers, dialogs, form inputs.
+- **Admin stat** (Inter 700, 32px): numbers on the dashboard stat cards. Numbers stay in Inter.
+- **Admin label** (Inter 700, 12px, 0.06em tracking, uppercase): stat labels, the top bar eyebrow, the "signed in" caption.
+
+### Named Rules
+**The Heavy Voice Rule.** In the app, titles and labels sit at 800. Reserve 900 for the primary button and big moments; drop to regular weight only for running text. Fredoka's heaviest weight is 700, so headings, titles and the primary button set in Fredoka use 600–700, and the default-font labels keep 800.
+
+**The Fredoka Is For Headings Rule.** In the portal, Fredoka appears only in headings and the brand name; body text, numbers, inputs and tables stay in Inter. In the app, Fredoka (once `google_fonts` is approved) appears only in headings, titles and the primary button; body text, numbers and inputs stay on the default font.
+
+## Layout
+
+**Player app.** One column on a phone. Page padding is 16px (20px on some screens) from `AppLayout.pagePadding`, and content stops at 480px wide. Below 360px wide counts as compact; above 430px counts as wide. Phones shorter than 640px count as short and tighten vertical spacing. In a desktop browser wider than 480px, the web build sits inside a 430px phone frame. System text size is followed up to 1.3×, then clamped. Cards are padded 14px, and gaps step 6 / 12 / 16 / 24 / 32px. The bottom nav has five equal slots; a label shrinks to fit rather than wrap or overflow.
+
+**Admin portal.** A 256px sticky navy sidebar beside the main column. A white sticky top bar (18px × 32px padding) carries the page title. Content is padded 28px 32px 40px and stacks panels with 24px gaps. The dashboard puts four stat cards across (two below 1280px), with a main column and side column at 1.55 : 1 (one column below 1100px). Form pages use two columns (1.1 : 1). Below 960px the sidebar becomes a 272px slide-in drawer behind a menu button.
+
+## Elevation & Depth
+
+Both apps are mostly flat with soft lift. Cards sit on their background through a light border and a faint, wide shadow rather than heavy drops. Overlays (drawers, modals, toasts) carry the only deep shadows. The one deliberate exception is the app's primary button, which has a solid, unblurred edge so it reads as a physical game button.
+
+### Shadow Vocabulary
+- **App card lift** (`AppColors.shadow`: black at 8% in light, 40% in dark, blur 10–20): cards and floating map controls.
+- **Game button edge** (`0 4px 0 #0B5A3E` plus `0 10px 14px rgba(18,124,88,0.25)`; the edge drops to 1px while pressed): the app's primary button only.
+- **Admin panel** (`0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)`): panels and stat cards.
+- **Mint glow** (`0 6px 16px rgba(22,185,122,0.3)`, or `0 4px 12px … 0.25` on buttons): the active nav item and the primary button.
+- **Drawer** (`-12px 0 40px rgba(7,11,24,0.18)`), **modal** (`0 24px 60px rgba(7,11,24,0.3)`), **toast** (`0 8px 24px rgba(7,11,24,0.25)`).
+
+### Named Rules
+**The Pressed Edge Rule.** Only the app's primary button gets a hard edge. Other app surfaces use soft shadow or none.
+
+## Shapes
+
+Soft, rounded rectangles throughout, on a short scale. Controls use 12–16px (inputs and admin buttons 12px, app cards 14px, the app primary button and outline buttons 16px). Big containers go larger: admin stat cards 22px, admin panels 24px, the app's dashboard header 26px, and bottom sheets 20–28px on their top corners (24px is the most common). Chips, pills, rank badges and counters are full pills (999px). Avatars, rank numbers and status dots are circles. Admin inputs and app outline buttons use a 1.5px border, slightly heavier than a hairline.
+
+## Components
+
+### Buttons
+Tactile in the app, crisp in the portal.
+- **App primary (game button):** full width, 16px corners, 15px vertical padding. The face is a vertical gradient from Lagoon Green to Campus Green, with a 4px Deep Fern edge below that drops to 1px in 90ms on press. Label is white, 900 weight. When disabled it fades to a pale green and the edge stays.
+- **App outline:** full width, white fill, 1.5px border (Campus Green, or the softer #D5E6DD for secondary choices), 16px corners, 14px vertical padding.
+- **Admin primary:** 42px tall, 12px corners, 18px side padding, Signal Mint with white 600-weight text and a mint glow. Hover brightens it by 5%.
+- **Admin ghost:** white with a Hairline border and Slate Ink text. Hover fills it with Cool Concrete.
+- **Admin danger / danger outline / ghost danger:** solid Alarm Red, white with a pale red border, or text-only red for low-emphasis destructive actions.
+
+### Chips
+- **Admin:** 12px, 700 weight, 3px × 10px padding, full pill, tinted background with darker text of the same hue. The account-type chips are fixed: student is blue, external is violet, guest is orange. Status chips: ok is mint, danger is red, warn is amber, muted is grey.
+- **App:** full pills with 5px × 10px padding for tags such as "Student"; points and XP are shown as an icon plus a 700-weight figure in their own colour (amber XP, blue points).
+
+### Cards / Containers
+- **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.
+- **App header:** the Forest Canopy → Deep Sea gradient with white text, 26px corners on the dashboard.
+- **Admin panel:** white, 24px corners, 24px padding, the admin panel shadow, Fredoka 18px heading with an optional mint count pill.
+- **Admin stat card:** white, 22px corners, 22px padding. On hover it lifts 2px and shows a pale mint border.
+
+### Inputs / Fields
+- **Admin:** white, 1.5px Hairline border, 12px corners, 11px × 13px padding. On focus the border turns Signal Mint with a `0 0 0 3px rgba(22,185,122,0.14)` ring. Search boxes are 44px tall with 14px corners. Selects use a custom chevron. A required field is marked with a red asterisk.
+- **App:** filled with `inputFill` (white, or Moss Card in dark) on the same green-tinted borders.
+
+### Navigation
+- **App bottom nav:** five tabs (Home, Map, Quests, Ranks, Profile) on the card colour with a top border. The icon is 20px and the label 10.5px at 700 weight. Active is Campus Green; inactive is Lichen.
+- **Admin sidebar:** Midnight Navy. Items are 15px at 600 weight, 14px corners, 12px × 16px padding, in muted blue-grey. Hover turns the item Raised Navy with white text; active is Signal Mint with white text and a mint glow. Count badges are red pills.
+
+### Drawers and dialogs (admin)
+The details drawer slides in from the right (520px wide, 0.2s) over a navy scrim. Confirmation modals are 440px, 22px corners and pop in at 0.16s, with a round tinted icon (red for danger, mint for primary). Toasts are navy pills at the bottom.
+
+### Game Signature Elements (app)
+The pieces that make the app a treasure map. Reuse them; don't create a parallel version on another screen.
+- **Campus scene and logo:** the illustrated scene on the auth and splash screens and the code-drawn `UmsQuestLogo` (`umsquest_app/lib/widgets/campus_scene.dart`).
+- **Game map pins:** drawn in code (`umsquest_app/lib/widgets/map_marker_art.dart`), coloured by place category.
+- **Explorer token:** the player's character on the map in 3D and navigation mode (`createExplorerImage`, used by both map screens).
+- **Glowing navigation trail:** chevrons and coins along the route (`TrailArt` in `umsquest_app/lib/map/web_trail_layer.dart`).
+- **Discovery celebration:** the full-screen `DiscoveryOverlay` with its `_ConfettiPainter` (`umsquest_app/lib/widgets/navigation_overlays.dart`), shown when the player reaches a place for the first time.
+- **Quest and campus themes:** beach, library, forest, mosque and others each pair a light and a dark colour as a gradient with an icon. They are fixed artwork and stay the same in light and dark mode.
+
+### Game Components and Motion (app)
+One shared set, used everywhere. A new effect is added once as a shared widget or helper and then reused, never written inline for one screen.
+- **Built with Flutter only:** widgets, implicit animations (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedScale`), explicit `AnimationController`s and `CustomPainter`. No new image, font, Lottie or sound assets without the owner's say-so, and no packages with native code. Pure-Dart animation packages (such as `flutter_animate`) only after asking.
+- **Durations:** mostly 150–400 ms. Presses and toggles are 90–150 ms, state changes and sheets 200–300 ms, and reward or discovery moments up to about 400 ms per beat. Longer celebrations are a short sequence of beats, not one slow animation. A few existing animations run 600–900 ms; bring them into range when that code is next touched.
+- **Easing:** decelerate in (`Curves.easeOutCubic`) for things arriving, accelerate out for things leaving, and a gentle overshoot (`Curves.easeOutBack`) only for reward pops.
+- **Reduce motion:** when `MediaQuery.disableAnimations` is true, swap movement, scale and confetti for an instant change or a short fade, and keep the information (the reward text, the badge) on screen. No screen honours this yet; new and touched motion must.
+- **While navigating:** no confetti, particles, blur or looping effects over the live map. The trail and the explorer token are the only moving things until the player arrives.
+- **Haptics:** Flutter's built-in `HapticFeedback` only: `selectionClick` for toggles and tabs, `lightImpact` for the primary button, `mediumImpact` for a discovery or reward. Nothing is used yet, so add them through one shared helper.
+- **Touch targets:** at least 48 × 48 px, including small icon buttons and chips that can be tapped. The visual can be smaller if the hit area is padded out.
+- **Text scale:** every game component must still fit at text scale 1.3 on a 320 px wide phone, using `AppLayout` (`umsquest_app/lib/widgets/app_layout.dart`) for padding and size classes.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** read app chrome colours from `AppColors.of(context)` getters and add any new token there with its light and dark values, rather than hardcoding hex in a screen.
+- **Do** use `AppColors.brandGreen` and the header gradient getters wherever the App Theme should apply, so a theme reward re-colours them.
+- **Do** keep the app's design identical on Android and the PWA; it is one Flutter codebase drawing to a canvas.
+- **Do** let the app follow system text size up to 1.3×, and shrink labels to fit (as the bottom nav does) rather than letting them overflow on 320px phones.
+- **Do** use the mint focus ring (`0 0 0 3px rgba(22,185,122,0.14)`) on every admin input and control that takes focus.
+- **Do** keep numbers in Inter in the portal and at 700–800 weight in the app.
+- **Do** build every new game effect once as a shared widget or helper and reuse it, so motion and celebration feel the same on every screen.
+- **Do** keep app animations mostly between 150 and 400 ms, and replace motion with an instant change or a fade when `MediaQuery.disableAnimations` is on.
+- **Do** make every tappable thing at least 48 × 48 px and keep meaningful text at 4.5:1 contrast or better for reading in sunlight.
+
+### Don't:
+- **Don't** make app dark mode neutral grey or near-black; it stays green-tinted (Night Canopy #10201A).
+- **Don't** re-colour content in dark mode: badge art, quest and campus theme gradients, rarity and category colours, and photos stay as they are.
+- **Don't** give any app surface other than the primary button a hard, unblurred edge shadow.
+- **Don't** use Fredoka for body text, tables, inputs or figures in either app.
+- **Don't** use mint in the portal as decoration; it marks active, primary, focus or live.
+- **Don't** change what is binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. No fonts other than the default and Fredoka.
+- **Don't** improve one screen's components, layout, feedback or motion in isolation; every change follows this design system and goes through shared components.
+- **Don't** hard-code a colour in a player-app screen or widget; add it to `AppColors` with light and dark values.
+- **Don't** add image, font, Lottie or sound assets, or packages with native code, without asking the owner; they cannot ship as a Shorebird patch.
+- **Don't** run confetti, particles, blur or looping effects over the map while the player is navigating.
+- **Don't** make the app look like a generic SaaS dashboard: no rows of flat grey cards, stat tiles and charts as the main screen.
+- **Don't** use slot-machine or casino effects: flashing lights, spinning reels, rapid colour cycling, countdown pressure or near-miss teasing.
+- **Don't** tip into childish cartoon overload: one illustrated moment per screen at most, with plain, heavy type doing the rest.
+- **Don't** put gradients on everything. In the player app, gradients belong to the header, the primary game button and quest and campus theme artwork; cards, lists and backgrounds stay flat.
