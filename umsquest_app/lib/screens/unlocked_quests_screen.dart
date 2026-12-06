@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/game_header.dart';
 import 'quest_detail_screen.dart';
+import '../utils/friendly_error.dart';
 
 /// The quests a claimed Challenge Access reward unlocked (quests marked
 /// with that reward in the admin portal), ready to play.
@@ -53,7 +54,7 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
       final resolved = await _progressService.questsForPlayer(auth.currentUser?.uid, mine);
       if (mounted) setState(() => _quests = resolved);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load the quests: $error');
+      if (mounted) setState(() => _error = 'Could not load the quests. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

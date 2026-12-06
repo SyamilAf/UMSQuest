@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/game_header.dart';
+import '../utils/friendly_error.dart';
 
 /// Lets the user choose whether other players can see their profile
 /// details (photo, level, badges, bio) when they tap this account from
@@ -40,7 +41,7 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(content: Text(friendlyError(error))),
         );
       }
     } finally {

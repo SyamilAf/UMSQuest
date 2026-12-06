@@ -14,6 +14,7 @@ import '../widgets/framed_avatar.dart';
 import '../widgets/player_profile_dialog.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_progress_bar.dart';
+import '../utils/friendly_error.dart';
 
 const int _pageSize = 50;
 
@@ -89,7 +90,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
       });
       await _loadEntries(userId);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load this leaderboard: $error');
+      if (mounted) setState(() => _error = 'Could not load this leaderboard. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

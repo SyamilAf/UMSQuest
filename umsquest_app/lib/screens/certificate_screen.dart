@@ -13,6 +13,7 @@ import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/certificate_renderer.dart';
 import '../widgets/game_header.dart';
+import '../utils/friendly_error.dart';
 
 /// A claimed Certificate reward: the admin's design with this player's
 /// name and claim date drawn on, viewable (pinch to zoom) and downloadable
@@ -62,7 +63,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       );
       if (mounted) setState(() => _png = png);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not prepare your certificate: $error');
+      if (mounted) setState(() => _error = 'Could not prepare your certificate. ${friendlyError(error)}');
     }
   }
 
@@ -81,7 +82,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       final message = await saveCertificateInBrowser(png, 'UMSQuest_$safeName.png');
       if (message != null) _showMessage(message);
     } catch (error) {
-      _showMessage('Could not save the certificate: $error');
+      _showMessage('Could not save the certificate. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -104,7 +105,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       await Gal.putImageBytes(png, name: 'UMSQuest_$safeName');
       _showMessage('Certificate saved to your photos.');
     } catch (error) {
-      _showMessage('Could not save the certificate: $error');
+      _showMessage('Could not save the certificate. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

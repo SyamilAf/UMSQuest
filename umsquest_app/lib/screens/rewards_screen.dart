@@ -33,6 +33,7 @@ import '../widgets/game_tabs.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/game_error_state.dart';
 import '../map/open_campus_map.dart';
 import 'certificate_screen.dart';
 import 'memory_album_screen.dart';
@@ -40,6 +41,7 @@ import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
 import 'unlocked_quests_screen.dart';
+import '../utils/friendly_error.dart';
 
 const _categories = ['All', 'Exploration', 'Eco', 'Academic', 'Special'];
 
@@ -70,11 +72,15 @@ String _categoryValue(String label) {
 /// progress (BadgesService.checkAndAwardBadges) and genuinely awards any
 /// that are now met, rather than just displaying static content.
 class RewardsScreen extends StatefulWidget {
-  const RewardsScreen({super.key, this.initialTab = 'rewards'});
+  const RewardsScreen({super.key, this.initialTab = 'rewards', this.navTab = 'Home'});
 
   /// 'rewards' or 'badges' -- lets other screens (e.g. Profile's "View
   /// All" badges link) deep-link straight to the tab they care about.
   final String initialTab;
+
+  /// The bottom-nav tab to highlight: Rewards has no tab of its own, so it
+  /// shows the one it was opened from (Home unless told otherwise).
+  final String navTab;
 
   @override
   State<RewardsScreen> createState() => _RewardsScreenState();
@@ -168,7 +174,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         });
       }
     } catch (error) {
-      setState(() => _error = 'Could not load rewards: $error');
+      setState(() => _error = 'Could not load rewards. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -237,7 +243,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       _showMessage(error.message);
       _load();
     } catch (error) {
-      _showMessage('Could not claim reward: $error');
+      _showMessage('Could not claim reward. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isClaiming = false);
     }
@@ -297,7 +303,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       await themeService.applyTheme(reward);
       _showMessage(reward == null ? 'Back to the standard UMSQuest colours.' : '${reward.name} applied.');
     } catch (error) {
-      _showMessage('$error'.replaceFirst('Exception: ', ''));
+      _showMessage(friendlyError(error));
     }
   }
 
@@ -306,14 +312,19 @@ class _RewardsScreenState extends State<RewardsScreen> {
       await context.read<AuthService>().setEquippedFrame(rewardId);
       _showMessage(rewardId == null ? 'Frame taken off.' : 'Frame on! Everyone sees it on your profile and the leaderboard.');
     } catch (error) {
-      _showMessage('$error'.replaceFirst('Exception: ', ''));
+      _showMessage(friendlyError(error));
     }
   }
 
   void _handleNavTap(String label) {
+    // The highlighted tab is the screen Rewards was opened from: go back to it.
+    if (label == widget.navTab) {
+      Navigator.of(context).pop();
+      return;
+    }
     switch (label) {
       case 'Home':
-        Navigator.of(context).pop();
+        Navigator.of(context).popUntil((route) => route.isFirst);
         break;
       case 'Map':
         openCampusMap(context);
@@ -423,17 +434,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                        ),
-                      )
+                    ? GameErrorState(message: _error!, onRetry: _load)
                     : _selectedTab == 'rewards'
                         ? _buildRewardsTab(colors, visibleRewards)
                         : _buildBadgesTab(colors, visibleBadges, collectedCount),
           ),
-          AppBottomNav(activeLabel: '', onTap: _handleNavTap),
+          AppBottomNav(activeLabel: widget.navTab, onTap: _handleNavTap),
         ],
       ),
     );
@@ -1129,10 +1135,10 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text('🎉', style: TextStyle(fontSize: 14)),
+              Icon(Icons.celebration_rounded, size: 16, color: colors.warningText),
               const SizedBox(width: 6),
               Flexible(
-                child: Text('RECENTLY AUTO-UNLOCKED', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.3)),
+                child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
               ),
             ],
           ),

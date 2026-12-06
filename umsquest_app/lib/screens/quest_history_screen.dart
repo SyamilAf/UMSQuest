@@ -12,6 +12,8 @@ import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_error_state.dart';
+import '../utils/friendly_error.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
   final now = DateTime.now();
@@ -105,7 +107,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
         _entries = entries;
       });
     } catch (error) {
-      setState(() => _error = 'Could not load your quest history: $error');
+      setState(() => _error = 'Could not load your quest history. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -127,12 +129,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                        ),
-                      )
+                    ? GameErrorState(message: _error!, onRetry: _load)
                     : _entries.isEmpty
                         ? Center(
                             child: Text('No quests completed yet.', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),

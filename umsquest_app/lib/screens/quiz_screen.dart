@@ -17,6 +17,7 @@ import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
+import '../utils/friendly_error.dart';
 
 /// What the quiz screen hands back to the quest detail screen.
 class QuizOutcome {
@@ -168,7 +169,7 @@ class _QuizScreenState extends State<QuizScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Time\'s up! Your answers were submitted.')));
       }
     } catch (error) {
-      if (mounted) setState(() => _saveError = 'Could not save your result: $error');
+      if (mounted) setState(() => _saveError = 'Could not save your result. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

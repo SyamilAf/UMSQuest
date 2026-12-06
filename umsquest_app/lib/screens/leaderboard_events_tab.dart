@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import 'event_leaderboard_screen.dart';
+import '../utils/friendly_error.dart';
 
 /// The Events tab of the leaderboard: seasonal / time-limited leaderboards
 /// this player can take part in -- live, coming up, and past results.
@@ -67,7 +68,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
         _quests = quests;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load events: $error');
+      if (mounted) setState(() => _error = 'Could not load events. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

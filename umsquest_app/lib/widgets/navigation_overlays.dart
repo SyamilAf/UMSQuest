@@ -460,7 +460,8 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
     if (GameMotion.reduced(context)) {
       _pop.value = 1;
     } else {
-      _confetti.repeat();
+      // One run that fades out, not an endless loop behind the buttons.
+      _confetti.forward();
       _pop.forward();
     }
   }
@@ -669,6 +670,9 @@ class _ConfettiPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Full strength for the first two thirds, then fades away.
+    final fade = t < 0.66 ? 1.0 : ((1 - t) / 0.34).clamp(0.0, 1.0);
+    if (fade == 0) return;
     final random = math.Random(7); // same pieces every frame; only time moves them
     for (var i = 0; i < 46; i++) {
       final x0 = random.nextDouble();
@@ -684,7 +688,7 @@ class _ConfettiPainter extends CustomPainter {
       canvas.rotate(spin * (t * speed + phase) * math.pi);
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: w * 0.5), const Radius.circular(1.5)),
-        Paint()..color = color.withValues(alpha: 0.9),
+        Paint()..color = color.withValues(alpha: 0.9 * fade),
       );
       canvas.restore();
     }
@@ -701,7 +705,7 @@ class _ConfettiPainter extends CustomPainter {
         ..quadraticBezierTo(x, y, x - r, y)
         ..quadraticBezierTo(x, y, x, y - r)
         ..close();
-      canvas.drawPath(star, Paint()..color = const Color(0xFFFFE08A).withValues(alpha: 0.4 + 0.6 * v));
+      canvas.drawPath(star, Paint()..color = const Color(0xFFFFE08A).withValues(alpha: (0.4 + 0.6 * v) * fade));
     }
   }
 

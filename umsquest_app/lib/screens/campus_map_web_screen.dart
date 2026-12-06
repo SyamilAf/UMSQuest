@@ -38,6 +38,7 @@ import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
 import 'campus_map_web_fallback_screen.dart';
+import '../utils/friendly_error.dart';
 
 /// The campus map in the web build (the Android/iOS app keeps the Mapbox
 /// CampusMapScreen). Opened through openCampusMap(), never directly.
@@ -437,7 +438,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     try {
       _installLayers(map);
     } catch (error) {
-      setState(() => _contentLoadError = 'Could not set up the map: $error');
+      setState(() => _contentLoadError = 'Could not set up the map. ${friendlyError(error)}');
       return;
     }
     _syncShortcutNetwork();
@@ -847,7 +848,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         ));
       }
     } catch (error) {
-      if (mounted && run == _contentRun) setState(() => _contentLoadError = 'Could not draw the map pins: $error');
+      if (mounted && run == _contentRun) setState(() => _contentLoadError = 'Could not draw the map pins. ${friendlyError(error)}');
       return;
     }
 
@@ -901,7 +902,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         ],
       });
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not show the map pins: $error');
+      if (mounted) setState(() => _contentLoadError = 'Could not show the map pins. ${friendlyError(error)}');
     }
   }
 
@@ -1065,7 +1066,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         ),
       ).listen(_handlePosition, onError: (Object _) {});
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not enable your location: $error');
+      if (mounted) setState(() => _locationNotice = 'Could not enable your location. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -1168,7 +1169,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         'duration': 800,
       });
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not find your location: $error');
+      if (mounted) setState(() => _locationNotice = 'Could not find your location. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }

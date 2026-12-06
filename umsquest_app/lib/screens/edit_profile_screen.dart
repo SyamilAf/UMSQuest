@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/game_header.dart';
+import '../utils/friendly_error.dart';
 
 /// Lets the user change their display name, bio, and profile photo.
 /// Changes here appear on this screen's own Profile, and (name + photo
@@ -103,7 +104,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final bytes = await photo.readAsBytes();
       setState(() => _photoBase64 = base64Encode(bytes));
     } catch (error) {
-      _showMessage('Could not set that photo: $error');
+      _showMessage('Could not set that photo. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isPickingPhoto = false);
     }
@@ -128,7 +129,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+      _showMessage(friendlyError(error));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

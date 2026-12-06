@@ -9,6 +9,7 @@ import '../widgets/preparing_photo.dart';
 import '../widgets/game_header.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_progress_bar.dart';
+import '../utils/friendly_error.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -76,7 +77,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
         _photos = results[1] as List<MemoryPhoto>;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load your album: $error');
+      if (mounted) setState(() => _error = 'Could not load your album. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -121,7 +122,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
     try {
       file = await ImagePicker().pickImage(source: source, maxWidth: albumPickEdge, maxHeight: albumPickEdge, imageQuality: 90);
     } catch (error) {
-      _showMessage('Could not open ${source == ImageSource.camera ? 'the camera' : 'your gallery'}: $error');
+      _showMessage('Could not open ${source == ImageSource.camera ? 'the camera' : 'your gallery'}. ${friendlyError(error)}');
       return;
     }
     if (file == null || !mounted) return;
@@ -146,7 +147,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not add the photo: $error');
+      _showMessage('Could not add the photo. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _adding = false);
     }
@@ -344,7 +345,7 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
         );
       });
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the caption: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the caption. ${friendlyError(error)}')));
     }
   }
 
@@ -375,7 +376,7 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
         if (_index >= _photos.length) _index = _photos.length - 1;
       });
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete the photo: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete the photo. ${friendlyError(error)}')));
     }
   }
 

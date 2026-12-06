@@ -931,9 +931,7 @@ class _DailyChallengeCard extends StatelessWidget {
     // Same principle as _LevelCard -- this is a themed accent card
     // (orange gradient), not page chrome, so it stays consistent between
     // light and dark mode rather than needing its own variant.
-    final now = DateTime.now();
-    final resetsIn = DateTime(now.year, now.month, now.day + 1).difference(now);
-    final resetsLabel = 'Resets ${resetsIn.inHours}h ${resetsIn.inMinutes.remainder(60)}m';
+    final resetsLabel = dailyResetLabel().replaceFirst('New daily quests', 'New');
     final progress = (completedToday / _dailyGoal).clamp(0, 1).toDouble();
     final goalReached = completedToday >= _dailyGoal;
 
@@ -1011,7 +1009,8 @@ class _FeaturedLocationsSection extends StatelessWidget {
             const SizedBox(width: 8),
             TextButton(
               onPressed: onOpenMap,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
+              // 48 px tall tap area; the label still lines up with the heading.
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 48)),
               child: Text('Open Map →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],
@@ -1105,7 +1104,8 @@ class _TodaysQuestsSection extends StatelessWidget {
             const SizedBox(width: 8),
             TextButton(
               onPressed: onSeeAll,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
+              // 48 px tall tap area; the label still lines up with the heading.
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 48)),
               child: Text('See All →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],

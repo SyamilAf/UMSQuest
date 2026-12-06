@@ -39,6 +39,7 @@ import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
 import 'quiz_screen.dart';
 import 'rewards_screen.dart';
+import '../utils/friendly_error.dart';
 
 /// The full quest detail screen: cover photo header with difficulty/repeat
 /// pills, three stat cards (XP/Points/Time), description, the admin's
@@ -236,7 +237,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   }
 
   Future<void> _openRewards() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen(initialTab: 'rewards')));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen(initialTab: 'rewards', navTab: 'Quests')));
     if (mounted) _loadProgress();
   }
 
@@ -422,7 +423,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not save the photo: $error');
+      _showMessage('Could not save the photo. ${friendlyError(error)}');
     }
   }
 
@@ -459,7 +460,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       if (!await _isNear(quest.latitude, quest.longitude, quest.locationName, 'check in')) return;
       await _recordCompletion(userId, quest, 'Checked in!');
     } catch (error) {
-      _showMessage('Could not complete check-in: $error');
+      _showMessage('Could not complete check-in. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isCompleting = false);
     }
@@ -509,7 +510,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not check in: $error');
+      _showMessage('Could not check in. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _checkingInCheckpointId = null);
     }
@@ -567,7 +568,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
             ? await _askToOpenCameraOnWeb(quest)
             : await _pickChallengePhoto();
       } catch (error) {
-        _showMessage('Could not open the camera: $error');
+        _showMessage('Could not open the camera. ${friendlyError(error)}');
         return;
       }
 
@@ -579,7 +580,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       final isNew = await _recordCompletion(userId, quest, 'Photo captured!');
       if (isNew && _albumCapacity > 0 && mounted) await _offerAlbumSave(userId, quest, photo);
     } catch (error) {
-      _showMessage('Could not complete this quest: $error');
+      _showMessage('Could not complete this quest. ${friendlyError(error)}');
     } finally {
       // Discard the temporary photo -- it was only ever needed for this
       // moment of verification, never persisted anywhere.
@@ -606,7 +607,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       _showMessage(error.message);
       return;
     } catch (error) {
-      _showMessage('Could not start the quiz: $error');
+      _showMessage('Could not start the quiz. ${friendlyError(error)}');
       return;
     } finally {
       if (mounted) setState(() => _isCompleting = false);

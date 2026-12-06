@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import 'feedback_screen.dart';
+import '../utils/friendly_error.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -99,7 +100,7 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
         }
       }
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load your feedback: $error');
+      if (mounted) setState(() => _error = 'Could not load your feedback. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -8,7 +8,9 @@ import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_error_state.dart';
 import 'quest_history_screen.dart' show formatHistoryTimestamp;
+import '../utils/friendly_error.dart';
 
 /// A personal record of badges THIS user has actually earned and when --
 /// unlike the Badges tab in Rewards (which shows the full catalog,
@@ -66,7 +68,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
       if (!mounted) return;
       setState(() => _entries = entries);
     } catch (error) {
-      setState(() => _error = 'Could not load your badges: $error');
+      setState(() => _error = 'Could not load your badges. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -88,12 +90,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                        ),
-                      )
+                    ? GameErrorState(message: _error!, onRetry: _load)
                     : _entries.isEmpty
                         ? Center(
                             child: Padding(

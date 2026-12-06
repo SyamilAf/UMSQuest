@@ -125,3 +125,12 @@ String formatQuestDate(DateTime time) {
   if (time.hour == 0 && time.minute == 0) return day;
   return '$day, ${formatQuestTime(time)}';
 }
+
+/// When the daily quests renew, said calmly: to the hour, never a ticking
+/// clock with seconds (DESIGN.md: no casino-style pressure).
+String dailyResetLabel([DateTime? now]) {
+  final time = now ?? DateTime.now();
+  final left = DateTime(time.year, time.month, time.day + 1).difference(time);
+  if (left.inHours >= 1) return 'New daily quests in ${left.inHours} h';
+  return 'New daily quests within the hour';
+}

@@ -15,10 +15,12 @@ import '../widgets/framed_avatar.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/game_progress_bar.dart';
+import '../widgets/game_error_state.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
+import '../utils/friendly_error.dart';
 
 // How many entries show in the main scrolling list before the current
 // user's own row is pinned separately below (if they're not already in
@@ -106,7 +108,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           : await _leaderboardService.fetchLeaderboard(_period);
       if (mounted) setState(() => _entries = entries);
     } catch (error) {
-      setState(() => _error = 'Could not load the leaderboard: $error');
+      setState(() => _error = 'Could not load the leaderboard. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -209,12 +211,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 : _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                        ),
-                      )
+                    ? GameErrorState(message: _error!, onRetry: _load)
                     : _entries.isEmpty
                         ? Center(
                             child: Padding(

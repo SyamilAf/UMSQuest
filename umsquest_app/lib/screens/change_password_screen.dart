@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
+import '../utils/friendly_error.dart';
 
 /// Change Password, as a real two-stage flow:
 ///   1. Verify the CURRENT password for real (Firebase has no separate
@@ -57,7 +58,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       await context.read<AuthService>().reauthenticateWithPassword(_currentPasswordController.text);
       if (mounted) setState(() => _isVerified = true);
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -85,7 +86,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -106,7 +107,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       await context.read<AuthService>().resetPassword(email);
       if (mounted) setState(() => _resetLinkSent = true);
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _isSendingReset = false);
     }

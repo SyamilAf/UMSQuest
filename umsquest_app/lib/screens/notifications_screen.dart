@@ -25,6 +25,7 @@ import 'quest_detail_screen.dart';
 import 'quest_history_screen.dart' show formatHistoryTimestamp;
 import 'quests_screen.dart';
 import 'rewards_screen.dart';
+import '../utils/friendly_error.dart';
 
 class _CategoryStyle {
   final IconData icon;
@@ -131,7 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final items = await _notificationsService.fetchNotifications(userId, isStudent: _isStudent);
       if (mounted) setState(() => _notifications = items);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load notifications: $error');
+      if (mounted) setState(() => _error = 'Could not load notifications. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

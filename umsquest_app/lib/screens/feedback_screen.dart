@@ -13,6 +13,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import 'my_feedback_screen.dart';
+import '../utils/friendly_error.dart';
 
 const int _titleMax = 80;
 const int _messageMax = 1000;
@@ -161,7 +162,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       ));
       if (mounted) setState(() => _submitted = true);
     } catch (error) {
-      if (mounted) _snack('Could not submit feedback: $error');
+      if (mounted) _snack('Could not submit feedback. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

@@ -4,6 +4,7 @@ import '../models/campus_quest.dart';
 import '../theme/app_colors.dart';
 import 'campus_theme.dart';
 import 'game_button.dart';
+import 'quest_marker.dart';
 
 /// The quest card used both on the dashboard's "Today's Quests" and the
 /// full Quests tab list -- one shared widget so the two never drift apart
@@ -176,10 +177,24 @@ class QuestCard extends StatelessWidget {
                   ],
                 );
                 final stacked = constraints.maxWidth < MediaQuery.textScalerOf(context).scale(300);
-                if (!stacked) return Row(children: [Expanded(child: place), ..._rewardsAndAction(colors, isCompleted, isLocked)]);
+                final type = _QuestType(quest: quest, colors: colors, showProgress: !isCompleted && !isLocked);
+                if (!stacked) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      type,
+                      const SizedBox(height: 6),
+                      Row(children: [Expanded(child: place), ..._rewardsAndAction(colors, isCompleted, isLocked)]),
+                    ],
+                  );
+                }
                 return Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    type,
+                    const SizedBox(height: 6),
                     place,
                     const SizedBox(height: 8),
                     Row(children: _rewardsAndAction(colors, isCompleted, isLocked, pushRight: true)),
@@ -218,6 +233,48 @@ class QuestCard extends StatelessWidget {
           onPressed: isLocked ? null : onTap,
         ),
     ];
+  }
+}
+
+/// How the quest is played ("Photo Challenge", "Quiz Challenge"), and for a
+/// checkpoint quest already under way, how far along it is ("2 of 4").
+class _QuestType extends StatelessWidget {
+  const _QuestType({required this.quest, required this.colors, required this.showProgress});
+
+  final CampusQuest quest;
+  final AppColors colors;
+  final bool showProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = quest.completedCheckpointCount;
+    final needed = quest.requiredCheckpointCount;
+    final inProgress = showProgress && quest.checkpoints.isNotEmpty && done > 0 && done < needed;
+    return Row(
+      children: [
+        Icon(questCategoryIcon(quest.mode), size: 14, color: colors.accentText),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            questCategoryLabel(quest.mode),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: colors.accentText),
+          ),
+        ),
+        if (inProgress) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(999)),
+            child: Text(
+              '$done of $needed',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: colors.successText),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }
 

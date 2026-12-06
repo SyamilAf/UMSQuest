@@ -375,6 +375,7 @@ Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.da
 ### Cards / Containers
 - **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.
 - **App header (`GameHeader`, `umsquest_app/lib/widgets/game_header.dart`):** every screen's header except the dashboard hero and the quiz's in-play bar. The Forest Canopy → Deep Sea gradient (it follows the App Theme reward), square at the bottom, a 24px 900-weight white title (up to two lines) with an optional quiet subtitle under it, then fixed slots: a round back button (`onBack`), a picture before the title (`leading`), one action after it (`trailing`: a round `GameHeaderButton` or a `GameHeaderTextButton` pill, both 48px to tap), and what sits underneath (`bottom`: `GameTabs`, a caption, or Profile's player card). Don't build a header by hand.
+- **Quest card (`umsquest_app/lib/widgets/quest_card.dart`):** says what kind of quest it is before where: the type icon and label (GPS Check-In, Quiz Challenge, Photo Challenge ...) in Accent Text, and for a quest with several steps a "2 of 3" pill, above the place row.
 - **Dashboard hero:** the same gradient with 26px corners, the greeting and the player's progress; it stays its own design.
 - **Admin panel:** white, 24px corners, 24px padding, the admin panel shadow, Fredoka 18px heading with an optional mint count pill.
 - **Admin stat card:** white, 22px corners, 22px padding. On hover it lifts 2px and shows a pale mint border.
@@ -385,7 +386,8 @@ Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.da
 
 ### Navigation
 - **Tabs (`GameTabs`, `umsquest_app/lib/widgets/game_tabs.dart`):** the one way to switch what a screen shows (Daily / Weekly / Special, Rewards / Badges, General / Student / Events, Weekly / Monthly / All Time). It sits in a `GameHeader`: a translucent white track, 48px tall, with a white pill that slides to the chosen tab (`GameMotion.state`, no slide with reduce motion) and a selection haptic. The chosen label and icon are the theme colour, darkened if needed to read on white; the others are white. Labels stay on one line and shrink a little rather than wrap. Filters inside the page (badge categories) are chips, not tabs.
-- **App bottom nav:** five tabs (Home, Map, Quests, Ranks, Profile) on the card colour with a top border. The icon is 20px and the label 10.5px at 700 weight. Active is Campus Green; inactive is Lichen.
+- **App bottom nav:** five tabs (Home, Map, Quests, Ranks, Profile) on the card colour with a top border. The icon is 20px and the label 10.5px at 700 weight. Active is Campus Green; inactive is Lichen. A tab is always highlighted: a screen with no tab of its own (Rewards) highlights the tab it was opened from (`navTab`), and tapping that tab goes back to it.
+- **Section links ("See All →", "Open Map →"):** text buttons with a 48px tall tap area, never a zero-padding text link.
 - **Admin sidebar:** Midnight Navy. Items are 15px at 600 weight, 14px corners, 12px × 16px padding, in muted blue-grey. Hover turns the item Raised Navy with white text; active is Signal Mint with white text and a mint glow. Count badges are red pills.
 
 ### Drawers and dialogs (admin)
@@ -397,7 +399,7 @@ The pieces that make the app a treasure map. Reuse them; don't create a parallel
 - **Game map pins:** drawn in code (`umsquest_app/lib/widgets/map_marker_art.dart`), coloured by place category.
 - **Explorer token:** the player's character on the map in 3D and navigation mode (`createExplorerImage`, used by both map screens).
 - **Glowing navigation trail:** chevrons and coins along the route (`TrailArt` in `umsquest_app/lib/map/web_trail_layer.dart`).
-- **Discovery celebration:** the full-screen `DiscoveryOverlay` with its `_ConfettiPainter` (`umsquest_app/lib/widgets/navigation_overlays.dart`), shown when the player reaches a place for the first time.
+- **Discovery celebration:** the full-screen `DiscoveryOverlay` with its `_ConfettiPainter` (`umsquest_app/lib/widgets/navigation_overlays.dart`), shown when the player reaches a place for the first time. The confetti plays one run and fades out over its last third; it never loops.
 - **Quest and campus themes:** beach, library, forest, mosque and others each pair a light and a dark colour as a gradient with an icon. They are fixed artwork and stay the same in light and dark mode.
 
 ### Reward Moments (app)
@@ -407,6 +409,11 @@ The celebration is scaled to the reward, and every reward goes through `umsquest
 - **Order after a quest:** compact card, then level-up if the quest's XP crossed a level, then each new badge, then the guest "save your progress" prompt.
 - **Reduce motion:** the card and the screen fade in; no slide, pop or confetti. Everything they say is still shown.
 - **Map discovery stays its own moment:** `DiscoveryOverlay` is not replaced by these.
+
+### Errors and waiting (app)
+- **Words (`friendlyError`, `umsquest_app/lib/utils/friendly_error.dart`):** every error a player sees goes through it. Plain sentences ("You seem to be offline. Check your connection and try again."), never a raw exception or Firebase code; the raw error goes to the debug log. Messages the app wrote for players (`Exception('...')`, `StateError`) pass through. Snackbars read "Could not save. " followed by the friendly sentence.
+- **A screen that couldn't load (`GameErrorState`, `umsquest_app/lib/widgets/game_error_state.dart`):** a cloud icon in Error Text, the friendly message in Text Primary and a compact "Try again" GameButton that reloads. Never red text on its own.
+- **Daily reset:** a calm "New daily quests in 5 h" line (`dailyResetLabel` in `campus_theme.dart`), updated when the screen rebuilds; no ticking seconds countdown.
 
 ### Game Components and Motion (app)
 One shared set, used everywhere. A new effect is added once as a shared widget or helper and then reused, never written inline for one screen.

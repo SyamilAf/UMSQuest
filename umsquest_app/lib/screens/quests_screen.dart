@@ -11,13 +11,16 @@ import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/campus_theme.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/quest_card.dart';
+import '../widgets/game_error_state.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
 import 'quest_detail_screen.dart';
+import '../utils/friendly_error.dart';
 
 /// The full Quests tab: a list of all quests grouped into Daily/Weekly/
 /// Special, matching the reference design. Now reflects each quest's real
@@ -40,29 +43,10 @@ class _QuestsScreenState extends State<QuestsScreen> {
   String? _error;
   String _selectedFrequency = 'daily';
 
-  Timer? _countdownTimer;
-  Duration _timeUntilReset = Duration.zero;
-
   @override
   void initState() {
     super.initState();
     _loadQuests();
-    _updateCountdown();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateCountdown());
-  }
-
-  @override
-  void dispose() {
-    _countdownTimer?.cancel();
-    super.dispose();
-  }
-
-  void _updateCountdown() {
-    final now = DateTime.now();
-    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-    if (mounted) {
-      setState(() => _timeUntilReset = nextMidnight.difference(now));
-    }
   }
 
   Future<void> _loadQuests() async {
@@ -79,7 +63,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
 
       setState(() => _quests = resolvedQuests);
     } catch (error) {
-      setState(() => _error = 'Could not load quests: $error');
+      setState(() => _error = 'Could not load quests. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -123,13 +107,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
     _loadQuests();
   }
 
-  String _formatCountdown(Duration duration) {
-    final hours = duration.inHours.toString().padLeft(2, '0');
-    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
-    return '$hours:$minutes:$seconds';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -168,11 +145,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.access_time, size: 16, color: colors.warningText),
+                          Icon(Icons.event_repeat, size: 16, color: colors.warningText),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Resets in ${_formatCountdown(_timeUntilReset)}',
+                              dailyResetLabel(),
                               style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 12.5),
                             ),
                           ),
@@ -191,10 +168,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
                     )
                   else if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: Center(
-                        child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                      ),
+                      padding: const EdgeInsets.only(top: 24),
+                      child: GameErrorState(message: _error!, onRetry: _loadQuests),
                     )
                   else if (visibleQuests.isEmpty)
                     Padding(

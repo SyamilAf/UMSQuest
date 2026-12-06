@@ -35,6 +35,7 @@ import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/quest_marker.dart';
 import '../widgets/route_preview_sheet.dart';
+import '../utils/friendly_error.dart';
 
 /// STAGE 1 through 6 of the UMSQuest campus map.
 ///
@@ -348,7 +349,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     try {
       locations = await _locationsService.fetchAllLocations();
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus locations: $error');
+      if (mounted) setState(() => _contentLoadError = 'Could not load campus locations. ${friendlyError(error)}');
     }
 
     var quests = <CampusQuest>[];
@@ -359,7 +360,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       // left off (shared with the web map, see map_pin_rules.dart).
       quests = questsForMap(quests, isStudent: isStudent);
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus quests: $error');
+      if (mounted) setState(() => _contentLoadError = 'Could not load campus quests. ${friendlyError(error)}');
     }
     _mapQuests
       ..clear()
@@ -634,7 +635,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       ).listen(_handlePositionUpdate);
     } catch (error) {
       setState(() {
-        _locationNotice = 'Could not enable your location: $error';
+        _locationNotice = 'Could not enable your location. ${friendlyError(error)}';
       });
     } finally {
       if (mounted) {
@@ -1724,7 +1725,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       );
     } catch (error) {
       setState(() {
-        _locationNotice = 'Could not find your location: $error';
+        _locationNotice = 'Could not find your location. ${friendlyError(error)}';
       });
     } finally {
       if (mounted) {

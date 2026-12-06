@@ -37,6 +37,7 @@ import '../widgets/map_overlays.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
+import '../utils/friendly_error.dart';
 
 /// The FLAT web campus map, used only when the 3D map (CampusMapWebScreen,
 /// Mapbox GL JS) can't run: no WebGL, or GL JS didn't load. Shown by
@@ -289,7 +290,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         ));
       }
     } catch (error) {
-      if (mounted && run == _pinsRun) setState(() => _contentLoadError = 'Could not draw the map pins: $error');
+      if (mounted && run == _pinsRun) setState(() => _contentLoadError = 'Could not draw the map pins. ${friendlyError(error)}');
       return;
     }
 
@@ -442,7 +443,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         ),
       ).listen(_handlePosition, onError: (Object _) {});
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not enable your location: $error');
+      if (mounted) setState(() => _locationNotice = 'Could not enable your location. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -504,7 +505,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       await _mapReady.future;
       if (mounted) _mapController.move(LatLng(position.latitude, position.longitude), 17);
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not find your location: $error');
+      if (mounted) setState(() => _locationNotice = 'Could not find your location. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
