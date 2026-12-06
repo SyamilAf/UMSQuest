@@ -31,6 +31,9 @@ import '../widgets/game_button.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/badge_artwork.dart';
+import '../widgets/campus_artwork.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_pressable.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
 import '../map/open_campus_map.dart';
@@ -893,17 +896,15 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                         const SizedBox(height: 20),
                         Text('Quest Rules', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                         const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
+                        GameCard(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
                           child: Column(
                             children: _ruleRows()
                                 .map((row) => Padding(
                                       padding: const EdgeInsets.symmetric(vertical: 8),
                                       child: Row(
                                         children: [
-                                          Icon(row.icon, size: 18, color: AppColors.brandGreen),
+                                          Icon(row.icon, size: 18, color: colors.accentText),
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: Text(
@@ -924,52 +925,46 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                             final earned = _earnedBadgeIds.contains(badge.id);
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: InkWell(
+                              child: GameCard(
                                 onTap: () => showBadgeDetailSheet(
                                   context,
                                   badge: badge,
                                   earned: earned,
                                   requirement: 'Complete "${quest.name}"',
                                 ),
-                                borderRadius: BorderRadius.circular(16),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
-                                  child: Row(
-                                    children: [
-                                      BadgeArtwork(badge: badge, earned: earned, size: 50),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                color: earned ? colors.successText : colors.textSecondary,
-                                                fontWeight: earned ? FontWeight.w800 : FontWeight.w500,
-                                              ),
+                                accent: earned ? rarityColor(badge.rarity) : null,
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    BadgeArtwork(badge: badge, earned: earned, size: 50),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: earned ? colors.successText : colors.textSecondary,
+                                              fontWeight: earned ? FontWeight.w800 : FontWeight.w500,
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                      Icon(Icons.chevron_right, color: colors.iconMuted),
-                                    ],
-                                  ),
+                                    ),
+                                    Icon(Icons.chevron_right, color: colors.iconMuted),
+                                  ],
                                 ),
                               ),
                             );
                           }),
                         ] else if (quest.badgeName != null) ...[
                           const SizedBox(height: 20),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
+                          GameCard(
+                            accent: colors.warningText,
                             child: Row(
                               children: [
                                 Stack(
@@ -1076,10 +1071,9 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                 _checkingInCheckpointId == null;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: InkWell(
+                              child: GamePressable(
                                 onTap: canTap ? () => _checkInCheckpoint(checkpoint) : null,
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
+                                builder: (context, pressed) => Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                   decoration: BoxDecoration(
                                     color: checkpoint.isCompleted ? colors.successBackground : colors.cardBackground,
@@ -1216,11 +1210,9 @@ class _TextCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
-      child: Text(text, style: TextStyle(fontSize: 14, height: 1.4, color: colors.textPrimary)),
+      child: GameCard(child: Text(text, style: TextStyle(fontSize: 14, height: 1.4, color: colors.textPrimary))),
     );
   }
 }
@@ -1244,34 +1236,15 @@ class _QuestHeader extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomLeft,
         children: [
+          // The cover photo, or the theme gradient with its contour
+          // pattern and icon, under a scrim so the white title reads.
           Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
-              ),
-            ),
-          ),
-          if (photo != null)
-            Positioned.fill(child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true))
-          else
-            Positioned(
-              right: -20,
-              bottom: -20,
-              child: Icon(style.icon, size: 140, color: Colors.white.withValues(alpha: 0.14)),
-            ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: 130,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black.withValues(alpha: 0), Colors.black.withValues(alpha: 0.6)],
-                ),
-              ),
+            child: CampusArtwork(
+              theme: quest.theme,
+              seed: CampusArtwork.seedOf(quest.id),
+              photo: photo,
+              iconSize: 140,
+              scrim: true,
             ),
           ),
           Positioned(
@@ -1344,7 +1317,7 @@ class _QuestHeader extends StatelessWidget {
                     quest.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2),
                   ),
                   if (quest.locationName.isNotEmpty) ...[
                     const SizedBox(height: 4),

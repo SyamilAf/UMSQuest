@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../widgets/campus_artwork.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_entrance.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_quest.dart';
@@ -50,6 +53,9 @@ class QuestHistoryScreen extends StatefulWidget {
 class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
   final QuestProgressService _progressService = QuestProgressService();
   final QuestsService _questsService = QuestsService();
+
+  /// Rows that already arrived during this visit (GameEntrance).
+  final Set<Object> _arrived = {};
 
   bool _isLoading = true;
   String? _error;
@@ -140,7 +146,12 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                               padding: const EdgeInsets.all(16),
                               itemCount: _entries.length,
                               separatorBuilder: (_, __) => const SizedBox(height: 12),
-                              itemBuilder: (context, index) => _HistoryRow(colors: colors, entry: _entries[index]),
+                              itemBuilder: (context, index) => GameEntrance(
+                                index: index,
+                                id: index,
+                                played: _arrived,
+                                child: _HistoryRow(colors: colors, entry: _entries[index]),
+                              ),
                             ),
                           ),
           ),
@@ -177,22 +188,26 @@ class _HistoryRow extends StatelessWidget {
     final style = campusThemeStyle(entry.theme);
     final cover = entry.cover;
 
-    return Container(
+    // A game card glowing in the quest's theme colour, with its photo (or
+    // theme artwork) as the thumbnail.
+    return GameCard(
+      accent: style.gradient.first,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
+      radius: 18,
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.gradient),
-              borderRadius: BorderRadius.circular(14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 52,
+              height: 52,
+              child: CampusArtwork(
+                theme: entry.theme,
+                seed: CampusArtwork.seedOf('${entry.name}${entry.completedAt.millisecondsSinceEpoch}'),
+                photo: cover,
+                iconSize: 26,
+              ),
             ),
-            child: cover != null
-                ? Image.memory(cover, fit: BoxFit.cover, gaplessPlayback: true)
-                : Icon(style.icon, color: Colors.white, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_entrance.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_badge.dart';
@@ -26,6 +28,9 @@ class BadgeHistoryScreen extends StatefulWidget {
 
 class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
   final BadgesService _badgesService = BadgesService();
+
+  /// Rows that already arrived during this visit (GameEntrance).
+  final Set<Object> _arrived = {};
 
   bool _isLoading = true;
   String? _error;
@@ -108,7 +113,12 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                               padding: const EdgeInsets.all(16),
                               itemCount: _entries.length,
                               separatorBuilder: (_, __) => const SizedBox(height: 12),
-                              itemBuilder: (context, index) => _BadgeHistoryRow(colors: colors, entry: _entries[index]),
+                              itemBuilder: (context, index) => GameEntrance(
+                                index: index,
+                                id: _entries[index].userBadge.badgeId,
+                                played: _arrived,
+                                child: _BadgeHistoryRow(colors: colors, entry: _entries[index]),
+                              ),
                             ),
                           ),
           ),
@@ -132,9 +142,11 @@ class _BadgeHistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = entry.badge!;
-    return Container(
+    // A game card glowing in the badge's rarity colour.
+    return GameCard(
+      accent: rarityColor(badge.rarity),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
+      radius: 18,
       child: Row(
         children: [
           BadgeArtwork(badge: badge, earned: true, size: 52),

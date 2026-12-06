@@ -65,7 +65,8 @@ class CampusArtwork extends StatelessWidget {
               excludeFromSemantics: true,
             )
           else ...[
-            RepaintBoundary(child: CustomPaint(painter: _ContourPainter(seed))),
+            // The rings run past the edges; the clip keeps them on the card.
+            ClipRect(child: RepaintBoundary(child: CustomPaint(painter: _ContourPainter(seed)))),
             if (iconSize > 0)
               Positioned(
                 right: -iconSize * 0.12,
@@ -102,20 +103,41 @@ class CampusArtwork extends StatelessWidget {
   }
 }
 
+/// The contour pattern on its own, to lay over a gradient that has no
+/// picture (the app header, the reward moment). Painted once; never
+/// animated.
+class CampusContours extends StatelessWidget {
+  const CampusContours({super.key, required this.seed, this.color = AppColors.patternInk});
+
+  final int seed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    // The rings run past the edges; the clip keeps them inside the header.
+    return IgnorePointer(
+      child: ClipRect(
+        child: RepaintBoundary(child: CustomPaint(painter: _ContourPainter(seed, color: color), size: Size.infinite)),
+      ),
+    );
+  }
+}
+
 /// Soft topographic contour lines, like a trail map: a few wobbly rings
 /// around one or two hill tops just off the card. Painted once; never
 /// animated.
 class _ContourPainter extends CustomPainter {
-  _ContourPainter(this.seed);
+  _ContourPainter(this.seed, {this.color = AppColors.patternInk});
 
   final int seed;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final random = math.Random(seed);
     final paint = Paint()
-      ..color = AppColors.patternInk
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final span = math.max(size.width, size.height);
@@ -148,5 +170,5 @@ class _ContourPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ContourPainter oldDelegate) => oldDelegate.seed != seed;
+  bool shouldRepaint(covariant _ContourPainter oldDelegate) => oldDelegate.seed != seed || oldDelegate.color != color;
 }

@@ -13,7 +13,10 @@ import '../services/leaderboard_events_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/game_motion.dart';
+import '../widgets/game_entrance.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_pressable.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'event_leaderboard_screen.dart';
@@ -108,6 +111,9 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final NotificationsService _notificationsService = NotificationsService();
   final QuestsService _questsService = QuestsService();
+
+  /// Rows that already arrived during this visit (GameEntrance).
+  final Set<Object> _arrived = {};
 
   bool _isLoading = true;
   String? _error;
@@ -279,7 +285,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   children: [
                                     if (index == 0 && pinnedCount > 0) _SectionLabel(colors: colors, icon: Icons.push_pin, text: 'Pinned'),
                                     if (pinnedCount > 0 && index == pinnedCount) _SectionLabel(colors: colors, icon: Icons.notifications_none, text: 'Latest'),
-                                    _NotificationRow(colors: colors, item: item, onTap: () => _handleTap(item)),
+                                    GameEntrance(
+                                      index: index,
+                                      id: item.id,
+                                      played: _arrived,
+                                      child: _NotificationRow(colors: colors, item: item, onTap: () => _handleTap(item)),
+                                    ),
                                     const SizedBox(height: 10),
                                   ],
                                 );
@@ -329,15 +340,23 @@ class _NotificationRow extends StatelessWidget {
     final opens = item.isBroadcast ? item.actionTarget != null : item.isActionable;
     final surface = item.isRead ? colors.cardBackground : colors.successBackground;
 
-    return InkWell(
+    // Squashes when pressed; unread rows keep their green tint and glow
+    // softly in their category colour.
+    return GamePressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
+      builder: (context, pressed) => AnimatedContainer(
+        duration: GameMotion.of(context, GameMotion.press),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: item.isRead ? colors.cardBorder : colors.successBorder),
+          boxShadow: [
+            if (item.isRead)
+              BoxShadow(color: colors.shadow, blurRadius: pressed ? 4 : 10, offset: Offset(0, pressed ? 1 : 4))
+            else
+              colors.glowOf(style.color, pressed: pressed),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

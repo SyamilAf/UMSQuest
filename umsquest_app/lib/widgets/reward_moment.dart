@@ -7,7 +7,10 @@ import '../models/user_stats.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
+import 'campus_artwork.dart';
 import 'game_button.dart';
+import 'game_card.dart';
+import 'game_sparkle.dart';
 
 // The game's reward moments (DESIGN.md, "Reward Moments"). The celebration
 // is scaled to the reward:
@@ -172,21 +175,14 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
                   '${widget.points > 0 ? 'Plus ${widget.points} points. ' : ''}'
                   'Tap to close.',
               excludeSemantics: true,
+              // A gold-glowing game card; tapping it closes it.
               child: Material(
-                color: colors.cardBackground,
-                elevation: 0,
-                borderRadius: BorderRadius.circular(22),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(22),
+                type: MaterialType.transparency,
+                child: GameCard(
                   onTap: _close,
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: colors.cardBorder),
-                      boxShadow: [BoxShadow(color: colors.shadow, blurRadius: 24, offset: const Offset(0, 8))],
-                    ),
-                    child: Row(
+                  accent: AppColors.treasureGoldDeep,
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
                       children: [
                         _PopIn(child: _CheckMedallion(size: 52)),
                         const SizedBox(width: 14),
@@ -195,9 +191,17 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'QUEST COMPLETE!',
-                                style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.1),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'QUEST COMPLETE!',
+                                      style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.1),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const GameSparkle(size: 10),
+                                ],
                               ),
                               const SizedBox(height: 3),
                               Text(
@@ -217,7 +221,6 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
                         ),
                       ],
                     ),
-                  ),
                 ),
               ),
             ),
@@ -302,7 +305,11 @@ Future<bool> showRewardMoment(
       opacity: CurvedAnimation(parent: animation, curve: GameMotion.arrive, reverseCurve: GameMotion.leave),
       child: child,
     ),
-    pageBuilder: (dialogContext, _, _) => _RewardMomentPage(
+    // A dialog route has no Material of its own: without one its text
+    // falls back to Flutter's debug style (yellow underlines).
+    pageBuilder: (dialogContext, _, _) => Material(
+      type: MaterialType.transparency,
+      child: _RewardMomentPage(
       eyebrow: eyebrow,
       title: title,
       subtitle: subtitle,
@@ -312,6 +319,7 @@ Future<bool> showRewardMoment(
       doneLabel: doneLabel,
       actionLabel: actionLabel,
       actionIcon: actionIcon,
+      ),
     ),
   );
   return result ?? false;
@@ -453,6 +461,22 @@ class _RewardMomentPageState extends State<_RewardMomentPage> with SingleTickerP
             ),
           ),
           ScaleTransition(scale: Tween(begin: 0.4, end: 1.0).animate(_pop), child: widget.art),
+          // Sparkles around the art: they twinkle during the celebration,
+          // then rest (still with reduce motion).
+          for (final spot in _sparkleSpots)
+            Positioned(
+              left: 100 + spot.dx - spot.size / 2,
+              top: 100 + spot.dy - spot.size / 2,
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  final t = _controller.value;
+                  final twinkle = t >= 1 ? 1.0 : 0.55 + 0.45 * math.sin((t * 5 + spot.phase) * math.pi);
+                  return Opacity(opacity: twinkle.clamp(0.0, 1.0), child: Transform.scale(scale: 0.7 + 0.3 * twinkle, child: child));
+                },
+                child: GameSparkle(size: spot.size, color: spot.gold ? AppColors.treasureGold : Colors.white),
+              ),
+            ),
           if (!reduced)
             Positioned.fill(
               child: IgnorePointer(
@@ -522,7 +546,10 @@ class _RewardMomentPageState extends State<_RewardMomentPage> with SingleTickerP
             colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
           ),
         ),
-        child: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(child: CampusContours(seed: CampusArtwork.seedOf(widget.title), color: Colors.white.withValues(alpha: 0.08))),
+            SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -547,9 +574,30 @@ class _RewardMomentPageState extends State<_RewardMomentPage> with SingleTickerP
             ),
           ),
         ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Where the sparkles sit around the 200 px art, relative to its centre.
+const _sparkleSpots = [
+  _SparkleSpot(-78, -62, 16, 0.0, true),
+  _SparkleSpot(84, -40, 12, 0.6, false),
+  _SparkleSpot(-90, 30, 10, 1.1, false),
+  _SparkleSpot(70, 66, 14, 1.6, true),
+  _SparkleSpot(6, -96, 9, 0.3, true),
+];
+
+class _SparkleSpot {
+  const _SparkleSpot(this.dx, this.dy, this.size, this.phase, this.gold);
+
+  final double dx;
+  final double dy;
+  final double size;
+  final double phase;
+  final bool gold;
 }
 
 /// One burst of confetti from the centre of the art: pieces fly out, fall

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'app_layout.dart';
+import 'campus_artwork.dart';
 
 /// The header at the top of every game screen (DESIGN.md, "App header"):
-/// the theme's forest-to-deep-sea gradient, a 24 px heavy white title, and
-/// optional pieces in fixed places so every screen reads the same way.
+/// the theme's forest-to-deep-sea gradient with soft contour lines (seeded
+/// by the title, so each screen's differ) and a gloss across the top, a
+/// 24 px heavy white title, and optional pieces in fixed places so every
+/// screen reads the same way.
 ///
 /// - [onBack]: a round back button before the title (sub-screens).
 /// - [leading]: a picture between the back button and the title (an
@@ -51,7 +54,27 @@ class GameHeader extends StatelessWidget {
           colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
         ),
       ),
-      child: SafeArea(
+      child: Stack(
+        children: [
+          Positioned.fill(child: CampusContours(seed: CampusArtwork.seedOf(title), color: Colors.white.withValues(alpha: 0.08))),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 80,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
         bottom: false,
         child: Padding(
           // Round buttons bring their own 48 px tap area, so the edge they
@@ -98,6 +121,8 @@ class GameHeader extends StatelessWidget {
           ),
         ),
       ),
+        ],
+      ),
     );
   }
 }
@@ -121,7 +146,11 @@ class GameHeaderButton extends StatelessWidget {
       icon: Container(
         width: 36,
         height: 36,
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
         child: Icon(icon, color: Colors.white, size: 20),
       ),
     );

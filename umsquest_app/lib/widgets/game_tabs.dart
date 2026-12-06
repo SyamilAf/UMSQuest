@@ -41,7 +41,11 @@ class GameTabs<T> extends StatelessWidget {
 
     return Container(
       height: _height,
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth / tabs.length;
@@ -57,10 +61,15 @@ class GameTabs<T> extends StatelessWidget {
                   top: _inset,
                   bottom: _inset,
                   child: DecoratedBox(
+                    // A glossy white pill: lit from above, resting on a soft shadow.
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.white, Color.lerp(Colors.white, AppColors.brandGreen, 0.07)!],
+                      ),
                       borderRadius: BorderRadius.circular(999),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2))],
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 8, offset: const Offset(0, 3))],
                     ),
                   ),
                 ),
