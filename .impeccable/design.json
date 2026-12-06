@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:48:09+00:00",
+  "generatedAt": "2026-12-06T14:59:20+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -1134,9 +1134,9 @@
       "name": "App Tabs",
       "kind": "nav",
       "refersTo": "app-tabs",
-      "description": "GameTabs: a translucent track in the header with a white pill that slides to the chosen tab.",
+      "description": "GameTabs: a recessed track in the header with a glossy gold pill (Treasure Ink label) that slides to the chosen tab. The same on every screen with tabs.",
       "html": "<div class=\"ds-app-tabs-wrap\"><div class=\"ds-app-tabs\"><button class=\"on\">Daily</button><button>Weekly</button><button>Special</button></div></div>",
-      "css": ".ds-app-tabs-wrap { width: 320px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #1F6B52, #12384A); } .ds-app-tabs { font-family: Roboto, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); height: 48px; padding: 4px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.14); } .ds-app-tabs button { border: none; border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; transition: background 250ms, color 250ms; } .ds-app-tabs button.on { background: #fff; color: #127C58; box-shadow: 0 2px 6px rgba(0,0,0,0.12); } .ds-app-tabs button:focus-visible { outline: 3px solid #22C55E; outline-offset: 2px; }"
+      "css": ".ds-app-tabs-wrap { width: 320px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #1F6B52, #12384A); } .ds-app-tabs { font-family: Roboto, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); height: 48px; padding: 4px; box-sizing: border-box; border-radius: 999px; background: rgba(0,0,0,0.12); border: 1px solid rgba(255,255,255,0.16); } .ds-app-tabs button { border: none; border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; transition: background 250ms, color 250ms; } .ds-app-tabs button.on { background: linear-gradient(180deg, #FFE08A, #FFD45C); color: #4A3000; box-shadow: 0 3px 8px rgba(0,0,0,0.22); } .ds-app-tabs button:focus-visible { outline: 3px solid #22C55E; outline-offset: 2px; }"
     },
     {
       "name": "App Stat",
@@ -1205,14 +1205,15 @@
   ],
   "narrative": {
     "northStar": "The Campus Treasure Map",
-    "overview": "UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Cards and controls look and feel like game pieces: glossy surfaces with a soft inner highlight, layered borders and a glow in their own colour; the hero cards carry the header gradient; quest and place cards show the real campus in the organisers' cover photos; and everything that can be tapped squashes a little and answers with a haptic. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.\n\nPlay is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the screens never fill up with drawn cartoons: the pictures are the real campus, and shine and sparkle are kept for the moments that matter. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.\n\nThe **admin portal** (React, desktop) is the organisers' tent. A dark navy sidebar holds the navigation, and the work sits on a pale cool-grey surface in large white panels. Mint is the one signal colour: active nav, primary action, focus and \"live\". Fredoka gives headings a friendly, rounded game voice that echoes the player app, while Inter carries the dense content: tables, forms, numbers.\n\nBinding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. Open to improvement: the player app's components, screen layouts, feedback and motion, to make it feel more like a game, as long as every change follows this design system and is applied consistently through shared components. This file records the current system and sets the rules for improving it.\n\n**Owner decision, 2026-12-06: the glossy game style.** The player app moves to a richer, glossier, more interactive game look. The owner's two-screen mockup (dashboard and quest list) is the reference for style only: gradient hero cards, glossy cards with depth, colourful glowing quick-action tiles, a gold Play button, photo cards with a dark scrim, an avatar with a level badge, sparkle and shine on key moments. Screen layouts stay as they are, and the mockup's illustrations are not copied: card artwork is the cover photo an organiser uploaded, or the quest or campus theme gradient with a code-drawn pattern. It arrives through the shared components, so every screen gets it at once.",
+    "overview": "UMSQuest is a friendly adventure game laid over the real UMS campus. The **player app** (Flutter, Android and PWA, identical on both) is the treasure map itself: warm, playful, rewarding and clear, built for a phone held in one hand under the Sabah sun or after dark. Its signature pieces are already in place: the illustrated campus scene on the auth and splash screens, game-style map pins, the explorer token that walks the map, the glowing trail of chevrons and coins that leads to a place, and the confetti burst when a place is discovered. Tall green headers that fade from forest into deep sea frame the screens. Text is heavy and blunt (800 weight is the house voice), corners are soft but not bubbly, and the main action is a game button with a physical edge that presses down. Cards and controls look and feel like game pieces: glossy surfaces with a soft inner highlight, layered borders and a glow in their own colour; the hero cards carry the header gradient; quest and place cards show the real campus in the organisers' cover photos; and everything that can be tapped squashes a little and answers with a haptic. Dark mode keeps the outdoors feel: a green-tinted charcoal, never a neutral black.\n\nPlay is earned and honest. Rewards (XP, levels, titles, badges, points, App Themes) are celebrated with a short, bright moment and then get out of the way. Nothing flashes, spins or teases like a slot machine, and the screens never fill up with drawn cartoons: the pictures are the real campus, and shine and sparkle are kept for the moments that matter. Every effect comes from one shared set of game components and motion rules, so a badge unlocking on the profile screen moves the same way as a discovery on the map.\n\nThe **admin portal** (React, desktop) is the organisers' tent. A dark navy sidebar holds the navigation, and the work sits on a pale cool-grey surface in large white panels. Mint is the one signal colour: active nav, primary action, focus and \"live\". Fredoka gives headings a friendly, rounded game voice that echoes the player app, while Inter carries the dense content: tables, forms, numbers.\n\nBinding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. Open to improvement: the player app's components, screen layouts, feedback and motion, to make it feel more like a game, as long as every change follows this design system and is applied consistently through shared components. This file records the current system and sets the rules for improving it.\n\n**Owner decision, 2026-12-06: the glossy game style.** The player app moves to a richer, glossier, more interactive game look. The owner's two-screen mockup (dashboard and quest list) is the reference for style only: gradient hero cards, glossy cards with depth, colourful glowing quick-action tiles, a gold Play button, photo cards with a dark scrim, an avatar with a level badge, sparkle and shine on key moments. Screen layouts stay as they are, and the mockup's illustrations are not copied: card artwork is the cover photo an organiser uploaded, or the quest or campus theme gradient with a code-drawn pattern. It arrives through the shared components, so every screen gets it at once.\n\n**Owner decision, 2026-12-06 (second brief): intensity levels, gold and avatars.** Three more mockups (dashboard and quest cards, the leaderboard, the player profile popup) are references for style only: layouts stay as they are, data is always real, and the mockups' cartoon characters are never used. So that every tab feels equally special and none outshines the others, each surface has one of three intensity levels (The Intensity Levels Rule); Reward Gold means achievement (The Gold Means Achievement Rule); and avatars stay the players' own (The Real Avatar Rule). It replaces the older rules that kept cards flat, allowed one illustrated moment per screen and kept gradients to the header and buttons.",
     "keyCharacteristics": [
       "Green is the brand in both apps; the player app's green can be swapped by an App Theme reward, the admin's mint is fixed.",
       "A campus-treasure-map game: illustrated scene, game pins, explorer token, glowing trail, confetti on discovery.",
       "Heavy type in the app (800–900 weight titles and labels); Fredoka headings over Inter in the portal.",
       "Soft corners on a tight scale: 12–16px for controls, 22–26px for big panels and headers, full pills for chips.",
       "Glossy game cards in the player app: an inner top highlight, layered borders and a soft glow in the card's own colour; hero cards in the header gradient; photo cards with a dark scrim. Hard-edged depth stays on buttons. The portal keeps light, diffuse shadows.",
-      "Two accents: the theme green for the game, and Reward Gold for the one main \"Play\" action on a screen.",
+      "Two accents: the theme green for the game, and Reward Gold for achievement (rank #1, crowns, rewards, the selected tab and the one main \"Play\" action).",
+      "Three intensity levels: one hero per screen, glossy game cards, and calm flat lists for settings, forms, history and notifications.",
       "Everything tappable reacts: a 0.97 squash, a tighter glow and a haptic. Numbers count up, bars fill, lists arrive with a short stagger.",
       "Short, shared motion (150–400 ms) that respects reduce motion and stays out of the way while navigating.",
       "Content colours (badges, quest and campus themes, rarity, categories) are fixed artwork and never follow light/dark mode."
@@ -1231,6 +1232,21 @@
       {
         "name": "The AppColors Only Rule",
         "body": "The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the map overlays in `navigation_overlays.dart`) and move into `AppColors` when that code is next touched. XP, points, time, student and medal colours already have tokens (see Game Tokens).",
+        "section": "colors"
+      },
+      {
+        "name": "The Intensity Levels Rule",
+        "body": "Every player-app surface is one of three levels, so all tabs feel equally special and none outshines the others.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Means Achievement Rule",
+        "body": "Reward Gold (the treasure-gold tokens) marks achievement only: rank #1 and crowns, rewards and things won, the level coin, the selected tab, and the one main \"Play\" call to action. Never a decorative border, a heading colour or a second button on the same screen. Places 2 and 3 use Medal Silver and Bronze; the player's own row uses the theme colour unless they are #1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Avatar Rule",
+        "body": "A player is always shown by their own avatar through the shared widgets: `UserAvatar` (the uploaded profile photo, or their initial on their colour) inside `FramedAvatar` (the equipped Profile Frame reward, if any). Never a cartoon character, a stock face or a placeholder picture. Rank decoration (a crown for #1, a laurel or a medal ring in the medal colour for the top three) sits around or beside the avatar and never covers the photo, the initial or the frame.",
         "section": "colors"
       },
       {
@@ -1280,13 +1296,19 @@
       "**Do** keep app animations mostly between 150 and 400 ms, and replace motion with an instant change or a fade when `MediaQuery.disableAnimations` is on.",
       "**Do** make every tappable thing at least 48 × 48 px and keep meaningful text at 4.5:1 contrast or better for reading in sunlight.",
       "**Do** make every tappable card and tile a `GamePressable`: squash, glow change and a haptic.",
-      "**Do** use the organiser's cover photo on quest and place cards, under a scrim, and the theme gradient with its code pattern when there is none."
+      "**Do** use the organiser's cover photo on quest and place cards, under a scrim, and the theme gradient with its code pattern when there is none.",
+      "**Do** give every screen its intensity level: one hero at most, game cards for play, calm flat lists for settings, forms, history and notifications.",
+      "**Do** show players with `UserAvatar` in `FramedAvatar`, with any rank decoration around or beside it."
     ],
     "donts": [
       "**Don't** make app dark mode neutral grey or near-black; it stays green-tinted (Night Canopy #10201A).",
       "**Don't** re-colour content in dark mode: badge art, quest and campus theme gradients, rarity and category colours, and photos stay as they are.",
       "**Don't** give any app surface other than a `GameButton` a hard, unblurred edge shadow.",
-      "**Don't** use BackdropFilter blur on cards or in lists, or run more than two shine or pulse effects on one screen.",
+      "**Don't** use BackdropFilter blur on cards or in lists, run more than two shine effects on one screen, or loop any effect.",
+      "**Don't** put sparkles anywhere but the hero, give a second card hero treatment, or glow and gloss a Level 3 list.",
+      "**Don't** use gold for decoration: it means achievement (rank #1, crowns, rewards, the selected tab, the one Play action).",
+      "**Don't** draw cartoon characters or placeholder faces for players, or let rank decoration cover a photo or frame.",
+      "**Don't** show rank movement, percentages, seasons or prizes the data doesn't hold.",
       "**Don't** use Fredoka for body text, tables, inputs or figures in either app.",
       "**Don't** use mint in the portal as decoration; it marks active, primary, focus or live.",
       "**Don't** change what is binding: the brand (UMSQuest name and UmsQuestLogo), the AppColors palette and the Theme Reward Rule, the signature game elements (campus scene, game pins, explorer token, glowing trail, discovery confetti), and the admin portal's existing styles. No fonts other than the default and Fredoka.",
@@ -1298,7 +1320,7 @@
       "**Don't** use slot-machine or casino effects: flashing lights, spinning reels, rapid colour cycling, countdown pressure or near-miss teasing. Shine is slow and soft, and only on something new or unclaimed.",
       "**Don't** show anything that isn't real: no placeholder counts, made-up ranks or invented timers.",
       "**Don't** draw illustrations on cards or add picture assets: card art is the uploaded cover photo, or the theme gradient with its code pattern. Sparkles stay small and few, kept for key moments (the next quest, something new or unclaimed, a reward).",
-      "**Don't** put gradients on everything. In the player app they belong to the header, the hero card, the buttons (green and gold), photo scrims and quest and campus theme artwork. Ordinary game cards are the card colour with gloss and glow, and page backgrounds stay plain."
+      "**Don't** put gradients on everything. In the player app they belong to the header, the Level 1 hero, the buttons (green and gold), the selected tab pill, photo scrims and quest and campus theme artwork. Ordinary game cards are the card colour with gloss and glow, and page backgrounds stay plain."
     ]
   }
 }
