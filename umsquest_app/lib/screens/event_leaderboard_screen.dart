@@ -110,7 +110,9 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
 
   void _openPlayer(EventStanding row) {
     final entry = _entries[row.userId];
-    if (entry != null) showPlayerProfileDialog(context, entry, rank: row.rank);
+    if (entry == null) return;
+    final isMe = row.userId == context.read<AuthService>().currentUser?.uid;
+    showPlayerProfileDialog(context, entry, rank: row.rank, rankLabel: 'Event', isMe: isMe);
   }
 
   @override

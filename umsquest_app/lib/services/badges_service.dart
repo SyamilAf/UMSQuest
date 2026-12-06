@@ -3,12 +3,14 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/campus_badge.dart';
+import '../models/badge_summary.dart';
 import '../models/campus_location.dart' show decodeBase64Image;
 import '../models/campus_quest.dart';
 import '../models/campus_title.dart';
 import '../models/quest_progress.dart';
 import '../models/user_badge.dart';
 import '../models/user_stats.dart';
+import 'leaderboard_service.dart';
 import 'notifications_service.dart';
 import 'quest_progress_service.dart';
 import 'quests_service.dart';
@@ -45,6 +47,41 @@ class BadgesService {
       return order != 0 ? order : a.name.compareTo(b.name);
     });
     return badges;
+  }
+
+  // Badge definitions for other players' popups, one read per session (an
+  // admin edits them rarely). The player's own screens read them fresh.
+  static Future<List<CampusBadge>>? _badgesCache;
+
+  Future<List<CampusBadge>> fetchAllBadgesCached() {
+    return _badgesCache ??= fetchAllBadges().catchError((Object error) {
+      _badgesCache = null;
+      throw error;
+    });
+  }
+
+  // Players whose badge summary this session already published.
+  static final Set<String> _summaryPublished = {};
+
+  /// Puts the player's public badge summary on their leaderboard entry
+  /// (BadgeSummary): after new badges ([force], from
+  /// [checkAndAwardBadges]) and otherwise once per session, which also
+  /// fills it in for entries written before it existed. Best effort: a
+  /// failure never blocks play, and is retried next session.
+  Future<void> publishBadgeSummary(
+    String userId, {
+    bool force = false,
+    List<UserBadge>? earned,
+    List<CampusBadge>? definitions,
+  }) async {
+    if (!force && _summaryPublished.contains(userId)) return;
+    try {
+      final summary = BadgeSummary.of(earned ?? await getUserBadges(userId), definitions ?? await fetchAllBadges());
+      await LeaderboardService().publishBadgeSummary(userId, summary);
+      _summaryPublished.add(userId);
+    } catch (_) {
+      // No entry yet, a guest, or offline: the next sync tries again.
+    }
   }
 
   /// Badges to show to this player: active ones they can earn, plus every
@@ -103,8 +140,10 @@ class BadgesService {
   /// returns just the newly-earned ones (for the "Badge unlocked!"
   /// celebration -- callers that don't need that can ignore the result).
   Future<List<CampusBadge>> checkAndAwardBadges(String userId, {bool? isStudent}) async {
-    final allBadges = (await fetchAllBadges()).where((b) => b.isAvailable).toList();
-    final earnedBadgeIds = (await getUserBadges(userId)).map((b) => b.badgeId).toSet();
+    final everyBadge = await fetchAllBadges();
+    final allBadges = everyBadge.where((b) => b.isAvailable).toList();
+    final earnedRecords = await getUserBadges(userId);
+    final earnedBadgeIds = earnedRecords.map((b) => b.badgeId).toSet();
 
     var student = isStudent;
     if (student == null) {
@@ -127,6 +166,7 @@ class BadgesService {
     final questsById = {for (final quest in allQuests) quest.id: quest};
 
     final newlyEarned = <CampusBadge>[];
+    final awarded = <UserBadge>[];
     var earnedCount = earnedBadgeIds.length;
 
     // Repeat until nothing new unlocks, so "collect N badges" badges count
@@ -143,6 +183,7 @@ class BadgesService {
             .doc(UserBadge.docId(userId, badge.id))
             .set(userBadge.toFirestoreMap(), SetOptions(merge: true));
         newlyEarned.add(badge);
+        awarded.add(userBadge);
         earnedCount++;
         changed = true;
 
@@ -154,6 +195,11 @@ class BadgesService {
           // Not critical.
         }
       }
+    }
+
+    // The leaderboard popup's public summary follows the new badges.
+    if (awarded.isNotEmpty) {
+      await publishBadgeSummary(userId, force: true, earned: [...earnedRecords, ...awarded], definitions: everyBadge);
     }
 
     return newlyEarned;

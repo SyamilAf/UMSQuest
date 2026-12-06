@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'count_up_text.dart';
+import 'event_bits.dart' show formatCount;
 
 /// What a [StatChip] counts, which sets its colour: XP is amber, points are
 /// blue, time is violet, and everything else (quests, badges, streak,
 /// title) is medal gold.
-enum StatTone { neutral, xp, points, time }
+enum StatTone { neutral, xp, points, time, achievement }
 
 /// The game's one way to show a number with its name (DESIGN.md, "Stats"):
 /// an icon, the value in heavy type, and a small label, centred. Used in
@@ -47,6 +48,7 @@ class StatChip extends StatelessWidget {
       StatTone.xp => (colors.xpText, colors.xpBackground),
       StatTone.points => (colors.pointsText, colors.pointsBackground),
       StatTone.time => (colors.timeText, colors.timeBackground),
+      StatTone.achievement => (colors.achievementText, colors.achievementBackground),
       StatTone.neutral => (AppColors.brandGold, colors.cardBackground),
     };
     final tinted = boxed && tone != StatTone.neutral;
@@ -80,7 +82,7 @@ class StatChip extends StatelessWidget {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: number != null ? CountUpText(number, style: valueStyle) : Text(value, maxLines: 1, style: valueStyle),
+            child: number != null ? CountUpText(number, style: valueStyle, format: formatCount) : Text(value, maxLines: 1, style: valueStyle),
           ),
           const SizedBox(height: 1),
           FittedBox(

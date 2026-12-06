@@ -242,6 +242,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           userType: auth.userProfile?.userType.value ?? 'external',
           frameId: auth.userProfile?.equippedFrameId,
         );
+        // The popup's badge summary, once per session (BadgeSummary).
+        unawaited(BadgesService().publishBadgeSummary(userId));
       }
 
       // The rank chip: read after the sync above, so it counts this

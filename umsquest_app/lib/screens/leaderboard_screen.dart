@@ -376,6 +376,30 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           LeaderboardPeriod.allTime => 'Complete a quest to get ranked.',
         };
 
+  /// The tab and period a rank belongs to, for the popup's rank chip.
+  String get _rankLabel => _mode == _LeaderboardMode.student
+      ? 'Student'
+      : switch (_period) {
+          LeaderboardPeriod.weekly => 'This week',
+          LeaderboardPeriod.monthly => 'This month',
+          LeaderboardPeriod.allTime => 'All time',
+        };
+
+  /// The player popup. Tapping your own row opens your own popup (how
+  /// others see you), with a way to your Profile tab.
+  void _openPlayer(LeaderboardEntry entry, int index, int myIndex) {
+    final isMe = index == myIndex;
+    showPlayerProfileDialog(
+      context,
+      entry,
+      rank: index + 1,
+      rankLabel: _rankLabel,
+      avatarColor: _avatarPalette[index % _avatarPalette.length],
+      isMe: isMe,
+      onOpenMyProfile: isMe ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())) : null,
+    );
+  }
+
   Widget _standings(AppColors colors, AuthService auth) {
     final userId = auth.currentUser?.uid;
     final myIndex = userId == null ? -1 : _entries.indexWhere((e) => e.userId == userId);
@@ -391,7 +415,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           avatarColor: avatarColor(i),
           photoBase64: entries[i].photoBase64,
           frameId: entries[i].frameId,
-          onTap: () => showPlayerProfileDialog(context, entries[i], rank: i + 1),
+          onTap: () => _openPlayer(entries[i], i, myIndex),
         ),
     ];
 
@@ -411,7 +435,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         frameId: me.frameId,
         movement: _movement,
         countUp: _countUp,
-        onTap: () => showPlayerProfileDialog(context, me, rank: myIndex + 1),
+        onTap: () => _openPlayer(me, myIndex, myIndex),
       );
     } else {
       yourRank = YourRankCard.unranked(
@@ -436,7 +460,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         photoBase64: entry.photoBase64,
         frameId: entry.frameId,
         isMe: index == myIndex,
-        onTap: () => showPlayerProfileDialog(context, entry, rank: index + 1),
+        onTap: () => _openPlayer(entry, index, myIndex),
       );
     }
 

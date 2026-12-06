@@ -162,6 +162,11 @@ class AppColors {
   Color get pointsText => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF1D4ED8);
   Color get pointsBackground => isDark ? const Color(0xFF172A46) : const Color(0xFFDBEAFE);
 
+  /// Achievement: treasure gold, for counts of things won (badges in the
+  /// player popup). 6.5:1 light, 9.8:1 dark.
+  Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);
+  Color get achievementBackground => isDark ? const Color(0xFF352B12) : const Color(0xFFFFF4D1);
+
   /// Time and duration: violet.
   Color get timeText => isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
   Color get timeBackground => isDark ? const Color(0xFF2A2346) : const Color(0xFFEDE9FE);

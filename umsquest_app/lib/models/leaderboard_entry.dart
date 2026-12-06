@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'badge_summary.dart';
+
 /// A public-readable snapshot of ONE user's own current stats, backed by
 /// its own Firestore `leaderboardEntries` collection -- doc ID is the
 /// user's own uid, one entry per user, always their latest snapshot (not
@@ -54,6 +56,12 @@ class LeaderboardEntry {
   /// Profile Frame reward worn around the photo (reward ID), or null.
   final String? frameId;
 
+  /// The player's public badge summary (count, newest four, every id) for
+  /// the player popup. Empty on entries written before it existed. Written
+  /// separately (LeaderboardService.publishBadgeSummary), never by
+  /// [toFirestoreMap], so a stats sync can't wipe it.
+  final BadgeSummary badges;
+
   final DateTime? updatedAt;
 
   const LeaderboardEntry({
@@ -72,6 +80,7 @@ class LeaderboardEntry {
     this.bio,
     this.profileVisibility = 'public',
     this.frameId,
+    this.badges = const BadgeSummary(),
     this.updatedAt,
   });
 
@@ -92,6 +101,7 @@ class LeaderboardEntry {
       bio: data['bio'] as String?,
       profileVisibility: data['profileVisibility'] as String? ?? 'public',
       frameId: data['frameId'] as String?,
+      badges: BadgeSummary.fromEntry(data),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/leaderboard_entry.dart';
+import '../models/badge_summary.dart';
 import '../models/user_stats.dart';
 import 'quest_progress_service.dart';
 
@@ -48,6 +49,15 @@ class LeaderboardService {
       frameId: frameId,
     );
     await _collection.doc(userId).set(entry.toFirestoreMap(), SetOptions(merge: true));
+  }
+
+  /// Puts the player's public badge summary on their own entry (count,
+  /// newest four with rarity, every id). An update, not a set: a player
+  /// with no entry yet (or a guest, whom the rules keep off the
+  /// leaderboard) gets nothing written, and their summary arrives with
+  /// their first stats sync.
+  Future<void> publishBadgeSummary(String userId, BadgeSummary summary) {
+    return _collection.doc(userId).update(summary.toEntryFields());
   }
 
   /// A player's score on the General leaderboard for [period]. Weekly and
