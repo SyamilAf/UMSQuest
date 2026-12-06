@@ -6,6 +6,7 @@ import 'campus_artwork.dart';
 import 'campus_theme.dart';
 import 'game_card.dart';
 import 'game_button.dart';
+import 'game_sparkle.dart';
 import 'quest_marker.dart';
 
 /// The quest card used both on the dashboard's "Today's Quests" and the
@@ -17,11 +18,19 @@ import 'quest_marker.dart';
 /// theme gradient with a code-drawn contour pattern ([CampusArtwork]). It
 /// stays the same in light and dark mode (content, not chrome); only the
 /// info section below (type, place, XP, points, button) follows the mode.
+///
+/// [featured]: the Quests tab's next quest (its hero). The same card, so it
+/// reads as one of the list, marked out by a gold eyebrow on the picture
+/// ("NEXT DAILY QUEST") with two small sparkles, a taller picture, a gold
+/// glow and the gold Play button in place of "Go".
 class QuestCard extends StatelessWidget {
-  const QuestCard({super.key, required this.quest, this.onTap});
+  const QuestCard({super.key, required this.quest, this.onTap, this.featured});
 
   final CampusQuest quest;
   final VoidCallback? onTap;
+
+  /// The eyebrow of the featured quest; null for an ordinary card.
+  final String? featured;
 
   @override
   Widget build(BuildContext context) {
@@ -33,15 +42,18 @@ class QuestCard extends StatelessWidget {
     final opensAt = isLocked && quest.isScheduled() ? quest.startAt : null;
     final rewardLocked = isLocked && opensAt == null && quest.requiresRewardId != null;
 
+    final featured = this.featured;
+
     return GameCard(
       onTap: onTap,
-      accent: style.gradient.first,
+      accent: featured != null ? AppColors.treasureGold : style.gradient.first,
       padding: EdgeInsets.zero,
+      semanticLabel: featured == null ? null : '$featured: ${quest.name}, ${quest.xpReward} XP, ${quest.points} points. Play',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 130,
+            height: featured != null ? 150 : 130,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -119,11 +131,21 @@ class QuestCard extends StatelessWidget {
                   left: 12,
                   bottom: 10,
                   right: 12,
-                  child: Text(
-                    quest.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, height: 1.2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (featured != null) ...[
+                        _FeaturedEyebrow(featured),
+                        const SizedBox(height: 4),
+                      ],
+                      Text(
+                        quest.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: featured != null ? 18 : 16, height: 1.2),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -191,7 +213,9 @@ class QuestCard extends StatelessWidget {
       const SizedBox(width: 3),
       Text('${quest.points}pts', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.pointsText)),
       if (pushRight) const Spacer() else const SizedBox(width: 8),
-      if (isCompleted)
+      if (featured != null && !isCompleted && !isLocked)
+        GameButton.gold(label: 'Play', onPressed: onTap, shine: true)
+      else if (isCompleted)
         Row(mainAxisSize: MainAxisSize.min, children: [
           Text('Done', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12)),
           const SizedBox(width: 3),
@@ -244,6 +268,41 @@ class _QuestType extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// "NEXT DAILY QUEST" in treasure gold on the picture, between two small
+/// sparkles (the hero's only ones).
+class _FeaturedEyebrow extends StatelessWidget {
+  const _FeaturedEyebrow(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const GameSparkle(size: 9),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.treasureGoldLight,
+              fontWeight: FontWeight.w900,
+              fontSize: 11.5,
+              letterSpacing: 0.8,
+              shadows: [Shadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 4)],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        GameSparkle(size: 7, color: Colors.white.withValues(alpha: 0.85)),
       ],
     );
   }

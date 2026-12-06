@@ -13,9 +13,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/game_header.dart';
-import '../widgets/game_card.dart';
 import '../widgets/game_entrance.dart';
-import '../widgets/next_quest_panel.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/game_error_state.dart';
@@ -113,23 +111,20 @@ class _QuestsScreenState extends State<QuestsScreen> {
     _loadQuests();
   }
 
-  /// The featured quest (DESIGN.md, "Quests tab"): the tab's hero, with the
-  /// gold Play button. The whole card opens the quest.
+  /// The featured quest (DESIGN.md, "Quests tab"): the tab's hero, the
+  /// same quest card as the list in its featured form (gold eyebrow, gold
+  /// glow, the gold Play button), so it reads as the first of them.
   Widget _featuredHero(CampusQuest quest) {
-    final eyebrow = 'NEXT ${_selectedFrequency.toUpperCase()} QUEST';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: GameCard.hero(
-        onTap: () => _openQuest(quest),
-        semanticLabel: NextQuestPanel.semanticsFor(quest, eyebrow: 'Next ${_selectedFrequency} quest'),
-        played: _arrived,
-        padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
-        child: NextQuestPanel(
+    return GameEntrance(
+      index: 0,
+      id: quest.id,
+      played: _arrived,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: QuestCard(
           quest: quest,
           onTap: () => _openQuest(quest),
-          eyebrow: eyebrow,
-          framed: false,
-          thumbSize: 72,
+          featured: 'NEXT ${_selectedFrequency.toUpperCase()} QUEST',
         ),
       ),
     );
@@ -223,7 +218,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                     if (featured != null) _featuredHero(featured),
                     for (var i = 0; i < listed.length; i++)
                       GameEntrance(
-                        index: i,
+                        index: featured != null ? i + 1 : i,
                         id: listed[i].id,
                         played: _arrived,
                         child: Padding(
