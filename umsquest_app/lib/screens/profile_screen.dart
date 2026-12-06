@@ -15,6 +15,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
+import '../widgets/game_card.dart';
 import '../widgets/game_header.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/game_progress_bar.dart';
@@ -205,9 +206,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           const SizedBox(height: 14),
                         ],
-                        Container(
+                        GameCard(
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(18)),
                           child: _isLoading
                               ? const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 16),
@@ -248,9 +248,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestHistoryScreen())),
                         ),
                         const SizedBox(height: 14),
-                        Container(
+                        // The whole card opens the badge history.
+                        GameCard(
+                          accent: AppColors.brandGold,
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(18)),
+                          semanticLabel: 'My Badges, ${_stats.badgesEarnedCount} badges earned. View all.',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const BadgeHistoryScreen()),
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -259,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Container(
                                     width: 40,
                                     height: 40,
-                                    decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(12)),
+                                    decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
                                     child: const Icon(Icons.military_tech, color: AppColors.brandGold, size: 20),
                                   ),
                                   const SizedBox(width: 12),
@@ -272,13 +277,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ],
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute(builder: (_) => const BadgeHistoryScreen()),
-                                    ),
-                                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-                                    child: Text('View All →', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 12.5)),
-                                  ),
+                                  const SizedBox(width: 8),
+                                  Text('View All', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                                  Icon(Icons.chevron_right, size: 18, color: colors.accentText),
                                 ],
                               ),
                               if (_myBadges.isNotEmpty) ...[
@@ -336,33 +337,32 @@ class _ProfileNavRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    // A row that opens a screen: a GameCard glowing in its icon's colour.
+    return GameCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(18)),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: iconColor, size: 20),
+      accent: iconColor,
+      padding: const EdgeInsets.all(14),
+      semanticLabel: '$title. $subtitle',
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                Text(subtitle, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                  Text(subtitle, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: colors.iconMuted),
-          ],
-        ),
+          ),
+          Icon(Icons.chevron_right, color: colors.iconMuted),
+        ],
       ),
     );
   }

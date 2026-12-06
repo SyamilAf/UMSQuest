@@ -92,13 +92,17 @@ class StatChip extends StatelessWidget {
     );
 
     if (!boxed) return content;
+    // A tinted tile in its tone, or a glossy card tile (the card colour lit
+    // from above, a hairline border and a soft lift).
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: tinted ? toneBackground : colors.cardBackground,
+        color: tinted ? toneBackground : null,
+        gradient: tinted ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors.cardGloss),
         borderRadius: BorderRadius.circular(16),
         border: tinted ? null : Border.all(color: colors.cardBorder),
+        boxShadow: tinted ? null : [BoxShadow(color: colors.shadow, blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: content,
     );

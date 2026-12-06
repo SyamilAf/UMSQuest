@@ -8,11 +8,17 @@ import '../theme/game_motion.dart';
 /// fades in and rises 12 px, 40 ms after the one before, the first six
 /// only. It plays once, when the item is first built, not on refresh or
 /// while scrolling. With reduce motion the item is simply there.
+///
+/// In a list that builds lazily as it scrolls, pass the screen's [played]
+/// set and an [id] per item: an item that already arrived during this visit
+/// is simply there when it scrolls back into view.
 class GameEntrance extends StatefulWidget {
-  const GameEntrance({super.key, required this.index, required this.child});
+  const GameEntrance({super.key, required this.index, required this.child, this.id, this.played});
 
   final int index;
   final Widget child;
+  final Object? id;
+  final Set<Object>? played;
 
   static const _maxAnimated = 6;
   static const _stagger = Duration(milliseconds: 40);
@@ -31,7 +37,11 @@ class _GameEntranceState extends State<GameEntrance> with SingleTickerProviderSt
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (GameMotion.reduced(context) || widget.index >= GameEntrance._maxAnimated) {
+    final played = widget.played;
+    final id = widget.id;
+    // Set.add is false when the item already arrived once.
+    final alreadyPlayed = played != null && id != null && !played.add(id);
+    if (alreadyPlayed || GameMotion.reduced(context) || widget.index >= GameEntrance._maxAnimated) {
       _controller.value = 1;
       return;
     }

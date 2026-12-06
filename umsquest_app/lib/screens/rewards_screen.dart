@@ -26,6 +26,10 @@ import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
+import '../widgets/game_card.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/game_pressable.dart';
+import '../widgets/game_sparkle.dart';
 import '../widgets/game_header.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/game_progress_bar.dart';
@@ -111,6 +115,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
   List<CampusReward> _allRewards = [];
   List<UserReward> _userRewards = [];
   bool _isClaiming = false;
+
+  /// Cards that already arrived during this visit (GameEntrance), so they
+  /// don't replay when scrolled back into view.
+  final Set<Object> _arrived = {};
 
   @override
   void initState() {
@@ -452,6 +460,17 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final activeThemeId = context.watch<ThemeService>().activeThemeId;
     final rewardsById = _rewardsById;
     final myRewards = [..._userRewards]..sort((a, b) => b.claimedAt.compareTo(a.claimedAt));
+    final isGuest = context.watch<AuthService>().isGuest;
+    bool lockedForGuest(CampusReward reward) => isGuest && reward.rewardType == 'certificate';
+    // Only the first reward the player can claim right now shines (at most
+    // two shining things per screen).
+    String? shiningId;
+    for (final reward in catalogue) {
+      if (_availablePoints >= reward.pointsCost && !lockedForGuest(reward)) {
+        shiningId = reward.id;
+        break;
+      }
+    }
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -480,23 +499,29 @@ class _RewardsScreenState extends State<RewardsScreen> {
               const SizedBox(height: 20),
               Text('My Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
               const SizedBox(height: 12),
-              ...myRewards.map((claim) {
+              ...myRewards.indexed.map((entry) {
+                final (index, claim) = entry;
                 final reward = rewardsById[claim.rewardId];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _MyRewardTile(
-                    colors: colors,
-                    claim: claim,
-                    reward: reward,
-                    isEquipped: reward != null &&
-                        (reward.rewardType == 'app_theme' ? activeThemeId == reward.id : equippedFrameId == reward.id),
-                    onOpenCertificate: reward == null ? null : () => _openCertificate(reward, claim),
-                    onOpen: reward == null ? null : () => _openReward(reward),
-                    onToggleFrame: reward == null
-                        ? null
-                        : reward.rewardType == 'app_theme'
-                            ? () => _setTheme(activeThemeId == reward.id ? null : reward)
-                            : () => _setFrame(equippedFrameId == reward.id ? null : reward.id),
+                return GameEntrance(
+                  index: index,
+                  id: 'claimed:${claim.rewardId}',
+                  played: _arrived,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _MyRewardTile(
+                      colors: colors,
+                      claim: claim,
+                      reward: reward,
+                      isEquipped: reward != null &&
+                          (reward.rewardType == 'app_theme' ? activeThemeId == reward.id : equippedFrameId == reward.id),
+                      onOpenCertificate: reward == null ? null : () => _openCertificate(reward, claim),
+                      onOpen: reward == null ? null : () => _openReward(reward),
+                      onToggleFrame: reward == null
+                          ? null
+                          : reward.rewardType == 'app_theme'
+                              ? () => _setTheme(activeThemeId == reward.id ? null : reward)
+                              : () => _setFrame(equippedFrameId == reward.id ? null : reward.id),
+                    ),
                   ),
                 );
               }),
@@ -510,7 +535,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: Text('Available Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                 ),
                 const SizedBox(width: 8),
-                Text('$_availablePoints pts', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800, fontSize: 13)),
+                Text('$_availablePoints pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w800, fontSize: 13)),
               ],
             ),
             const SizedBox(height: 12),
@@ -526,19 +551,28 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 ),
               )
             else
-              ...catalogue.map((reward) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+              ...catalogue.indexed.map((entry) {
+                final (index, reward) = entry;
+                return GameEntrance(
+                  index: myRewards.length + index,
+                  id: 'reward:${reward.id}',
+                  played: _arrived,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: _RewardCard(
                       colors: colors,
                       reward: reward,
                       currentPoints: _availablePoints,
                       isClaimed: false,
                       // Guests can't claim certificates until they save.
-                      lockedForGuest: context.watch<AuthService>().isGuest && reward.rewardType == 'certificate',
+                      lockedForGuest: lockedForGuest(reward),
+                      shine: reward.id == shiningId,
                       onClaim: () => _claimReward(reward),
                       onSaveProgress: () => showGuestSaveSheet(context),
                     ),
-                  )),
+                  ),
+                );
+              }),
           ],
         ),
       ),
@@ -565,16 +599,15 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Container(
+          GameCard(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(16)),
             child: Row(
               children: [
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(Icons.auto_awesome, color: AppColors.brandGreen, size: 20),
+                  decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(Icons.auto_awesome, color: colors.accentText, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -597,6 +630,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             colors: colors,
             eyebrow: 'CURRENT TITLE',
             title: _currentTitleName,
+            accent: colors.successText,
             trailing: Icon(Icons.check_circle, color: colors.successText, size: 20),
             caption: 'Active automatically',
             progress: 1,
@@ -607,6 +641,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
               colors: colors,
               eyebrow: 'NEXT TITLE',
               title: _nextTitle!.name,
+              accent: AppColors.treasureGoldDeep,
               caption: 'Reach ${_nextTitle!.pointsThreshold} points',
               progress: (_stats.totalPoints / _nextTitle!.pointsThreshold).clamp(0, 1).toDouble(),
             ),
@@ -617,6 +652,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
               colors: colors,
               eyebrow: 'CHALLENGE BADGE',
               title: _featuredInProgressBadge!.key.name,
+              accent: rarityColor(_featuredInProgressBadge!.key.rarity),
               caption: '${_featuredInProgressBadge!.value.$1}/${_featuredInProgressBadge!.value.$2} · '
                   '${badgeRequirementText(_featuredInProgressBadge!.key, _questsById)}',
               progress: (_featuredInProgressBadge!.value.$1 / _featuredInProgressBadge!.value.$2).clamp(0, 1).toDouble(),
@@ -684,7 +720,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 ),
                 itemBuilder: (context, index) {
                   final badge = visibleBadges[index];
-                  return _BadgeGridItem(colors: colors, badge: badge, isEarned: _isEarned(badge.id), onTap: () => _openBadge(badge));
+                  return GameEntrance(
+                    index: index,
+                    id: 'badge:${badge.id}',
+                    played: _arrived,
+                    child: _BadgeGridItem(colors: colors, badge: badge, isEarned: _isEarned(badge.id), onTap: () => _openBadge(badge)),
+                  );
                 },
               );
             },
@@ -696,8 +737,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
 }
 
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.colors, required this.eyebrow, required this.title, required this.caption, required this.progress, this.trailing});
+  const _ProgressCard({required this.colors, required this.eyebrow, required this.title, required this.caption, required this.progress, this.trailing, this.accent});
   final AppColors colors;
+
+  /// The glow under the card: success green for the current title, treasure
+  /// gold for the next, the badge's rarity colour for a challenge badge.
+  final Color? accent;
   final String eyebrow;
   final String title;
   final String caption;
@@ -706,9 +751,9 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GameCard(
+      accent: accent,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.cardBorder)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -746,6 +791,7 @@ class _RewardCard extends StatelessWidget {
     required this.onClaim,
     this.lockedForGuest = false,
     this.onSaveProgress,
+    this.shine = false,
   });
 
   final AppColors colors;
@@ -756,6 +802,9 @@ class _RewardCard extends StatelessWidget {
   final bool lockedForGuest;
   final VoidCallback? onSaveProgress;
 
+  /// The first claimable reward's Claim button shines (GameShine).
+  final bool shine;
+
   @override
   Widget build(BuildContext context) {
     final style = rewardIconStyle(reward.icon);
@@ -763,13 +812,9 @@ class _RewardCard extends StatelessWidget {
     final progress = reward.pointsCost == 0 ? 1.0 : (currentPoints / reward.pointsCost).clamp(0, 1).toDouble();
     final pointsNeeded = (reward.pointsCost - currentPoints).clamp(0, reward.pointsCost);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.cardBorder),
-      ),
+    // Claimable rewards glow in their own colour; the rest sit quietly.
+    return GameCard(
+      accent: isAffordable && !isClaimed && !lockedForGuest ? style.background : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -826,7 +871,9 @@ class _RewardCard extends StatelessWidget {
               onPressed: onSaveProgress,
             )
           else if (isAffordable)
-            GameButton(label: 'Claim Reward', onPressed: onClaim)
+            shine
+                ? GameShine(borderRadius: BorderRadius.circular(16), child: GameButton(label: 'Claim Reward', onPressed: onClaim))
+                : GameButton(label: 'Claim Reward', onPressed: onClaim)
           else ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -961,13 +1008,11 @@ class _MyRewardTile extends StatelessWidget {
       );
     }
 
-    return Container(
+    // What's in use glows in the theme colour ("In use" / "Wearing now").
+    return GameCard(
+      accent: isEquipped ? AppColors.brandGreen : null,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isEquipped ? AppColors.brandGreen : colors.cardBorder, width: isEquipped ? 1.5 : 1),
-      ),
+      radius: 18,
       child: Row(
         children: [
           if (type == 'profile_frame' && r != null)
@@ -1079,13 +1124,23 @@ class _BadgeGridItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hidden = !isEarned && badge.isSecret;
-    return InkWell(
+    final glow = rarityColor(badge.rarity);
+    return GamePressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
+      semanticLabel: hidden
+          ? 'Secret badge, not earned yet'
+          : '${badge.name}, ${isEarned ? rarityLabel(badge.rarity) : 'not earned yet'}',
+      builder: (context, pressed) => Column(
         children: [
           const SizedBox(height: 4),
-          BadgeArtwork(badge: badge, earned: isEarned, size: 60),
+          // Earned badges glow softly in their rarity colour.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: isEarned ? [colors.glowOf(glow, pressed: pressed)] : null,
+            ),
+            child: BadgeArtwork(badge: badge, earned: isEarned, size: 60),
+          ),
           const SizedBox(height: 8),
           Text(
             hidden ? '???' : badge.name,
@@ -1123,47 +1178,50 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.warningBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.warningBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.celebration_rounded, size: 16, color: colors.warningText),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ...badges.map((badge) {
-            return Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  BadgeArtwork(badge: badge, earned: true, size: 40),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
-                        Text(badge.description, style: TextStyle(color: colors.warningText, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                      ],
+    // Something new: a gold-glowing card with a sparkle and the slow shine.
+    return GameShine(
+      borderRadius: BorderRadius.circular(22),
+      reducedOutline: true,
+      child: GameCard(
+        accent: AppColors.treasureGoldDeep,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.celebration_rounded, size: 16, color: colors.warningText),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
+                ),
+                const SizedBox(width: 6),
+                const GameSparkle(size: 11),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...badges.map((badge) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    BadgeArtwork(badge: badge, earned: true, size: 40),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
+                          Text(badge.description, style: TextStyle(color: colors.warningText, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
