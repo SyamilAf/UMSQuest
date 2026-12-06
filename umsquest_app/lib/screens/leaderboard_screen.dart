@@ -345,11 +345,11 @@ class _Podium extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: second != null ? _PodiumSlot(colors: colors, entry: second, rank: 2, height: 84, color: const Color(0xFF9CA3AF)) : const SizedBox()),
+        Expanded(child: second != null ? _PodiumSlot(colors: colors, entry: second, rank: 2, height: 84, color: AppColors.rankSilver) : const SizedBox()),
         const SizedBox(width: 10),
-        Expanded(child: first != null ? _PodiumSlot(colors: colors, entry: first, rank: 1, height: 108, color: const Color(0xFFF2A93B)) : const SizedBox()),
+        Expanded(child: first != null ? _PodiumSlot(colors: colors, entry: first, rank: 1, height: 108, color: AppColors.rankGold) : const SizedBox()),
         const SizedBox(width: 10),
-        Expanded(child: third != null ? _PodiumSlot(colors: colors, entry: third, rank: 3, height: 68, color: const Color(0xFFC2793D)) : const SizedBox()),
+        Expanded(child: third != null ? _PodiumSlot(colors: colors, entry: third, rank: 3, height: 68, color: AppColors.rankBronze) : const SizedBox()),
       ],
     );
   }
@@ -434,7 +434,7 @@ class _LeaderboardRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isMe ? const Color(0xFF22C55E) : colors.cardBorder, width: isMe ? 1.5 : 1),
+          border: Border.all(color: isMe ? AppColors.brandGreenBright : colors.cardBorder, width: isMe ? 1.5 : 1),
         ),
         child: Row(
           children: [

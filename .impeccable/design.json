@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T09:16:30+00:00",
+  "generatedAt": "2026-12-06T09:36:41+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -317,6 +317,201 @@
           "#da8658",
           "#f4b492",
           "#ffe5d0"
+        ]
+      },
+      "xp-text": {
+        "role": "tertiary",
+        "displayName": "XP Amber",
+        "canonical": "#B45309",
+        "tonalRamp": [
+          "#1c0300",
+          "#421300",
+          "#6c2700",
+          "#993e00",
+          "#c05e1c",
+          "#da8658",
+          "#f4b492",
+          "#ffe5d0"
+        ]
+      },
+      "xp-bg": {
+        "role": "tertiary",
+        "displayName": "XP Amber Wash",
+        "canonical": "#FEF3C7",
+        "tonalRamp": [
+          "#0e0b03",
+          "#292411",
+          "#474023",
+          "#675e38",
+          "#887d55",
+          "#a79f7d",
+          "#cbc4ab",
+          "#f3efdf"
+        ]
+      },
+      "points-text": {
+        "role": "tertiary",
+        "displayName": "Points Blue",
+        "canonical": "#1D4ED8",
+        "tonalRamp": [
+          "#00052c",
+          "#051a5e",
+          "#103296",
+          "#1d4dd2",
+          "#3970fc",
+          "#6598ff",
+          "#99c2ff",
+          "#d4efff"
+        ]
+      },
+      "points-bg": {
+        "role": "tertiary",
+        "displayName": "Points Blue Wash",
+        "canonical": "#DBEAFE",
+        "tonalRamp": [
+          "#080b10",
+          "#1e252d",
+          "#37414d",
+          "#525f6f",
+          "#717e90",
+          "#94a0af",
+          "#bcc5d1",
+          "#e9eff6"
+        ]
+      },
+      "time-text": {
+        "role": "tertiary",
+        "displayName": "Time Violet",
+        "canonical": "#6D28D9",
+        "tonalRamp": [
+          "#0f002c",
+          "#2a055e",
+          "#491596",
+          "#6a28d2",
+          "#884ffc",
+          "#a580ff",
+          "#c7b1ff",
+          "#f0e4ff"
+        ]
+      },
+      "time-bg": {
+        "role": "tertiary",
+        "displayName": "Time Violet Wash",
+        "canonical": "#EDE9FE",
+        "tonalRamp": [
+          "#0b0a0f",
+          "#24232b",
+          "#403e4a",
+          "#5e5b6c",
+          "#7e7a8d",
+          "#9f9cac",
+          "#c4c2ce",
+          "#efedf5"
+        ]
+      },
+      "student-fill": {
+        "role": "tertiary",
+        "displayName": "Student Fill",
+        "canonical": "#6D28D9",
+        "tonalRamp": [
+          "#0f002c",
+          "#2a055e",
+          "#491596",
+          "#6a28d2",
+          "#884ffc",
+          "#a580ff",
+          "#c7b1ff",
+          "#f0e4ff"
+        ]
+      },
+      "rank-gold": {
+        "role": "tertiary",
+        "displayName": "Medal Gold",
+        "canonical": "#F2A93B",
+        "tonalRamp": [
+          "#180600",
+          "#3b1b00",
+          "#623200",
+          "#8c4c00",
+          "#b16c00",
+          "#cc913e",
+          "#e8bc83",
+          "#ffeac7"
+        ]
+      },
+      "rank-silver": {
+        "role": "tertiary",
+        "displayName": "Medal Silver",
+        "canonical": "#9CA3AF",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3b4048",
+          "#585e68",
+          "#777e89",
+          "#999fa9",
+          "#c0c4cc",
+          "#eceff3"
+        ]
+      },
+      "rank-bronze": {
+        "role": "tertiary",
+        "displayName": "Medal Bronze",
+        "canonical": "#C2793D",
+        "tonalRamp": [
+          "#180600",
+          "#3b1a00",
+          "#623100",
+          "#8c4a01",
+          "#b1692c",
+          "#cc8f60",
+          "#e8b997",
+          "#ffe8d3"
+        ]
+      },
+      "treasure-gold": {
+        "role": "tertiary",
+        "displayName": "Treasure Gold",
+        "canonical": "#FFD45C",
+        "tonalRamp": [
+          "#140900",
+          "#342000",
+          "#573a00",
+          "#7d5700",
+          "#9f7700",
+          "#bc9a3b",
+          "#dbc282",
+          "#fdeec7"
+        ]
+      },
+      "treasure-gold-light": {
+        "role": "tertiary",
+        "displayName": "Treasure Gold Light",
+        "canonical": "#FFE08A",
+        "tonalRamp": [
+          "#120a00",
+          "#302200",
+          "#513d00",
+          "#755a00",
+          "#977a1d",
+          "#b49c59",
+          "#d5c392",
+          "#f9eed0"
+        ]
+      },
+      "treasure-gold-deep": {
+        "role": "tertiary",
+        "displayName": "Treasure Gold Deep",
+        "canonical": "#E2A400",
+        "tonalRamp": [
+          "#170700",
+          "#391d00",
+          "#5f3500",
+          "#885000",
+          "#ab7000",
+          "#c7952e",
+          "#e3be7c",
+          "#ffebc4"
         ]
       },
       "admin-mint": {
@@ -646,7 +841,7 @@
     "motion": [
       {
         "name": "app-press",
-        "value": "90-150ms",
+        "value": "GameMotion.press 120ms",
         "purpose": "Presses and toggles; the game button edge collapses in 90ms."
       },
       {
@@ -819,7 +1014,7 @@
       },
       {
         "name": "The AppColors Only Rule",
-        "body": "The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the XP and points colours in `quest_card.dart`) and move into `AppColors` when that code is next touched.",
+        "body": "The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the map overlays in `navigation_overlays.dart`) and move into `AppColors` when that code is next touched. XP, points, time, student and medal colours already have tokens (see Game Tokens).",
         "section": "colors"
       },
       {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/game_haptics.dart';
 
 /// Shared bottom nav, used by DashboardScreen, QuestsScreen, and future
 /// tab screens (Ranks, Profile) so they all look and behave identically.
@@ -37,7 +38,10 @@ class AppBottomNav extends StatelessWidget {
           final isActive = item.label == activeLabel;
           return Expanded(
             child: InkWell(
-              onTap: () => onTap(item.label),
+              onTap: () {
+                if (!isActive) GameHaptics.select();
+                onTap(item.label);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Column(

@@ -93,7 +93,7 @@ class QuestCard extends StatelessWidget {
                         _Pill(frequencyLabel(quest.frequency), Colors.black.withValues(alpha: 0.45), Colors.white),
                         if (quest.isStudentOnly) ...[
                           const SizedBox(width: 6),
-                          const _Pill('Student', Color(0xFF6D28D9), Colors.white),
+                          const _Pill('Student', AppColors.studentFill, Colors.white),
                         ],
                       ],
                     ),
@@ -116,7 +116,7 @@ class QuestCard extends StatelessWidget {
                   ),
                   if (isCompleted)
                     const Center(
-                      child: CircleAvatar(radius: 19, backgroundColor: Colors.white, child: Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 32)),
+                      child: CircleAvatar(radius: 19, backgroundColor: Colors.white, child: Icon(Icons.check_circle, color: AppColors.brandGreenBright, size: 32)),
                     ),
                   if (isLocked)
                     Center(
@@ -196,19 +196,19 @@ class QuestCard extends StatelessWidget {
   List<Widget> _rewardsAndAction(AppColors colors, bool isCompleted, bool isLocked, {bool pushRight = false}) {
     return [
       if (!pushRight) const SizedBox(width: 8),
-      const Icon(Icons.bolt, size: 13, color: Color(0xFFD97706)),
+      Icon(Icons.bolt, size: 13, color: colors.xpText),
       const SizedBox(width: 3),
-      Text('${quest.xpReward} XP', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+      Text('${quest.xpReward} XP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.xpText)),
       const SizedBox(width: 8),
-      const Icon(Icons.star, size: 13, color: Color(0xFF2563EB)),
+      Icon(Icons.star, size: 13, color: colors.pointsText),
       const SizedBox(width: 3),
-      Text('${quest.points}pts', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
+      Text('${quest.points}pts', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.pointsText)),
       if (pushRight) const Spacer() else const SizedBox(width: 8),
       if (isCompleted)
-        const Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('Done', style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.w800, fontSize: 12)),
-          SizedBox(width: 3),
-          Icon(Icons.check_circle, size: 14, color: Color(0xFF15803D)),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('Done', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12)),
+          const SizedBox(width: 3),
+          Icon(Icons.check_circle, size: 14, color: colors.successText),
         ])
       else
         ElevatedButton(

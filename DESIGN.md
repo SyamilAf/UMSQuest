@@ -23,6 +23,19 @@ colors:
   error-red: "#DC2626"
   success-text: "#15803D"
   warning-text: "#B45309"
+  xp-text: "#B45309"
+  xp-bg: "#FEF3C7"
+  points-text: "#1D4ED8"
+  points-bg: "#DBEAFE"
+  time-text: "#6D28D9"
+  time-bg: "#EDE9FE"
+  student-fill: "#6D28D9"
+  rank-gold: "#F2A93B"
+  rank-silver: "#9CA3AF"
+  rank-bronze: "#C2793D"
+  treasure-gold: "#FFD45C"
+  treasure-gold-light: "#FFE08A"
+  treasure-gold-deep: "#E2A400"
   admin-mint: "#16B97A"
   admin-mint-soft: "#E7F8F0"
   admin-mint-text: "#0F8A5B"
@@ -228,12 +241,22 @@ A green-first palette: one deep campus green as the brand, mint as the portal's 
 - **Cool Concrete** (admin-surface): the portal's page background behind panels. **Admin Ink** (admin-ink), **Slate Ink** (admin-slate) and **Sage Grey** (admin-muted) are its text steps; **Hairline** (admin-line) borders inputs, cards and the top bar.
 - Status: **Alarm Red** (error-red) for errors and destructive buttons, **Admin Danger** (admin-danger) for the portal's error text, **Success Green** (success-text) and **Amber** (warning-text) for status text on their pale backgrounds.
 
+### Game Tokens
+The game's own vocabulary, so XP, points, time and student content look the same on every screen. In code they are `AppColors` getters with a light and a dark value (dark values in parentheses); every text value reads at 4.5:1 or better on the card and on its own background.
+- **XP Amber** (xp-text on xp-bg; dark #FBBF24 on #3A2E14): XP figures and the XP stat.
+- **Points Blue** (points-text on points-bg; dark #7DB3FF on #172A46): points figures and the points stat.
+- **Time Violet** (time-text on time-bg; dark #C4B5FD on #2A2346): estimated time and durations.
+- **Student Violet** (`studentText`, same as time-text; dark #C4B5FD) for student content on a card, and **Student Fill** (student-fill, with white text) for the "Student" pill.
+- **Medal Gold, Silver, Bronze** (rank-gold, rank-silver, rank-bronze): leaderboard places 1–3. Same in both modes.
+- **Treasure Gold** (treasure-gold, with treasure-gold-light and treasure-gold-deep): discoveries and rewards, the map's "nearby" glow and the discovery medallion. Artwork colours, same in both modes.
+- **Accent Text** (`accentText`): brand-coloured text and links. It follows the App Theme reward and is nudged lighter or darker by `AppColors.readableOn` until it reaches 4.5:1, whatever colour the theme picks.
+
 ### Named Rules
 **The Theme Reward Rule.** In the player app, only three colours belong to the App Theme: primary, header start and header end. Read them through `AppColors.brandGreen` and `AppColors.headerGradientStart/End` so a reward re-colours the whole app. Everything else stays fixed.
 
 **The Green-Tinted Dark Rule.** App dark mode is a green-tinted charcoal (Night Canopy, Moss Card), never neutral grey and never near-black. Dark mode changes the chrome only: badge art, quest and campus theme gradients, avatars and the brand green look the same in both modes.
 
-**The AppColors Only Rule.** The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the XP and points colours in `quest_card.dart`) and move into `AppColors` when that code is next touched.
+**The AppColors Only Rule.** The AppColors palette is binding. Every player-app colour comes from `umsquest_app/lib/theme/app_colors.dart`. Screens call `AppColors.of(context)` and use its getters; a new colour is added there, named by purpose, with a light and a dark value. Never write a `Color(0x…)` in a screen or widget. Today about 380 hex literals still live outside `AppColors`. Most are illustration artwork (`campus_scene.dart`, `map_marker_art.dart`), which may keep its own palette inside the art file. The rest are chrome (for example `kBrandGreen` in `auth_widgets.dart`, the map overlays in `navigation_overlays.dart`) and move into `AppColors` when that code is next touched. XP, points, time, student and medal colours already have tokens (see Game Tokens).
 
 **The Sunlight Contrast Rule.** Text and icons that carry meaning must stay readable outdoors in bright sun: body text at least 4.5:1 against its background, large text and icons at least 3:1, in both light and dark mode. Lichen (app-text-muted) is for decoration and disabled states only, never for information the player needs.
 
@@ -335,9 +358,10 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Built with Flutter only:** widgets, implicit animations (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedScale`), explicit `AnimationController`s and `CustomPainter`. No new image, font, Lottie or sound assets without the owner's say-so, and no packages with native code. Pure-Dart animation packages (such as `flutter_animate`) only after asking.
 - **Durations:** mostly 150–400 ms. Presses and toggles are 90–150 ms, state changes and sheets 200–300 ms, and reward or discovery moments up to about 400 ms per beat. Longer celebrations are a short sequence of beats, not one slow animation. A few existing animations run 600–900 ms; bring them into range when that code is next touched.
 - **Easing:** decelerate in (`Curves.easeOutCubic`) for things arriving, accelerate out for things leaving, and a gentle overshoot (`Curves.easeOutBack`) only for reward pops.
-- **Reduce motion:** when `MediaQuery.disableAnimations` is true, swap movement, scale and confetti for an instant change or a short fade, and keep the information (the reward text, the badge) on screen. No screen honours this yet; new and touched motion must.
+- **Reduce motion:** when `GameMotion.reduced(context)` is true (the system's `MediaQuery.disableAnimations`), swap movement, scale and confetti for an instant change or a short fade (`GameMotion.fadeOr`), and keep the information (the reward text, the badge) on screen. New and touched motion must honour it.
 - **While navigating:** no confetti, particles, blur or looping effects over the live map. The trail and the explorer token are the only moving things until the player arrives.
-- **Haptics:** Flutter's built-in `HapticFeedback` only: `selectionClick` for toggles and tabs, `lightImpact` for the primary button, `mediumImpact` for a discovery or reward. Nothing is used yet, so add them through one shared helper.
+- **Shared helpers:** durations, curves and the reduce-motion check live in `GameMotion` (`umsquest_app/lib/theme/game_motion.dart`): `press` 120 ms, `state` 250 ms, `reward` 400 ms per beat, `arrive` / `leave` / `pop` curves, and `GameMotion.reduced(context)`. Use these values, never a one-off `Duration` or curve.
+- **Haptics:** Flutter's built-in `HapticFeedback` only, through `GameHaptics` (`umsquest_app/lib/theme/game_haptics.dart`): `select()` for toggles and tabs, `press()` for the primary button, `reward()` for a discovery or reward. The bottom nav already uses `select()`.
 - **Touch targets:** at least 48 × 48 px, including small icon buttons and chips that can be tapped. The visual can be smaller if the hit area is padded out.
 - **Text scale:** every game component must still fit at text scale 1.3 on a 320 px wide phone, using `AppLayout` (`umsquest_app/lib/widgets/app_layout.dart`) for padding and size classes.
 

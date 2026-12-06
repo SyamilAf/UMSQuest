@@ -793,8 +793,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                 icon: Icons.bolt,
                                 label: 'XP Reward',
                                 value: '+${quest.xpReward} XP',
-                                background: const Color(0xFFFEF3C7),
-                                foreground: const Color(0xFFB45309),
+                                background: colors.xpBackground,
+                                foreground: colors.xpText,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -803,8 +803,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                 icon: Icons.star,
                                 label: 'Points',
                                 value: '+${quest.points}',
-                                background: const Color(0xFFDBEAFE),
-                                foreground: const Color(0xFF1D4ED8),
+                                background: colors.pointsBackground,
+                                foreground: colors.pointsText,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -813,8 +813,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                 icon: Icons.access_time,
                                 label: 'Est. Time',
                                 value: '${quest.estimatedMinutes} min',
-                                background: const Color(0xFFEDE9FE),
-                                foreground: const Color(0xFF6D28D9),
+                                background: colors.timeBackground,
+                                foreground: colors.timeText,
                               ),
                             ),
                           ],
@@ -1078,7 +1078,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                       else
                                         Icon(
                                           checkpoint.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-                                          color: checkpoint.isCompleted ? const Color(0xFF22C55E) : colors.iconMuted,
+                                          color: checkpoint.isCompleted ? AppColors.brandGreenBright : colors.iconMuted,
                                           size: 20,
                                         ),
                                       const SizedBox(width: 10),
@@ -1331,7 +1331,7 @@ class _QuestHeader extends StatelessWidget {
                       if (quest.isStudentOnly)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(color: const Color(0xFF6D28D9), borderRadius: BorderRadius.circular(999)),
+                          decoration: BoxDecoration(color: AppColors.studentFill, borderRadius: BorderRadius.circular(999)),
                           child: const Text(
                             'Student',
                             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),

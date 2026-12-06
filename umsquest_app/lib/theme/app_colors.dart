@@ -94,4 +94,68 @@ class AppColors {
   Color get inputFill => isDark ? const Color(0xFF1B2C25) : Colors.white;
   Color get overlayBarrier => isDark ? Colors.black.withValues(alpha: 0.7) : Colors.black.withValues(alpha: 0.6);
   Color get shadow => isDark ? Colors.black.withValues(alpha: 0.4) : Colors.black.withValues(alpha: 0.08);
+
+  // --- Game tokens -----------------------------------------------------------
+  // The colours of the game's own vocabulary, so every screen shows XP,
+  // points, time and student content the same way. Text values are at least
+  // 4.5:1 on the card and on their own background, in both modes (readable
+  // in sunlight).
+
+  /// Brand-coloured text and links (greetings, "See All →"). Follows the App
+  /// Theme reward, nudged lighter (dark mode) or darker (light mode) until
+  /// it reads at 4.5:1 on both the card and the page, whatever colour the
+  /// theme picked. Checked against whichever of the two is harder: the
+  /// page in light mode, the card in dark mode.
+  Color get accentText => readableOn(brandGreen, isDark ? cardBackground : scaffoldBackground);
+
+  /// XP: amber.
+  Color get xpText => isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+  Color get xpBackground => isDark ? const Color(0xFF3A2E14) : const Color(0xFFFEF3C7);
+
+  /// Points: blue.
+  Color get pointsText => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF1D4ED8);
+  Color get pointsBackground => isDark ? const Color(0xFF172A46) : const Color(0xFFDBEAFE);
+
+  /// Time and duration: violet.
+  Color get timeText => isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
+  Color get timeBackground => isDark ? const Color(0xFF2A2346) : const Color(0xFFEDE9FE);
+
+  /// Student-only content as text or an icon on a card.
+  Color get studentText => isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
+
+  /// Student-only content as a filled pill, with white text (7:1).
+  static const studentFill = Color(0xFF6D28D9);
+
+  /// Leaderboard places 1-3. Same in both modes, like medals.
+  static const rankGold = Color(0xFFF2A93B);
+  static const rankSilver = Color(0xFF9CA3AF);
+  static const rankBronze = Color(0xFFC2793D);
+
+  /// The treasure gold of discoveries and rewards (the map's "nearby" glow,
+  /// the discovery medallion). Artwork colours: same in both modes.
+  static const treasureGold = Color(0xFFFFD45C);
+  static const treasureGoldLight = Color(0xFFFFE08A);
+  static const treasureGoldDeep = Color(0xFFE2A400);
+
+  /// [color], moved toward white (on a dark background) or black (on a light
+  /// one) in small steps until it reaches [minContrast] against
+  /// [background]. Returns [color] unchanged when it already does.
+  static Color readableOn(Color color, Color background, {double minContrast = 4.5}) {
+    final towardLight = background.computeLuminance() < 0.5;
+    final target = towardLight ? Colors.white : Colors.black;
+    var result = color;
+    for (var step = 1; step <= 10 && contrastRatio(result, background) < minContrast; step++) {
+      result = Color.lerp(color, target, step / 10)!;
+    }
+    return result;
+  }
+
+  /// WCAG contrast ratio between two opaque colours (1 to 21).
+  static double contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
 }

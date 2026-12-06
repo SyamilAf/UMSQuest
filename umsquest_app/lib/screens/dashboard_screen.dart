@@ -642,12 +642,12 @@ class _DashboardHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(isStudent ? greeting.icon : Icons.explore, size: 16, color: const Color(0xFF14A06E)),
+                    Icon(isStudent ? greeting.icon : Icons.explore, size: 16, color: colors.accentText),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         isStudent ? greeting.text : 'Welcome Back',
-                        style: const TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w700, fontSize: 14),
+                        style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                     ),
                   ],
@@ -714,7 +714,7 @@ class _DashboardHeader extends StatelessWidget {
                 frameId: frameId,
                 photoBase64: photoBase64,
                 initial: avatarInitial,
-                backgroundColor: isStudent ? kBrandGreen : const Color(0xFF245BE8),
+                backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
                 radius: 19,
               ),
             ],
@@ -949,7 +949,7 @@ class _StudentFeaturesCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
-                child: const Icon(Icons.school, color: Color(0xFF6D5CE8), size: 22),
+                child: Icon(Icons.school, color: colors.studentText, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -988,12 +988,12 @@ class _StudentFeaturesCard extends StatelessWidget {
                     value: percent / 100,
                     minHeight: 8,
                     backgroundColor: colors.progressTrack,
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFF6D5CE8)),
+                    valueColor: AlwaysStoppedAnimation(colors.studentText),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
-              Text('$points pts', style: const TextStyle(color: Color(0xFF6D5CE8), fontWeight: FontWeight.w800, fontSize: 13)),
+              Text('$points pts', style: TextStyle(color: colors.studentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ],
           ),
         ],
@@ -1102,7 +1102,7 @@ class _FeaturedLocationsSection extends StatelessWidget {
             TextButton(
               onPressed: onOpenMap,
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-              child: const Text('Open Map →', style: TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w800, fontSize: 13)),
+              child: Text('Open Map →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],
         ),
@@ -1196,7 +1196,7 @@ class _TodaysQuestsSection extends StatelessWidget {
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-              child: const Text('See All →', style: TextStyle(color: Color(0xFF14A06E), fontWeight: FontWeight.w800, fontSize: 13)),
+              child: Text('See All →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],
         ),
