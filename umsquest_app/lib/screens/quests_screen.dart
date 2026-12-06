@@ -112,8 +112,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
   }
 
   /// The featured quest (DESIGN.md, "Quests tab"): the tab's hero, the
-  /// same quest card as the list in its featured form (gold eyebrow, gold
-  /// glow, the gold Play button), so it reads as the first of them.
+  /// same quest card as the list in its featured form (a gold edge and
+  /// glow, and its Play button shines once), first in the list.
   Widget _featuredHero(CampusQuest quest) {
     return GameEntrance(
       index: 0,
@@ -124,7 +124,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
         child: QuestCard(
           quest: quest,
           onTap: () => _openQuest(quest),
-          featured: 'NEXT ${_selectedFrequency.toUpperCase()} QUEST',
+          featured: true,
         ),
       ),
     );

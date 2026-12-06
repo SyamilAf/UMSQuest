@@ -111,7 +111,7 @@ class NextQuestPanel extends StatelessWidget {
     final content = details;
     return GamePressable(
       onTap: onTap,
-      semanticLabel: semanticsFor(quest),
+      semanticLabel: semanticsFor(quest, eyebrow: eyebrow[0] + eyebrow.substring(1).toLowerCase()),
       builder: (context, pressed) => AnimatedContainer(
         duration: GameMotion.of(context, GameMotion.press),
         padding: const EdgeInsets.all(10),

@@ -39,6 +39,8 @@ class GameButton extends StatefulWidget {
     this.loading = false,
     this.completed = false,
   })  : _kind = _GameButtonKind.primary,
+        sparkle = false,
+        iconAfter = false,
         subdued = false,
         shine = false,
         iconOnly = false;
@@ -50,6 +52,8 @@ class GameButton extends StatefulWidget {
     this.icon,
     this.loading = false,
   })  : _kind = _GameButtonKind.secondary,
+        sparkle = false,
+        iconAfter = false,
         completed = false,
         subdued = false,
         shine = false,
@@ -65,6 +69,8 @@ class GameButton extends StatefulWidget {
     this.loading = false,
     this.subdued = false,
   })  : _kind = _GameButtonKind.compact,
+        sparkle = false,
+        iconAfter = false,
         completed = false,
         shine = false,
         iconOnly = false;
@@ -78,6 +84,8 @@ class GameButton extends StatefulWidget {
     this.icon = Icons.play_arrow_rounded,
     this.shine = false,
     this.iconOnly = false,
+    this.sparkle = true,
+    this.iconAfter = false,
   })  : _kind = _GameButtonKind.gold,
         loading = false,
         completed = false,
@@ -91,6 +99,13 @@ class GameButton extends StatefulWidget {
   final bool subdued;
   final bool shine;
   final bool iconOnly;
+
+  /// The gold button's small sparkle at its corner: on for the one hero
+  /// call to action, off when every card in a list has a gold button.
+  final bool sparkle;
+
+  /// The icon after the label ("Go ›") instead of before it ("▶ Play").
+  final bool iconAfter;
   final _GameButtonKind _kind;
 
   @override
@@ -141,6 +156,7 @@ class _GameButtonState extends State<GameButton> {
                 color: style.label,
                 compact: compact,
                 big: gold,
+                iconAfter: widget.iconAfter,
                 weight: widget._kind == _GameButtonKind.primary || gold ? FontWeight.w900 : FontWeight.w800,
               );
 
@@ -185,7 +201,7 @@ class _GameButtonState extends State<GameButton> {
         clipBehavior: Clip.none,
         children: [
           shownFace,
-          const Positioned(top: -5, right: -3, child: GameSparkle(size: 11)),
+          if (widget.sparkle) const Positioned(top: -5, right: -3, child: GameSparkle(size: 11)),
         ],
       );
     }
@@ -278,7 +294,9 @@ class _GameButtonStyle {
 }
 
 class _Label extends StatelessWidget {
-  const _Label({required this.label, required this.icon, required this.color, required this.compact, required this.weight, this.big = false});
+  const _Label({required this.label, required this.icon, required this.color, required this.compact, required this.weight, this.big = false, this.iconAfter = false});
+
+  final bool iconAfter;
 
   final String label;
   final IconData? icon;
@@ -307,13 +325,11 @@ class _Label extends StatelessWidget {
     );
     final shown = compact ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
     if (icon == null) return shown;
+    final glyph = Icon(icon, size: big ? 18 : (compact ? 15 : 19), color: color);
+    final gap = SizedBox(width: compact ? 5 : 8);
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: big ? 18 : (compact ? 15 : 19), color: color),
-        SizedBox(width: compact ? 5 : 8),
-        Flexible(child: shown),
-      ],
+      children: iconAfter ? [Flexible(child: shown), gap, glyph] : [glyph, gap, Flexible(child: shown)],
     );
   }
 }

@@ -825,7 +825,7 @@ class _LevelCard extends StatelessWidget {
             ),
             if (quest != null) ...[
               const SizedBox(height: 18),
-              NextQuestPanel(quest: quest, onTap: () => onOpenQuest(quest)),
+              NextQuestPanel(quest: quest, onTap: () => onOpenQuest(quest), eyebrow: 'RECOMMENDED QUEST'),
             ],
           ],
         ),
@@ -1153,7 +1153,7 @@ class _TodaysQuestsSection extends StatelessWidget {
               index: i,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: QuestCard(quest: quests[i], onTap: () => onOpenQuest(quests[i])),
+                child: QuestCard(quest: quests[i], onTap: () => onOpenQuest(quests[i]), actionLabel: 'Go'),
               ),
             ),
       ],

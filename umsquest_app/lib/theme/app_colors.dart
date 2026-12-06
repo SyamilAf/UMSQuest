@@ -197,6 +197,15 @@ class AppColors {
 
   /// The treasure gold of discoveries and rewards (the map's "nearby" glow,
   /// the discovery medallion). Artwork colours: same in both modes.
+  /// Points Blue for the star icon on a quest card's dark theme panel, in
+  /// both modes: a pale blue that keeps 3:1 or more on every theme's panel
+  /// (mosque, the lightest, is 3.25:1).
+  static const pointsOnDark = Color(0xFFBFD9FF);
+
+  /// Success green on a white pill over a picture (a quest card's "Done"),
+  /// in both modes.
+  static const successInk = Color(0xFF15803D);
+
   static const treasureGold = Color(0xFFFFD45C);
   static const treasureGoldLight = Color(0xFFFFE08A);
   static const treasureGoldDeep = Color(0xFFE2A400);
