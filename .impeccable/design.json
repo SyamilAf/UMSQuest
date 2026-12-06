@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T09:56:04+00:00",
+  "generatedAt": "2026-12-06T10:02:51+00:00",
   "title": "Design System: UMSQuest",
   "extensions": {
     "colorMeta": {
@@ -962,6 +962,14 @@
       "description": "Forest-to-deep-sea header that frames app screens; colours follow the App Theme reward.",
       "html": "<div class=\"ds-app-header\"><small>Welcome back</small><strong>Explorer</strong></div>",
       "css": ".ds-app-header { font-family: Roboto, system-ui, sans-serif; width: 300px; padding: 20px; border-radius: 26px; color: #fff; background: linear-gradient(135deg, #1F6B52, #12384A); display: grid; gap: 4px; } .ds-app-header small { font-size: 13px; font-weight: 600; opacity: 0.8; } .ds-app-header strong { font-size: 22px; font-weight: 800; }"
+    },
+    {
+      "name": "App Tabs",
+      "kind": "nav",
+      "refersTo": "app-tabs",
+      "description": "GameTabs: a translucent track in the header with a white pill that slides to the chosen tab.",
+      "html": "<div class=\"ds-app-tabs-wrap\"><div class=\"ds-app-tabs\"><button class=\"on\">Daily</button><button>Weekly</button><button>Special</button></div></div>",
+      "css": ".ds-app-tabs-wrap { width: 320px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #1F6B52, #12384A); } .ds-app-tabs { font-family: Roboto, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); height: 48px; padding: 4px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.14); } .ds-app-tabs button { border: none; border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; transition: background 250ms, color 250ms; } .ds-app-tabs button.on { background: #fff; color: #127C58; box-shadow: 0 2px 6px rgba(0,0,0,0.12); } .ds-app-tabs button:focus-visible { outline: 3px solid #22C55E; outline-offset: 2px; }"
     },
     {
       "name": "App Bottom Nav",

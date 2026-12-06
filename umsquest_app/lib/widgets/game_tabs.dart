@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/game_haptics.dart';
+import '../theme/game_motion.dart';
+
+/// One choice in [GameTabs].
+class GameTab<T> {
+  const GameTab({required this.value, required this.label, this.icon});
+
+  final T value;
+  final String label;
+  final IconData? icon;
+}
+
+/// The game's one tab bar (DESIGN.md, "Tabs"), for switching what a screen
+/// shows: Daily / Weekly / Special, Rewards / Badges, General / Student /
+/// Events. It sits in a [GameHeader] on the gradient: a translucent track
+/// with a white pill that slides to the chosen tab. Each tab is 48 px tall
+/// to tap, and gives a selection haptic.
+///
+/// Labels stay on one line and shrink a little rather than wrap, so it fits
+/// a 320 px phone at text scale 1.3. With reduce motion on, the pill moves
+/// without sliding.
+class GameTabs<T> extends StatelessWidget {
+  const GameTabs({super.key, required this.tabs, required this.selected, required this.onChanged});
+
+  final List<GameTab<T>> tabs;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  static const _height = 48.0;
+  static const _inset = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final index = tabs.indexWhere((t) => t.value == selected);
+    // The theme colour, darkened if needed so it reads on the white pill.
+    final selectedInk = AppColors.readableOn(AppColors.brandGreen, Colors.white);
+    final duration = GameMotion.of(context, GameMotion.state);
+
+    return Container(
+      height: _height,
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth / tabs.length;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (index >= 0)
+                AnimatedPositioned(
+                  duration: duration,
+                  curve: GameMotion.arrive,
+                  left: width * index + _inset,
+                  width: width - _inset * 2,
+                  top: _inset,
+                  bottom: _inset,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2))],
+                    ),
+                  ),
+                ),
+              Material(
+                type: MaterialType.transparency,
+                child: Row(
+                  children: [
+                    for (final tab in tabs)
+                      Expanded(
+                        child: _TabButton(
+                          tab: tab,
+                          isSelected: tab.value == selected,
+                          selectedInk: selectedInk,
+                          duration: duration,
+                          onTap: () {
+                            if (tab.value == selected) return;
+                            GameHaptics.select();
+                            onChanged(tab.value);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({required this.tab, required this.isSelected, required this.selectedInk, required this.duration, required this.onTap});
+
+  final GameTab<Object?> tab;
+  final bool isSelected;
+  final Color selectedInk;
+  final Duration duration;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected ? selectedInk : Colors.white;
+    final icon = tab.icon;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      label: tab.label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedDefaultTextStyle(
+                duration: duration,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: color),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(end: color),
+                        duration: duration,
+                        builder: (context, value, _) => Icon(icon, size: 15, color: value),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(tab.label, maxLines: 1),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

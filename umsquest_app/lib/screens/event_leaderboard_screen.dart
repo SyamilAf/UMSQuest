@@ -12,6 +12,7 @@ import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/player_profile_dialog.dart';
+import '../widgets/game_header.dart';
 
 const int _pageSize = 50;
 
@@ -130,53 +131,11 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 18),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    EventIconTile(icon: event.icon, size: 46),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${eventDateRange(event.startAt, event.endAt)} · ${eventWhenText(event, now)}',
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: event.title,
+            onBack: () => Navigator.of(context).pop(),
+            leading: EventIconTile(icon: event.icon, size: 46),
+            subtitle: '${eventDateRange(event.startAt, event.endAt)} · ${eventWhenText(event, now)}',
           ),
           Expanded(
             child: _loading

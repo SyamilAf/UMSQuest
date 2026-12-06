@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/feedback_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_header.dart';
 import 'feedback_screen.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -125,45 +126,10 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 18),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('My Feedback', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                          Text(
-                            _loading ? 'Your messages to the UMSQuest team' : '${_items.length} ${_items.length == 1 ? 'message' : 'messages'} sent',
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'My Feedback',
+            onBack: () => Navigator.of(context).pop(),
+            subtitle: _loading ? 'Your messages to the UMSQuest team' : '${_items.length} ${_items.length == 1 ? 'message' : 'messages'} sent',
           ),
           Expanded(
             child: _loading

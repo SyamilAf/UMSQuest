@@ -150,6 +150,11 @@ components:
     backgroundColor: "{colors.header-forest}"
     textColor: "{colors.app-card}"
     rounded: "{rounded.header}"
+  app-tabs:
+    backgroundColor: "{colors.header-forest}"
+    textColor: "{colors.brand-green}"
+    rounded: "{rounded.pill}"
+    height: "48px"
   app-pill:
     rounded: "{rounded.pill}"
     padding: "5px 10px"
@@ -341,7 +346,8 @@ Every in-game button is `GameButton` (`umsquest_app/lib/widgets/game_button.dart
 
 ### Cards / Containers
 - **App card:** Paper White or Moss Card, 14–16px corners, 14px padding, a Dew Line border and/or a soft shadow.
-- **App header:** the Forest Canopy → Deep Sea gradient with white text, 26px corners on the dashboard.
+- **App header (`GameHeader`, `umsquest_app/lib/widgets/game_header.dart`):** every screen's header except the dashboard hero and the quiz's in-play bar. The Forest Canopy → Deep Sea gradient (it follows the App Theme reward), square at the bottom, a 24px 900-weight white title (up to two lines) with an optional quiet subtitle under it, then fixed slots: a round back button (`onBack`), a picture before the title (`leading`), one action after it (`trailing`: a round `GameHeaderButton` or a `GameHeaderTextButton` pill, both 48px to tap), and what sits underneath (`bottom`: `GameTabs`, a caption, or Profile's player card). Don't build a header by hand.
+- **Dashboard hero:** the same gradient with 26px corners, the greeting and the player's progress; it stays its own design.
 - **Admin panel:** white, 24px corners, 24px padding, the admin panel shadow, Fredoka 18px heading with an optional mint count pill.
 - **Admin stat card:** white, 22px corners, 22px padding. On hover it lifts 2px and shows a pale mint border.
 
@@ -350,6 +356,7 @@ Every in-game button is `GameButton` (`umsquest_app/lib/widgets/game_button.dart
 - **App:** filled with `inputFill` (white, or Moss Card in dark) on the same green-tinted borders.
 
 ### Navigation
+- **Tabs (`GameTabs`, `umsquest_app/lib/widgets/game_tabs.dart`):** the one way to switch what a screen shows (Daily / Weekly / Special, Rewards / Badges, General / Student / Events, Weekly / Monthly / All Time). It sits in a `GameHeader`: a translucent white track, 48px tall, with a white pill that slides to the chosen tab (`GameMotion.state`, no slide with reduce motion) and a selection haptic. The chosen label and icon are the theme colour, darkened if needed to read on white; the others are white. Labels stay on one line and shrink a little rather than wrap. Filters inside the page (badge categories) are chips, not tabs.
 - **App bottom nav:** five tabs (Home, Map, Quests, Ranks, Profile) on the card colour with a top border. The icon is 20px and the label 10.5px at 700 weight. Active is Campus Green; inactive is Lichen.
 - **Admin sidebar:** Midnight Navy. Items are 15px at 600 weight, 14px corners, 12px × 16px padding, in muted blue-grey. Hover turns the item Raised Navy with white text; active is Signal Mint with white text and a mint glow. Count badges are red pills.
 

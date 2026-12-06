@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_header.dart';
 
 /// Change Password, as a real two-stage flow:
 ///   1. Verify the CURRENT password for real (Firebase has no separate
@@ -118,34 +119,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text('Change Password', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Change Password',
+            onBack: () => Navigator.of(context).pop(),
           ),
           Expanded(
             child: _resetLinkSent ? _buildResetSentView(colors) : _buildFormView(colors),

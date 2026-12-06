@@ -13,6 +13,7 @@ import '../services/leaderboard_events_service.dart';
 import '../services/notifications_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/game_header.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'event_leaderboard_screen.dart';
@@ -241,44 +242,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 12, 20),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // One line; shrinks a little on a narrow phone with large
-                    // text instead of breaking the word.
-                    const Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text('Notifications', maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                      ),
-                    ),
-                    if (hasUnread)
-                      TextButton(
-                        onPressed: _markAllRead,
-                        child: const Text('Mark all read', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Notifications',
+            onBack: () => Navigator.of(context).pop(),
+            trailing: hasUnread ? GameHeaderTextButton(label: 'Mark all read', onPressed: _markAllRead) : null,
           ),
           Expanded(
             child: _isLoading

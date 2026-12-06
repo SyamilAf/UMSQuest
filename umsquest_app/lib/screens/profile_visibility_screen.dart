@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/game_header.dart';
 
 /// Lets the user choose whether other players can see their profile
 /// details (photo, level, badges, bio) when they tap this account from
@@ -54,34 +55,9 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text('Profile Visibility', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Profile Visibility',
+            onBack: () => Navigator.of(context).pop(),
           ),
           Expanded(
             child: ListView(

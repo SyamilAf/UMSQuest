@@ -14,6 +14,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
+import '../widgets/game_header.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
@@ -121,32 +122,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
+                  GameHeader(
+                    title: 'My Profile',
+                    trailing: GameHeaderButton(
+                      icon: Icons.settings,
+                      tooltip: 'Settings',
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
                     ),
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 12, 24),
-                        child: Column(
+                    bottom: SizedBox(
+                      width: double.infinity,
+                      child: Column(
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('My Profile', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                                IconButton(
-                                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                                  icon: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
-                                    child: const Icon(Icons.settings, color: Colors.white, size: 20),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
                             Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -207,7 +193,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: const Text('Edit Profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
                             ),
                           ],
-                        ),
                       ),
                     ),
                   ),

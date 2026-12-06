@@ -11,6 +11,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/campus_theme.dart';
+import '../widgets/game_header.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
   final now = DateTime.now();
@@ -117,41 +118,10 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text('Quest History', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, top: 4),
-                      child: Text(
-                        '${_stats.questsCompletedCount} quests completed · ${_stats.totalPoints} pts earned',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Quest History',
+            onBack: () => Navigator.of(context).pop(),
+            subtitle: '${_stats.questsCompletedCount} quests completed · ${_stats.totalPoints} pts earned',
           ),
           Expanded(
             child: _isLoading

@@ -11,6 +11,7 @@ import '../services/locations_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_header.dart';
 import 'my_feedback_screen.dart';
 
 const int _titleMax = 80;
@@ -177,52 +178,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 12, 20),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 4, right: 8),
-                        // One line; shrinks a little beside the My Feedback
-                        // button on 320 px phones with large text.
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text('Feedback', maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                        ),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _openMyFeedback,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      icon: const Icon(Icons.history, size: 18),
-                      label: const Text('My Feedback', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Feedback',
+            onBack: () => Navigator.of(context).pop(),
+            trailing: GameHeaderTextButton(label: 'My Feedback', icon: Icons.history, onPressed: _openMyFeedback),
           ),
           Expanded(
             child: _submitted ? _buildSuccessView(colors) : _buildFormView(colors),

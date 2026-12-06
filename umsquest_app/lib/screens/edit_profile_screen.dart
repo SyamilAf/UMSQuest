@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/game_header.dart';
 
 /// Lets the user change their display name, bio, and profile photo.
 /// Changes here appear on this screen's own Profile, and (name + photo
@@ -147,61 +148,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+          GameHeader(
+            title: 'Edit Profile',
+            onBack: () => Navigator.of(context).pop(),
+            bottom: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  UserAvatar(
+                    photoBase64: _photoBase64,
+                    initial: initial,
+                    backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
+                    radius: 48,
+                  ),
+                  Positioned(
+                    bottom: -2,
+                    right: -2,
+                    child: InkWell(
+                      onTap: _isPickingPhoto ? null : _pickPhoto,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
+                        child: _isPickingPhoto
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(Icons.camera_alt, color: AppColors.brandGreen, size: 18),
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text('Edit Profile', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    ),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          UserAvatar(
-                            photoBase64: _photoBase64,
-                            initial: initial,
-                            backgroundColor: isStudent ? AppColors.brandGreen : const Color(0xFF245BE8),
-                            radius: 48,
-                          ),
-                          Positioned(
-                            bottom: -2,
-                            right: -2,
-                            child: InkWell(
-                              onTap: _isPickingPhoto ? null : _pickPhoto,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                                child: _isPickingPhoto
-                                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                    : Icon(Icons.camera_alt, color: AppColors.brandGreen, size: 18),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

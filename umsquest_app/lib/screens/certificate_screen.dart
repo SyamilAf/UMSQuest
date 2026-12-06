@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/certificate_renderer.dart';
+import '../widgets/game_header.dart';
 
 /// A claimed Certificate reward: the admin's design with this player's
 /// name and claim date drawn on, viewable (pinch to zoom) and downloadable
@@ -118,52 +119,10 @@ class _CertificateScreenState extends State<CertificateScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 18),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.reward.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            'Awarded to $_name · ${certificateDate(widget.claim.claimedAt)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: widget.reward.name,
+            onBack: () => Navigator.of(context).pop(),
+            subtitle: 'Awarded to $_name · ${certificateDate(widget.claim.claimedAt)}',
           ),
           Expanded(
             child: _error != null

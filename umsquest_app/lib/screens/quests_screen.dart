@@ -11,6 +11,8 @@ import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
+import '../widgets/game_header.dart';
+import '../widgets/game_tabs.dart';
 import '../widgets/quest_card.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_screen.dart';
@@ -138,56 +140,16 @@ class _QuestsScreenState extends State<QuestsScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Quests',
-                      style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _FrequencyTab(
-                          label: 'Daily',
-                          icon: Icons.bolt,
-                          value: 'daily',
-                          selected: _selectedFrequency == 'daily',
-                          onTap: () => setState(() => _selectedFrequency = 'daily'),
-                        ),
-                        const SizedBox(width: 8),
-                        _FrequencyTab(
-                          label: 'Weekly',
-                          icon: Icons.calendar_today,
-                          value: 'weekly',
-                          selected: _selectedFrequency == 'weekly',
-                          onTap: () => setState(() => _selectedFrequency = 'weekly'),
-                        ),
-                        const SizedBox(width: 8),
-                        _FrequencyTab(
-                          label: 'Special',
-                          icon: Icons.auto_awesome,
-                          value: 'special',
-                          selected: _selectedFrequency == 'special',
-                          onTap: () => setState(() => _selectedFrequency = 'special'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+          GameHeader(
+            title: 'Quests',
+            bottom: GameTabs<String>(
+              tabs: const [
+                GameTab(value: 'daily', label: 'Daily', icon: Icons.bolt),
+                GameTab(value: 'weekly', label: 'Weekly', icon: Icons.calendar_today),
+                GameTab(value: 'special', label: 'Special', icon: Icons.auto_awesome),
+              ],
+              selected: _selectedFrequency,
+              onChanged: (value) => setState(() => _selectedFrequency = value),
             ),
           ),
           Expanded(
@@ -256,62 +218,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
           ),
           AppBottomNav(activeLabel: 'Quests', onTap: _handleNavTap),
         ],
-      ),
-    );
-  }
-}
-
-class _FrequencyTab extends StatelessWidget {
-  const _FrequencyTab({
-    required this.label,
-    required this.icon,
-    required this.value,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final String value;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 14, color: selected ? AppColors.brandGreen : Colors.white),
-              const SizedBox(width: 5),
-              // Shrinks a little rather than overflowing on 320 px phones
-              // with large text.
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? AppColors.brandGreen : Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

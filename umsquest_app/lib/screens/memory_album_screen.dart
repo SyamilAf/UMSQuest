@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/memory_album_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/preparing_photo.dart';
+import '../widgets/game_header.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -165,54 +166,20 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 16, 18),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Memory Album', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
-                          if (!_loading)
-                            Text(
-                              '${_photos.length} of $_capacity photos',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (_capacity > 0)
-                      IconButton(
-                        tooltip: 'Add a photo',
-                        onPressed: _adding || full ? null : _addPhoto,
-                        icon: _adding
-                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Icon(Icons.add_a_photo_outlined, color: full ? Colors.white38 : Colors.white),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'Memory Album',
+            onBack: () => Navigator.of(context).pop(),
+            subtitle: _loading ? null : '${_photos.length} of $_capacity photos',
+            trailing: _capacity > 0
+                ? IconButton(
+                    tooltip: 'Add a photo',
+                    onPressed: _adding || full ? null : _addPhoto,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: _adding
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : Icon(Icons.add_a_photo_outlined, color: full ? Colors.white38 : Colors.white),
+                  )
+                : null,
           ),
           if (!_loading && _capacity > 0)
             ClipRRect(

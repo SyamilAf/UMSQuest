@@ -12,6 +12,8 @@ import '../widgets/app_layout.dart';
 import '../widgets/event_bits.dart';
 import '../widgets/player_profile_dialog.dart';
 import '../widgets/framed_avatar.dart';
+import '../widgets/game_header.dart';
+import '../widgets/game_tabs.dart';
 import '../map/open_campus_map.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
@@ -159,56 +161,45 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Leaderboard', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 14),
-                    // The Student tab is only shown to student accounts --
-                    // external users have no student leaderboard.
-                    Row(
-                      children: [
-                        _PeriodTab(label: 'General', selected: _mode == _LeaderboardMode.general, onTap: () => _selectMode(_LeaderboardMode.general)),
-                        if (isStudent) ...[
-                          const SizedBox(width: 8),
-                          _PeriodTab(label: 'Student', selected: _mode == _LeaderboardMode.student, onTap: () => _selectMode(_LeaderboardMode.student)),
-                        ],
-                        const SizedBox(width: 8),
-                        _PeriodTab(label: 'Events', selected: _mode == _LeaderboardMode.events, onTap: () => _selectMode(_LeaderboardMode.events)),
-                      ],
-                    ),
-                    if (_mode == _LeaderboardMode.general) const SizedBox(height: 10),
-                    // Weekly/Monthly/All Time only makes sense for General
-                    // mode -- Student mode ranks by a single lifetime
-                    // sub-total, no period breakdown for it.
-                    if (_mode == _LeaderboardMode.general)
-                      Row(
-                        children: [
-                          _PeriodTab(label: 'Weekly', selected: _period == LeaderboardPeriod.weekly, onTap: () => _selectPeriod(LeaderboardPeriod.weekly)),
-                          const SizedBox(width: 8),
-                          _PeriodTab(label: 'Monthly', selected: _period == LeaderboardPeriod.monthly, onTap: () => _selectPeriod(LeaderboardPeriod.monthly)),
-                          const SizedBox(width: 8),
-                          _PeriodTab(label: 'All Time', selected: _period == LeaderboardPeriod.allTime, onTap: () => _selectPeriod(LeaderboardPeriod.allTime)),
-                        ],
-                      ),
-                    if (_mode == _LeaderboardMode.general && _period != LeaderboardPeriod.allTime) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _period == LeaderboardPeriod.weekly ? weekCaption(DateTime.now()) : monthCaption(DateTime.now()),
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ],
+          GameHeader(
+            title: 'Leaderboard',
+            bottom: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The Student tab is only shown to student accounts --
+                // external users have no student leaderboard.
+                GameTabs<_LeaderboardMode>(
+                  tabs: [
+                    const GameTab(value: _LeaderboardMode.general, label: 'General'),
+                    if (isStudent) const GameTab(value: _LeaderboardMode.student, label: 'Student'),
+                    const GameTab(value: _LeaderboardMode.events, label: 'Events'),
                   ],
+                  selected: _mode,
+                  onChanged: _selectMode,
                 ),
-              ),
+                // Weekly/Monthly/All Time only makes sense for General
+                // mode -- Student mode ranks by a single lifetime
+                // sub-total, no period breakdown for it.
+                if (_mode == _LeaderboardMode.general) ...[
+                  const SizedBox(height: 10),
+                  GameTabs<LeaderboardPeriod>(
+                    tabs: const [
+                      GameTab(value: LeaderboardPeriod.weekly, label: 'Weekly'),
+                      GameTab(value: LeaderboardPeriod.monthly, label: 'Monthly'),
+                      GameTab(value: LeaderboardPeriod.allTime, label: 'All Time'),
+                    ],
+                    selected: _period,
+                    onChanged: _selectPeriod,
+                  ),
+                ],
+                if (_mode == _LeaderboardMode.general && _period != LeaderboardPeriod.allTime) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _period == LeaderboardPeriod.weekly ? weekCaption(DateTime.now()) : monthCaption(DateTime.now()),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
             ),
           ),
           Expanded(
@@ -287,41 +278,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
           AppBottomNav(activeLabel: 'Ranks', onTap: _handleNavTap),
         ],
-      ),
-    );
-  }
-}
-
-class _PeriodTab extends StatelessWidget {
-  const _PeriodTab({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          // One line; shrinks slightly rather than wrapping on 320 px
-          // phones with large text.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -26,6 +26,8 @@ import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
+import '../widgets/game_header.dart';
+import '../widgets/game_tabs.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
@@ -408,45 +410,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd],
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 16, AppLayout.pagePadding(context, regular: 20), 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Rewards & Badges', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text('Redeem rewards. Unlock badges.', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _TabPill(
-                          label: 'Rewards',
-                          icon: Icons.card_giftcard,
-                          selected: _selectedTab == 'rewards',
-                          onTap: () => setState(() => _selectedTab = 'rewards'),
-                        ),
-                        const SizedBox(width: 8),
-                        _TabPill(
-                          label: 'Badges',
-                          icon: Icons.emoji_events,
-                          selected: _selectedTab == 'badges',
-                          onTap: () => setState(() => _selectedTab = 'badges'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+          GameHeader(
+            title: 'Rewards & Badges',
+            subtitle: 'Redeem rewards. Unlock badges.',
+            bottom: GameTabs<String>(
+              tabs: const [
+                GameTab(value: 'rewards', label: 'Rewards', icon: Icons.card_giftcard),
+                GameTab(value: 'badges', label: 'Badges', icon: Icons.emoji_events),
+              ],
+              selected: _selectedTab,
+              onChanged: (value) => setState(() => _selectedTab = value),
             ),
           ),
           Expanded(
@@ -722,44 +695,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
             },
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TabPill extends StatelessWidget {
-  const _TabPill({required this.label, required this.icon, required this.selected, required this.onTap});
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 14, color: selected ? AppColors.brandGreen : Colors.white),
-              const SizedBox(width: 5),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? AppColors.brandGreen : Colors.white)),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

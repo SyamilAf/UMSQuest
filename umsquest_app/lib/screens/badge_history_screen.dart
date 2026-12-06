@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/badge_artwork.dart';
+import '../widgets/game_header.dart';
 import 'quest_history_screen.dart' show formatHistoryTimestamp;
 
 /// A personal record of badges THIS user has actually earned and when --
@@ -78,41 +79,10 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
       backgroundColor: colors.scaffoldBackground,
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.headerGradientStart, AppColors.headerGradientEnd]),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text('My Badges', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, top: 4),
-                      child: Text(
-                        '${_entries.length} badges earned',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          GameHeader(
+            title: 'My Badges',
+            onBack: () => Navigator.of(context).pop(),
+            subtitle: '${_entries.length} badges earned',
           ),
           Expanded(
             child: _isLoading
