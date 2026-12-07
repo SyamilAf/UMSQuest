@@ -117,7 +117,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
-    if (_mode != _LeaderboardMode.events) _load();
+    // The standings read last this session show at once (scores counting
+    // up and the podium rising as on a first load) while _load reads the
+    // current ones.
+    if (_mode != _LeaderboardMode.events) {
+      final last = _mode == _LeaderboardMode.student
+          ? LeaderboardService.lastStudentLeaderboard()
+          : LeaderboardService.lastLeaderboard(_period);
+      if (last != null) {
+        final key = _keyFor(_mode, _period);
+        _entries = last;
+        _countUp = _countedKeys.add(key);
+        _rise = true;
+        _podiumRisen = true;
+        _dataKey = key;
+      }
+      _load();
+    }
     _loadSeason();
     _loadTitles();
   }
@@ -161,7 +177,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return '$userId.${_mode.name}.$period';
   }
 
-  Future<void> _load() async {
+  /// [force]: read the server now (pull to refresh).
+  Future<void> _load({bool force = false}) async {
     final request = ++_request;
     setState(() {
       _isLoading = true;
@@ -169,8 +186,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     });
     try {
       final entries = _mode == _LeaderboardMode.student
-          ? await _leaderboardService.fetchStudentLeaderboard()
-          : await _leaderboardService.fetchLeaderboard(_period);
+          ? await _leaderboardService.fetchStudentLeaderboard(force: force)
+          : await _leaderboardService.fetchLeaderboard(_period, force: force);
       if (!mounted || request != _request) return;
 
       // Movement since the last visit, from this device's own memory.
@@ -270,7 +287,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (_mode == _LeaderboardMode.events) {
       body = const LeaderboardEventsTab();
       bodyKey = 'events';
-    } else if (_dataKey == null || (_error != null && !_isLoading)) {
+    } else if (_dataKey == null || (_error != null && !_isLoading && _dataKey != _keyFor(_mode, _period))) {
+      // A failed refresh keeps the standings already on screen for this tab.
       body = _error != null && !_isLoading
           ? GameErrorState(message: _error!, onRetry: _load)
           : const Center(child: CircularProgressIndicator());
@@ -467,7 +485,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               prizeIsBadge: prize.prizeKind == 'badge',
               onView: () => _openEvent(prize),
             ),
-      onRefresh: _load,
+      onRefresh: () => _load(force: true),
     );
   }
 }

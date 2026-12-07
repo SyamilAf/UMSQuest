@@ -47,7 +47,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool force = false}) async {
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) {
       setState(() => _isLoading = false);
@@ -61,8 +61,8 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
 
     try {
       final results = await Future.wait([
-        _badgesService.fetchAllBadges(),
-        _badgesService.getUserBadges(userId),
+        _badgesService.fetchAllBadges(force: force),
+        _badgesService.getUserBadges(userId, force: force),
       ]);
 
       final allBadges = results[0] as List<CampusBadge>;
@@ -117,7 +117,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                             onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
                         : RefreshIndicator(
-                            onRefresh: _load,
+                            onRefresh: () => _load(force: true),
                             child: ListView.separated(
                               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                               itemCount: _entries.length,

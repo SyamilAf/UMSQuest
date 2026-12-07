@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/campus_location.dart' show decodeBase64Image;
 import '../models/campus_reward.dart';
 import '../models/user_reward.dart';
+import 'session_cache.dart';
 
 /// The certificate design or frame PNG uploaded in the admin portal.
 class RewardAsset {
@@ -44,16 +45,25 @@ class RewardsService {
     return doc.exists ? CampusReward.fromFirestore(doc.id, doc.data()!) : null;
   }
 
-  Future<List<UserReward>> getUserRewards(String userId) async {
-    final snapshot = await _userRewardsCollection.where('userId', isEqualTo: userId).get();
-    return snapshot.docs.map((doc) => UserReward.fromFirestore(doc.data())).toList();
+  ///
+  /// One read shared for a minute (the Quests tab checks it for
+  /// reward-only quests, the dashboard, Rewards); a claim forgets it.
+  /// [force]: read the server now (pull to refresh).
+  Future<List<UserReward>> getUserRewards(String userId, {bool force = false}) async {
+    final claims = await _userRewards[userId].get(() async {
+      final snapshot = await _userRewardsCollection.where('userId', isEqualTo: userId).get();
+      return snapshot.docs.map((doc) => UserReward.fromFirestore(doc.data())).toList();
+    }, force: force);
+    return List.of(claims);
   }
+
+  static final _userRewards = SessionCaches<List<UserReward>>(const Duration(minutes: 1));
 
   /// IDs of the rewards this player has claimed (empty if it can't be
   /// read, so quests stay locked rather than failing to load).
-  Future<Set<String>> getClaimedRewardIds(String userId) async {
+  Future<Set<String>> getClaimedRewardIds(String userId, {bool force = false}) async {
     try {
-      return (await getUserRewards(userId)).map((c) => c.rewardId).toSet();
+      return (await getUserRewards(userId, force: force)).map((c) => c.rewardId).toSet();
     } catch (_) {
       return <String>{};
     }
@@ -112,7 +122,8 @@ class RewardsService {
       );
       tx.set(claimRef, claim.toFirestoreMap());
       return claim;
-    });
+      // Read the claims again next time, whatever happened.
+    }).whenComplete(() => _userRewards.invalidate(userId));
   }
 
   // Certificate designs and frames are downloaded once per session.

@@ -37,8 +37,12 @@ class _QuestsScreenState extends State<QuestsScreen> {
   final QuestsService _questsService = QuestsService();
   final QuestProgressService _progressService = QuestProgressService();
 
-  List<CampusQuest> _quests = [];
-  bool _isLoading = true;
+  /// The list each player saw last this session, shown at once when the
+  /// tab opens again while it reads the current one.
+  static final Map<String, List<CampusQuest>> _lastSeen = {};
+
+  late List<CampusQuest> _quests = _lastSeen[_userKey] ?? [];
+  late bool _isLoading = !_lastSeen.containsKey(_userKey);
   String? _error;
   String _selectedFrequency = 'daily';
 
@@ -51,21 +55,28 @@ class _QuestsScreenState extends State<QuestsScreen> {
     _loadQuests();
   }
 
-  Future<void> _loadQuests() async {
+  String get _userKey => context.read<AuthService>().currentUser?.uid ?? '';
+
+  /// Reads the quests and this player's progress. The list already on
+  /// screen stays while it does (no spinner), and an error only replaces
+  /// an empty list. [force]: read the server now (pull to refresh).
+  Future<void> _loadQuests({bool force = false}) async {
+    final userKey = _userKey;
     setState(() {
-      _isLoading = true;
+      _isLoading = _quests.isEmpty;
       _error = null;
     });
 
     try {
-      final quests = await _questsService.fetchAllQuests();
+      final quests = await _questsService.fetchAllQuests(force: force);
 
       final userId = context.read<AuthService>().currentUser?.uid;
-      final resolvedQuests = await _progressService.questsForPlayer(userId, quests);
+      final resolvedQuests = await _progressService.questsForPlayer(userId, quests, force: force);
 
-      setState(() => _quests = resolvedQuests);
+      _lastSeen[userKey] = resolvedQuests;
+      if (mounted) setState(() => _quests = resolvedQuests);
     } catch (error) {
-      setState(() => _error = 'Could not load quests. ${friendlyError(error)}');
+      if (mounted && _quests.isEmpty) setState(() => _error = 'Could not load quests. ${friendlyError(error)}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -143,7 +154,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: _loadQuests,
+              onRefresh: () => _loadQuests(force: true),
               child: ListView(
                 padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
                 children: [

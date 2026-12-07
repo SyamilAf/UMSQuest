@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/campus_badge.dart';
 import '../models/campus_title.dart';
+import '../models/leaderboard_entry.dart';
 import '../models/user_badge.dart';
 import '../models/user_profile.dart';
 import '../models/user_stats.dart';
@@ -53,6 +54,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final QuestProgressService _progressService = QuestProgressService();
   final BadgesService _badgesService = BadgesService();
 
+  // What Profile showed last for each player this session, so opening the
+  // tab again shows it at once while it reads the current numbers.
+  static final Map<String, List<CampusBadge>> _lastBadges = {};
+
   bool _isLoading = true;
   UserStats _stats = const UserStats();
   List<CampusBadge> _myBadges = [];
@@ -65,7 +70,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    final userId = context.read<AuthService>().currentUser?.uid;
+    if (userId != null) {
+      final stats = QuestProgressService.lastUserStats(userId);
+      if (stats != null) {
+        _stats = stats;
+        _isLoading = false;
+      }
+      _myBadges = _lastBadges[userId] ?? [];
+      _rank = _rankIn(LeaderboardService.lastLeaderboard(LeaderboardPeriod.allTime), userId);
+    }
     _load();
+  }
+
+  static int? _rankIn(List<LeaderboardEntry>? entries, String userId) {
+    final index = entries?.indexWhere((e) => e.userId == userId) ?? -1;
+    return index < 0 ? null : index + 1;
   }
 
   Future<void> _load() async {
@@ -85,10 +105,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final allBadges = results[1] as List<CampusBadge>;
       final earned = (results[2] as List<UserBadge>).map((b) => b.badgeId).toSet();
 
+      final myBadges = allBadges.where((b) => earned.contains(b.id)).toList();
+      _lastBadges[userId] = myBadges;
       if (!mounted) return;
       setState(() {
         _stats = results[0] as UserStats;
-        _myBadges = allBadges.where((b) => earned.contains(b.id)).toList();
+        _myBadges = myBadges;
       });
       _loadIdentityExtras(userId);
     } catch (_) {
@@ -109,8 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted || context.read<AuthService>().isGuest) return;
     try {
       final entries = await LeaderboardService().fetchLeaderboard(LeaderboardPeriod.allTime);
-      final index = entries.indexWhere((e) => e.userId == userId);
-      if (mounted) setState(() => _rank = index < 0 ? null : index + 1);
+      if (mounted) setState(() => _rank = _rankIn(entries, userId));
     } catch (_) {}
   }
 

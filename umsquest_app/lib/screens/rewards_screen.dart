@@ -125,7 +125,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// [force]: read the server now (pull to refresh). What's on screen
+  /// stays while it reads; the spinner is only for the first load.
+  Future<void> _load({bool force = false}) async {
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) {
       setState(() => _isLoading = false);
@@ -133,7 +135,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
 
     setState(() {
-      _isLoading = true;
+      _isLoading = _allRewards.isEmpty && _allBadges.isEmpty;
       _error = null;
     });
 
@@ -146,16 +148,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
       );
 
       final results = await Future.wait([
-        _badgesService.fetchAllBadges(),
-        _badgesService.getUserBadges(userId),
+        _badgesService.fetchAllBadges(force: force),
+        _badgesService.getUserBadges(userId, force: force),
         _badgesService.fetchAllTitles(),
-        _progressService.computeUserStats(userId),
+        _progressService.computeUserStats(userId, force: force),
         _progressService.getAllProgressForUser(userId),
         // Including deactivated quests, so past completions still count
         // towards badge progress.
         _questsService.fetchAllQuestsIncludingInactive(),
         _rewardsService.fetchAllRewards(),
-        _rewardsService.getUserRewards(userId),
+        _rewardsService.getUserRewards(userId, force: force),
       ]);
 
       final progressByQuestId = results[4] as Map<String, QuestProgress>;
@@ -181,7 +183,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
         });
       }
     } catch (error) {
-      setState(() => _error = 'Could not load rewards. ${friendlyError(error)}');
+      if (!mounted) return;
+      // A failed refresh keeps what's on screen and says so.
+      if (_allRewards.isEmpty && _allBadges.isEmpty) {
+        setState(() => _error = 'Could not load rewards. ${friendlyError(error)}');
+      } else {
+        _showMessage('Could not refresh. ${friendlyError(error)}');
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -460,7 +468,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(force: true),
       child: AbsorbPointer(
         absorbing: _isClaiming,
         child: ListView(
@@ -589,7 +597,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
 
   Widget _buildBadgesTab(AppColors colors, List<CampusBadge> visibleBadges, int collectedCount) {
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(force: true),
       child: ListView(
         padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 16, AppLayout.pagePadding(context), 24),
         children: [

@@ -21,20 +21,18 @@ class NotificationsService {
   /// [isStudent]: decides which announcements apply (looked up when null).
   /// Pinned announcements come first, then everything newest first.
   Future<List<NotificationItem>> fetchNotifications(String userId, {int limit = 50, bool? isStudent}) async {
-    final personalSnapshot = await _collection.where('userId', isEqualTo: userId).get();
-    final personalItems = personalSnapshot.docs.map((doc) => NotificationItem.fromFirestore(doc.id, doc.data()));
+    // The three reads go out together rather than one after another.
+    final personalRead = _collection.where('userId', isEqualTo: userId).get();
+    final broadcastsRead = _studentOrLookUp(userId, isStudent).then(
+      (student) => _broadcastsService.fetchVisibleBroadcasts(isStudent: student),
+    );
+    final readIdsRead = _broadcastsService.fetchReadBroadcastIds(userId);
+    // Wait on all of them, so a failure among them is never unhandled.
+    await Future.wait([personalRead, broadcastsRead, readIdsRead], eagerError: true);
 
-    var student = isStudent;
-    if (student == null) {
-      try {
-        final profile = await _db.collection('users').doc(userId).get();
-        student = profile.data()?['userType'] == 'student';
-      } catch (_) {
-        student = false;
-      }
-    }
-    final broadcasts = await _broadcastsService.fetchVisibleBroadcasts(isStudent: student);
-    final readBroadcastIds = await _broadcastsService.fetchReadBroadcastIds(userId);
+    final personalItems = (await personalRead).docs.map((doc) => NotificationItem.fromFirestore(doc.id, doc.data()));
+    final broadcasts = await broadcastsRead;
+    final readBroadcastIds = await readIdsRead;
     final broadcastItems = broadcasts.map(
       (b) => NotificationItem.fromBroadcast(b, userId: userId, isRead: readBroadcastIds.contains(b.id)),
     );
@@ -45,6 +43,17 @@ class NotificationsService {
         return b.createdAt.compareTo(a.createdAt);
       });
     return items.take(limit).toList();
+  }
+
+  /// [isStudent], or looked up on the player's profile when null.
+  Future<bool> _studentOrLookUp(String userId, bool? isStudent) async {
+    if (isStudent != null) return isStudent;
+    try {
+      final profile = await _db.collection('users').doc(userId).get();
+      return profile.data()?['userType'] == 'student';
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<int> unreadCount(String userId, {bool? isStudent}) async {

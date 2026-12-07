@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/campus_location.dart' show decodeBase64Image;
 import '../models/campus_quest.dart';
+import 'session_cache.dart';
 
 /// Reads quest data from Firestore's `quests` collection.
 ///
@@ -21,21 +22,30 @@ class QuestsService {
   /// The quests players can see: published, not past their end date, and
   /// of a type this app supports. A quest that hasn't started yet is still
   /// listed, as 'locked' with its opening date (see applyUserProgress).
-  Future<List<CampusQuest>> fetchAllQuests() async {
-    final snapshot = await _collection.get();
+  ///
+  /// [force]: read the server now (pull to refresh).
+  Future<List<CampusQuest>> fetchAllQuests({bool force = false}) async {
     final now = DateTime.now();
-    return snapshot.docs
-        .map((doc) => CampusQuest.fromFirestore(doc.id, doc.data()))
+    return (await fetchAllQuestsIncludingInactive(force: force))
         .where((quest) => quest.isPublished && !quest.hasEnded(now) && supportedModes.contains(quest.mode))
         .toList();
   }
 
+  // Every tab needs the quest list (the Quests tab, the dashboard, and the
+  // stats behind Profile, Rewards and the badges), so it's read once and
+  // shared for two minutes. An admin's edit shows within that, or at once
+  // on pull to refresh.
+  static final _allQuests = SessionCache<List<CampusQuest>>(const Duration(minutes: 2), keep: (q) => q.isNotEmpty);
+
   /// EVERY quest, including deactivated, ended and draft ones. Used for
   /// anything about the past -- points, levels, badges, quest history --
   /// so deactivating a quest never erases what players already earned.
-  Future<List<CampusQuest>> fetchAllQuestsIncludingInactive() async {
-    final snapshot = await _collection.get();
-    return snapshot.docs.map((doc) => CampusQuest.fromFirestore(doc.id, doc.data())).toList();
+  Future<List<CampusQuest>> fetchAllQuestsIncludingInactive({bool force = false}) async {
+    final quests = await _allQuests.get(() async {
+      final snapshot = await _collection.get();
+      return snapshot.docs.map((doc) => CampusQuest.fromFirestore(doc.id, doc.data())).toList();
+    }, force: force);
+    return List.of(quests);
   }
 
   // Full-size cover photos are only downloaded for the detail screen, and

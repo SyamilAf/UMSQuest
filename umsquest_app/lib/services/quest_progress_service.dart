@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/campus_quest.dart';
 import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../models/user_stats.dart';
+import 'badges_service.dart';
 import 'quests_service.dart';
 import 'rewards_service.dart';
+import 'session_cache.dart';
 
 // ---------------------------------------------------------------------------
 // Rounds: daily quests can be completed again every day, weekly quests every
@@ -134,11 +138,31 @@ class QuestProgressService {
     return QuestProgress.fromFirestore(doc.data()!);
   }
 
+  // The player's progress is read by every tab (quest states, stats,
+  // badges), so one read is shared for a minute. Every write below forgets
+  // it, so the player's own play always shows at once.
+  static final _progress = SessionCaches<Map<String, QuestProgress>>(const Duration(minutes: 1));
+
+  /// The stats computed last for each player this session, for a screen to
+  /// show at once while it reads them again ([lastUserStats]).
+  static final Map<String, UserStats> _lastStats = {};
+
+  /// This player's stats as last computed this session (null before),
+  /// shown while [computeUserStats] runs again.
+  static UserStats? lastUserStats(String userId) => _lastStats[userId];
+
+  void _forget(String userId) => _progress.invalidate(userId);
+
   /// All of this user's progress records, keyed by questId.
-  Future<Map<String, QuestProgress>> getAllProgressForUser(String userId) async {
-    final snapshot = await _collection.where('userId', isEqualTo: userId).get();
-    final entries = snapshot.docs.map((doc) => QuestProgress.fromFirestore(doc.data()));
-    return {for (final progress in entries) progress.questId: progress};
+  ///
+  /// [force]: read the server now (pull to refresh).
+  Future<Map<String, QuestProgress>> getAllProgressForUser(String userId, {bool force = false}) async {
+    final progress = await _progress[userId].get(() async {
+      final snapshot = await _collection.where('userId', isEqualTo: userId).get();
+      final entries = snapshot.docs.map((doc) => QuestProgress.fromFirestore(doc.data()));
+      return {for (final progress in entries) progress.questId: progress};
+    }, force: force);
+    return Map.of(progress);
   }
 
   /// Records a completion of [quest] with a snapshot of its rewards right
@@ -166,6 +190,7 @@ class QuestProgressService {
       isStudentOnly: quest.isStudentOnly,
     );
     await _collection.doc(QuestProgress.docId(userId, quest.id)).set(progress.toFirestoreMap(), SetOptions(merge: true));
+    _forget(userId);
     return progress;
   }
 
@@ -204,6 +229,7 @@ class QuestProgressService {
       'isStudentOnly': quest.isStudentOnly,
       if (existing == null) 'isCompleted': false,
     }, SetOptions(merge: true));
+    _forget(userId);
     return progress;
   }
 
@@ -273,6 +299,7 @@ class QuestProgressService {
         'completions': progress.completions.map((c) => c.toMap()).toList(),
       },
     }, SetOptions(merge: true));
+    _forget(userId);
     return progress;
   }
 
@@ -316,16 +343,19 @@ class QuestProgressService {
     );
 
     await _collection.doc(QuestProgress.docId(userId, quest.id)).set(progress.toFirestoreMap(), SetOptions(merge: true));
+    _forget(userId);
     return progress;
   }
 
   /// Quests as THIS player sees them: their progress applied, and
   /// reward-only quests locked unless they've claimed the reward.
-  Future<List<CampusQuest>> questsForPlayer(String? userId, List<CampusQuest> quests) async {
+  ///
+  /// [force]: read the server now (pull to refresh).
+  Future<List<CampusQuest>> questsForPlayer(String? userId, List<CampusQuest> quests, {bool force = false}) async {
     if (userId == null) return quests;
     final results = await Future.wait([
-      getAllProgressForUser(userId),
-      RewardsService().getClaimedRewardIds(userId),
+      getAllProgressForUser(userId, force: force),
+      RewardsService().getClaimedRewardIds(userId, force: force),
     ]);
     return applyUserProgress(
       quests,
@@ -353,12 +383,29 @@ class QuestProgressService {
   /// snapshots -- so points already earned never change when a quest is
   /// edited or deactivated. See UserStats's doc comment for how
   /// currentStreak is derived.
-  Future<UserStats> computeUserStats(String userId) async {
-    final progressList = (await getAllProgressForUser(userId)).values.where((p) => p.completionCount > 0).toList();
+  ///
+  /// The three reads (progress, quests, badges) go out together.
+  /// [force]: read the server now (pull to refresh).
+  Future<UserStats> computeUserStats(String userId, {bool force = false}) async {
+    final stats = await _computeUserStats(userId, force: force);
+    _lastStats[userId] = stats;
+    return stats;
+  }
+
+  Future<UserStats> _computeUserStats(String userId, {required bool force}) async {
+    final progressRead = getAllProgressForUser(userId, force: force);
+    // Every quest, including deactivated ones, so old completions still count.
+    final questsRead = _questsService.fetchAllQuestsIncludingInactive(force: force);
+    // Badges really earned (userBadges), not guessed from quests; shown as
+    // 0 until they can be read.
+    final badgesRead = BadgesService().getUserBadges(userId, force: force).then((b) => b.length, onError: (_) => 0);
+    // Wait on the others too, so a failure among them is never unhandled.
+    unawaited(questsRead.then((_) {}, onError: (_) {}));
+
+    final progressList = (await progressRead).values.where((p) => p.completionCount > 0).toList();
     if (progressList.isEmpty) return const UserStats();
 
-    // Every quest, including deactivated ones, so old completions still count.
-    final allQuests = await _questsService.fetchAllQuestsIncludingInactive();
+    final allQuests = await questsRead;
     final questsById = {for (final quest in allQuests) quest.id: quest};
 
     var totalXp = 0;
@@ -411,13 +458,7 @@ class QuestProgressService {
       cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
 
-    // Badges really earned (userBadges), not guessed from quests.
-    var badgesEarned = 0;
-    try {
-      badgesEarned = (await _db.collection('userBadges').where('userId', isEqualTo: userId).get()).docs.length;
-    } catch (_) {
-      // Shown as 0 until it can be read.
-    }
+    final badgesEarned = await badgesRead;
 
     return UserStats(
       totalXp: totalXp,

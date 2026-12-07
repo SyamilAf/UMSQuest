@@ -14,6 +14,7 @@ import 'leaderboard_service.dart';
 import 'notifications_service.dart';
 import 'quest_progress_service.dart';
 import 'quests_service.dart';
+import 'session_cache.dart';
 
 /// Badge/title DEFINITIONS (`badges`, `titles` collections) are admin-owned
 /// and read-only from this app, same pattern as LocationsService/
@@ -36,7 +37,16 @@ class BadgesService {
 
   /// Every badge (any status), in the admin's display order. Screens show
   /// the active ones plus any inactive ones the player already earned.
-  Future<List<CampusBadge>> fetchAllBadges() async {
+  ///
+  /// Read once and shared for five minutes (an admin edits them rarely);
+  /// [force]: read the server now (pull to refresh).
+  Future<List<CampusBadge>> fetchAllBadges({bool force = false}) async {
+    return List.of(await _allBadges.get(_readAllBadges, force: force));
+  }
+
+  static final _allBadges = SessionCache<List<CampusBadge>>(const Duration(minutes: 5), keep: (b) => b.isNotEmpty);
+
+  Future<List<CampusBadge>> _readAllBadges() async {
     final snapshot = await _badgesCollection.get();
     final badges = snapshot.docs
         .map((doc) => CampusBadge.fromFirestore(doc.id, doc.data()))
@@ -113,7 +123,16 @@ class BadgesService {
         .toList();
   }
 
-  Future<List<UserBadge>> getUserBadges(String userId) async {
+  ///
+  /// One read shared for a minute (Profile, Rewards, the stats); awarding a
+  /// badge forgets it. [force]: read the server now (pull to refresh).
+  Future<List<UserBadge>> getUserBadges(String userId, {bool force = false}) async {
+    return List.of(await _userBadges[userId].get(() => _readUserBadges(userId), force: force));
+  }
+
+  static final _userBadges = SessionCaches<List<UserBadge>>(const Duration(minutes: 1));
+
+  Future<List<UserBadge>> _readUserBadges(String userId) async {
     final snapshot = await _userBadgesCollection.where('userId', isEqualTo: userId).get();
     return snapshot.docs.map((doc) => UserBadge.fromFirestore(doc.data())).toList();
   }
@@ -140,9 +159,10 @@ class BadgesService {
   /// returns just the newly-earned ones (for the "Badge unlocked!"
   /// celebration -- callers that don't need that can ignore the result).
   Future<List<CampusBadge>> checkAndAwardBadges(String userId, {bool? isStudent}) async {
-    final everyBadge = await fetchAllBadges();
+    final firstReads = await Future.wait<Object>([fetchAllBadges(), getUserBadges(userId)]);
+    final everyBadge = firstReads[0] as List<CampusBadge>;
     final allBadges = everyBadge.where((b) => b.isAvailable).toList();
-    final earnedRecords = await getUserBadges(userId);
+    final earnedRecords = firstReads[1] as List<UserBadge>;
     final earnedBadgeIds = earnedRecords.map((b) => b.badgeId).toSet();
 
     var student = isStudent;
@@ -158,11 +178,16 @@ class BadgesService {
         allBadges.where((b) => !earnedBadgeIds.contains(b.id) && (!b.isStudentOnly || student == true)).toList();
     if (unearnedBadges.isEmpty) return [];
 
-    final stats = await _progressService.computeUserStats(userId);
-    final progressByQuestId = await _progressService.getAllProgressForUser(userId);
+    final reads = await Future.wait<Object>([
+      _progressService.computeUserStats(userId),
+      _progressService.getAllProgressForUser(userId),
+      // Every quest, including deactivated ones, so past completions still count.
+      _questsService.fetchAllQuestsIncludingInactive(),
+    ]);
+    final stats = reads[0] as UserStats;
+    final progressByQuestId = reads[1] as Map<String, QuestProgress>;
     final completedProgress = progressByQuestId.values.where((p) => p.completionCount > 0).toList();
-    // Every quest, including deactivated ones, so past completions still count.
-    final allQuests = await _questsService.fetchAllQuestsIncludingInactive();
+    final allQuests = reads[2] as List<CampusQuest>;
     final questsById = {for (final quest in allQuests) quest.id: quest};
 
     final newlyEarned = <CampusBadge>[];
@@ -182,6 +207,7 @@ class BadgesService {
         await _userBadgesCollection
             .doc(UserBadge.docId(userId, badge.id))
             .set(userBadge.toFirestoreMap(), SetOptions(merge: true));
+        _userBadges.invalidate(userId);
         newlyEarned.add(badge);
         awarded.add(userBadge);
         earnedCount++;

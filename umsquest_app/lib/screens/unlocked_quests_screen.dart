@@ -38,7 +38,7 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool force = false}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -46,12 +46,12 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
     try {
       final auth = context.read<AuthService>();
       final isStudent = auth.userProfile?.userType == UserType.student;
-      final all = await _questsService.fetchAllQuests();
+      final all = await _questsService.fetchAllQuests(force: force);
       final mine = all
           .where((q) => q.requiresRewardId == widget.reward.id)
           .where((q) => !q.isStudentOnly || isStudent)
           .toList();
-      final resolved = await _progressService.questsForPlayer(auth.currentUser?.uid, mine);
+      final resolved = await _progressService.questsForPlayer(auth.currentUser?.uid, mine, force: force);
       if (mounted) setState(() => _quests = resolved);
     } catch (error) {
       if (mounted) setState(() => _error = 'Could not load the quests. ${friendlyError(error)}');
@@ -94,7 +94,7 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
                             ),
                           )
                         : RefreshIndicator(
-                            onRefresh: _load,
+                            onRefresh: () => _load(force: true),
                             child: ListView.separated(
                               padding: const EdgeInsets.all(16),
                               itemCount: _quests.length,

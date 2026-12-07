@@ -4,6 +4,7 @@ import '../models/leaderboard_entry.dart';
 import '../models/badge_summary.dart';
 import '../models/user_stats.dart';
 import 'quest_progress_service.dart';
+import 'session_cache.dart';
 
 enum LeaderboardPeriod { weekly, monthly, allTime }
 
@@ -50,7 +51,35 @@ class LeaderboardService {
       frameId: frameId,
       bannerVersion: bannerVersion,
     );
-    await _collection.doc(userId).set(entry.toFirestoreMap(), SetOptions(merge: true));
+    // Coming back to the dashboard syncs again; when nothing changed since
+    // the last sync this session there's nothing to write (or re-read).
+    final fields = entry.toFirestoreMap();
+    final fingerprint = (Map.of(fields)..remove('updatedAt')).toString();
+    if (_lastSynced[userId] == fingerprint) return;
+    await _collection.doc(userId).set(fields, SetOptions(merge: true));
+    _lastSynced[userId] = fingerprint;
+    forgetEntries();
+  }
+
+  /// What [syncMyEntry] last wrote for each player this session.
+  static final Map<String, String> _lastSynced = {};
+
+  // The whole collection, read once and shared for 45 seconds by the Ranks
+  // tab and the rank on the dashboard and Profile (it carries every
+  // player's photo, so it's the heaviest read in the app). This device's
+  // own writes forget it; other players' changes show within 45 seconds,
+  // or at once on pull to refresh.
+  static final _entries = SessionCache<List<LeaderboardEntry>>(const Duration(seconds: 45), keep: (e) => e.isNotEmpty);
+
+  /// The next read goes to the server (after writing to this player's
+  /// entry).
+  static void forgetEntries() => _entries.invalidate();
+
+  Future<List<LeaderboardEntry>> _allEntries({bool force = false}) {
+    return _entries.get(() async {
+      final snapshot = await _collection.get();
+      return snapshot.docs.map((doc) => LeaderboardEntry.fromFirestore(doc.data())).toList();
+    }, force: force);
   }
 
   /// Puts the player's public badge summary on their own entry (count,
@@ -58,8 +87,9 @@ class LeaderboardService {
   /// with no entry yet (or a guest, whom the rules keep off the
   /// leaderboard) gets nothing written, and their summary arrives with
   /// their first stats sync.
-  Future<void> publishBadgeSummary(String userId, BadgeSummary summary) {
-    return _collection.doc(userId).update(summary.toEntryFields());
+  Future<void> publishBadgeSummary(String userId, BadgeSummary summary) async {
+    await _collection.doc(userId).update(summary.toEntryFields());
+    forgetEntries();
   }
 
   /// A player's score on the General leaderboard for [period]. Weekly and
@@ -81,15 +111,39 @@ class LeaderboardService {
   /// Weekly and monthly only list players who scored in that period.
   /// Sorting happens client-side after fetching all entries so the same
   /// fetched list can serve all three tabs.
-  Future<List<LeaderboardEntry>> fetchLeaderboard(LeaderboardPeriod period) async {
-    final snapshot = await _collection.get();
+  ///
+  /// [force]: read the server now (pull to refresh).
+  Future<List<LeaderboardEntry>> fetchLeaderboard(LeaderboardPeriod period, {bool force = false}) async {
+    return rank(await _allEntries(force: force), period);
+  }
+
+  /// The last leaderboard read this session ranked for [period] (null
+  /// before the first), for a screen to show at once while it reads again.
+  static List<LeaderboardEntry>? lastLeaderboard(LeaderboardPeriod period) {
+    final entries = _entries.value;
+    return entries == null ? null : rank(entries, period);
+  }
+
+  /// [entries] ranked for [period], highest first.
+  static List<LeaderboardEntry> rank(List<LeaderboardEntry> entries, LeaderboardPeriod period) {
     final now = DateTime.now();
-    final entries = snapshot.docs
-        .map((doc) => LeaderboardEntry.fromFirestore(doc.data()))
-        .where((e) => period == LeaderboardPeriod.allTime || scoreFor(e, period, now: now) > 0)
-        .toList();
-    entries.sort((a, b) => scoreFor(b, period, now: now).compareTo(scoreFor(a, period, now: now)));
-    return entries;
+    final ranked = entries.where((e) => period == LeaderboardPeriod.allTime || scoreFor(e, period, now: now) > 0).toList();
+    ranked.sort((a, b) => scoreFor(b, period, now: now).compareTo(scoreFor(a, period, now: now)));
+    return ranked;
+  }
+
+  /// [entries] as the Student leaderboard: student accounts by student
+  /// points.
+  static List<LeaderboardEntry> rankStudents(List<LeaderboardEntry> entries) {
+    final ranked = entries.where((e) => e.userType == 'student').toList();
+    ranked.sort((a, b) => b.studentPoints.compareTo(a.studentPoints));
+    return ranked;
+  }
+
+  /// The last Student leaderboard read this session (null before).
+  static List<LeaderboardEntry>? lastStudentLeaderboard() {
+    final entries = _entries.value;
+    return entries == null ? null : rankStudents(entries);
   }
 
   /// The Student leaderboard: student accounts only, ranked by
@@ -97,13 +151,7 @@ class LeaderboardService {
   /// breakdown for this one, per current scope. Only ever shown to
   /// student accounts in the UI (see LeaderboardScreen), but filtering
   /// happens here too so this method is safe to call regardless.
-  Future<List<LeaderboardEntry>> fetchStudentLeaderboard() async {
-    final snapshot = await _collection.get();
-    final entries = snapshot.docs
-        .map((doc) => LeaderboardEntry.fromFirestore(doc.data()))
-        .where((e) => e.userType == 'student')
-        .toList();
-    entries.sort((a, b) => b.studentPoints.compareTo(a.studentPoints));
-    return entries;
+  Future<List<LeaderboardEntry>> fetchStudentLeaderboard({bool force = false}) async {
+    return rankStudents(await _allEntries(force: force));
   }
 }

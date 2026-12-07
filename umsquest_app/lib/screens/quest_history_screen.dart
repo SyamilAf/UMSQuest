@@ -73,7 +73,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool force = false}) async {
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) {
       setState(() => _isLoading = false);
@@ -87,7 +87,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
 
     try {
       final results = await Future.wait([
-        _progressService.computeUserStats(userId),
+        _progressService.computeUserStats(userId, force: force),
         _progressService.getAllProgressForUser(userId),
         _questsService.fetchAllQuestsIncludingInactive(),
       ]);
@@ -162,7 +162,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                             onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
                         : RefreshIndicator(
-                            onRefresh: _load,
+                            onRefresh: () => _load(force: true),
                             child: ListView.separated(
                               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                               itemCount: _entries.length,

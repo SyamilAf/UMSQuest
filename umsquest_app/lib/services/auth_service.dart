@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
+import 'leaderboard_service.dart';
 import 'profile_banner_service.dart';
 import '../platform/google_popup_sign_in_io.dart'
     if (dart.library.js_interop) '../platform/google_popup_sign_in_web.dart';
@@ -2115,6 +2116,7 @@ class AuthService extends ChangeNotifier {
     // player's full stats.
     try {
       await _db.collection('leaderboardEntries').doc(user.uid).update({'frameId': rewardId ?? FieldValue.delete()});
+      LeaderboardService.forgetEntries();
     } catch (_) {
       // Not critical: the next dashboard sync writes it.
     }
@@ -2161,6 +2163,7 @@ class AuthService extends ChangeNotifier {
     // Only updates an existing entry -- the dashboard creates it.
     try {
       await _db.collection('leaderboardEntries').doc(user.uid).update({'bannerVersion': version ?? FieldValue.delete()});
+      LeaderboardService.forgetEntries();
     } catch (_) {
       // Not critical: the next dashboard sync writes it.
     }
