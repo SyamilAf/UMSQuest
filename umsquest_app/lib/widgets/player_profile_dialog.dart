@@ -16,7 +16,7 @@ import 'game_ribbon.dart';
 import 'profile_banner.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
-import 'stat_chip.dart';
+import 'game_stat_tile.dart';
 
 /// Opens the player popup for a leaderboard entry (DESIGN.md, "Player
 /// popup"): it pops in (easeOutBack, 300 ms; a fade with reduce motion)
@@ -211,18 +211,40 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: StatChip(icon: Icons.star_rounded, value: '${entry.totalPoints}', label: 'Total points', tone: StatTone.points, boxed: true),
-            ),
-            if (_isPublic) ...[
-              const SizedBox(width: 10),
+        // Raised coin tiles (the Profile stats' look), still: another
+        // player's numbers have nowhere to open.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Expanded(
-                child: StatChip(icon: Icons.military_tech_rounded, value: '${summary.count}', label: 'Badges', tone: StatTone.achievement, boxed: true),
+                child: GameStatTile(
+                  horizontal: true,
+                  icon: Icons.star_rounded,
+                  label: 'Total points',
+                  value: entry.totalPoints,
+                  gem: colors.pointsGem,
+                  ink: colors.pointsText,
+                  wash: colors.pointsBackground,
+                ),
               ),
+              if (_isPublic) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GameStatTile(
+                    horizontal: true,
+                    icon: Icons.military_tech_rounded,
+                    label: 'Badges',
+                    value: summary.count,
+                    gem: AppColors.treasureGold,
+                    gold: true,
+                    ink: colors.achievementText,
+                    wash: colors.achievementBackground,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
         if (!_isPublic) ...[
           const SizedBox(height: 14),

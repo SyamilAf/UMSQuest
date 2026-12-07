@@ -32,7 +32,7 @@ import '../widgets/game_entrance.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_sparkle.dart';
 import '../widgets/game_header.dart';
-import '../widgets/stat_chip.dart';
+import '../widgets/game_stat_tile.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/reward_moment.dart';
@@ -488,12 +488,33 @@ class _RewardsScreenState extends State<RewardsScreen> {
           children: [
             _PointsHero(available: _availablePoints, claimable: claimableCount, nextGoal: nextGoal, played: _arrived),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: StatChip(icon: Icons.card_giftcard, value: '$claimableCount', label: 'Claimable', boxed: true)),
-                const SizedBox(width: 10),
-                Expanded(child: StatChip(icon: Icons.inventory_2_outlined, value: '${_userRewards.length}', label: 'Claimed', boxed: true)),
-              ],
+            // Raised coin tiles (the Profile and dashboard stats' look),
+            // still: there's nowhere for them to open.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: GameStatTile(
+                      horizontal: true,
+                      icon: Icons.card_giftcard_rounded,
+                      label: 'Claimable',
+                      value: claimableCount,
+                      gem: colors.actionRewards,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GameStatTile(
+                      horizontal: true,
+                      icon: Icons.inventory_2_rounded,
+                      label: 'Claimed',
+                      value: _userRewards.length,
+                      gem: AppColors.brandGreen,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -603,12 +624,34 @@ class _RewardsScreenState extends State<RewardsScreen> {
             _RecentlyUnlockedBanner(colors: colors, badges: _recentlyUnlocked),
             const SizedBox(height: 16),
           ],
-          Row(
-            children: [
-              Expanded(child: StatChip(icon: Icons.military_tech, value: '$collectedCount', label: 'Badges', boxed: true)),
-              const SizedBox(width: 10),
-              Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${_stats.questsCompletedCount}', label: 'Quests', boxed: true)),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: GameStatTile(
+                    horizontal: true,
+                    icon: Icons.military_tech_rounded,
+                    label: 'Badges',
+                    value: collectedCount,
+                    gem: AppColors.treasureGold,
+                    gold: true,
+                    ink: colors.achievementText,
+                    wash: colors.achievementBackground,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GameStatTile(
+                    horizontal: true,
+                    icon: Icons.flag_rounded,
+                    label: 'Quests',
+                    value: _stats.questsCompletedCount,
+                    gem: AppColors.brandGreen,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           GameCard(

@@ -17,6 +17,10 @@ import 'game_pressable.dart';
 /// dashboard hero): a translucent white tile, white figures, the coin
 /// keeping its colour.
 ///
+/// Without [onTap] it is a still tile: raised, but it doesn't press (a
+/// number with nowhere to go: Rewards' counts, another player's popup).
+/// [horizontal] puts the coin beside the figure, for two tiles to a row.
+///
 /// Put tiles in a row inside an IntrinsicHeight with stretch so they share
 /// the tallest one's height; the figure and label shrink rather than wrap.
 class GameStatTile extends StatelessWidget {
@@ -25,8 +29,9 @@ class GameStatTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.gem,
-    required this.onTap,
+    this.onTap,
     this.value,
+    this.horizontal = false,
     this.gold = false,
     this.wash,
     this.ink,
@@ -39,8 +44,9 @@ class GameStatTile extends StatelessWidget {
 
   /// The coin's colour, with a white icon on it.
   final Color gem;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final int? value;
+  final bool horizontal;
 
   /// A treasure-gold coin with a treasure-ink icon (badges).
   final bool gold;
@@ -60,13 +66,13 @@ class GameStatTile extends StatelessWidget {
 
     final Color rim;
     final Color edge;
-    final Gradient face;
+    final Gradient lit;
     final Color valueColor;
     final Color labelColor;
     if (onDark) {
       rim = Colors.white.withValues(alpha: 0.24);
       edge = Colors.black.withValues(alpha: 0.24);
-      face = LinearGradient(
+      lit = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Colors.white.withValues(alpha: 0.2), Colors.white.withValues(alpha: 0.08)],
@@ -76,7 +82,7 @@ class GameStatTile extends StatelessWidget {
     } else {
       rim = Color.lerp(wash, ink, colors.isDark ? 0.35 : 0.3)!;
       edge = Color.lerp(wash, ink, colors.isDark ? 0.5 : 0.45)!;
-      face = LinearGradient(
+      lit = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.05 : 0.6)!, wash],
@@ -85,49 +91,74 @@ class GameStatTile extends StatelessWidget {
       labelColor = colors.textPrimary;
     }
 
-    return GamePressable(
-      onTap: onTap,
-      semanticLabel: semanticLabel ?? (value == null ? label : '$label ${formatCount(value)}'),
-      builder: (context, pressed) => AnimatedContainer(
+    final semantics = semanticLabel ?? (value == null ? label : '$label ${formatCount(value)}');
+    final figure = value == null
+        ? null
+        : CountUpText(
+            value,
+            format: formatCount,
+            style: TextStyle(color: valueColor, fontWeight: FontWeight.w900, fontSize: 20, height: 1.1, letterSpacing: -0.3),
+          );
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      style: TextStyle(color: labelColor, fontWeight: FontWeight.w800, fontSize: value == null ? 12 : 11.5),
+    );
+    final Widget content = horizontal
+        ? Row(
+            children: [
+              GameCoin(icon: icon, gem: gem, gold: gold),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (figure != null) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: figure),
+                    // Beside a coin there's less room: the label wraps to a
+                    // second line rather than shrinking out of reach.
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: labelColor, fontWeight: FontWeight.w800, fontSize: 11.5, height: 1.15),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        : Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GameCoin(icon: icon, gem: gem, gold: gold),
+              SizedBox(height: value == null ? 5 : 6),
+              if (figure != null) ...[
+                FittedBox(fit: BoxFit.scaleDown, child: figure),
+                const SizedBox(height: 1),
+              ],
+              FittedBox(fit: BoxFit.scaleDown, child: labelText),
+            ],
+          );
+
+    Widget face(BuildContext context, bool pressed) => AnimatedContainer(
         duration: GameMotion.of(context, GameMotion.press),
         curve: GameMotion.arrive,
         // It sinks onto its edge while pressed; its height never changes.
         margin: EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
-        padding: EdgeInsets.fromLTRB(4, 10, 4, value == null ? 9 : 8),
+        padding: horizontal ? const EdgeInsets.fromLTRB(10, 10, 8, 8) : EdgeInsets.fromLTRB(4, 10, 4, value == null ? 9 : 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: rim, width: 1.2),
-          gradient: face,
+          gradient: lit,
           boxShadow: [BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 4))],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            GameCoin(icon: icon, gem: gem, gold: gold),
-            SizedBox(height: value == null ? 5 : 6),
-            if (value != null) ...[
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: CountUpText(
-                  value,
-                  format: formatCount,
-                  style: TextStyle(color: valueColor, fontWeight: FontWeight.w900, fontSize: 20, height: 1.1, letterSpacing: -0.3),
-                ),
-              ),
-              const SizedBox(height: 1),
-            ],
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(color: labelColor, fontWeight: FontWeight.w800, fontSize: value == null ? 12 : 11.5),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+        child: content,
+      );
+
+    final onTap = this.onTap;
+    if (onTap == null) return Semantics(container: true, label: semantics, excludeSemantics: true, child: face(context, false));
+    return GamePressable(onTap: onTap, semanticLabel: semantics, builder: face);
   }
 }
 
