@@ -704,27 +704,14 @@ class _DashboardHeader extends StatelessWidget {
                 Semantics(
                   label: 'Streak $streak',
                   excludeSemantics: true,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 3),
-                    padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Color.lerp(colors.warningBackground, colors.warningText, 0.3)!, width: 1.2),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color.lerp(colors.warningBackground, Colors.white, colors.isDark ? 0.05 : 0.6)!, colors.warningBackground],
-                      ),
-                      boxShadow: [BoxShadow(color: Color.lerp(colors.warningBackground, colors.warningText, 0.45)!, offset: const Offset(0, 3))],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GameCoin(icon: Icons.local_fire_department_rounded, gem: colors.streakGem, size: 26),
-                        const SizedBox(width: 6),
-                        Text('$streak', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 15)),
-                      ],
-                    ),
+                  child: GameCoinPill(
+                    icon: Icons.local_fire_department_rounded,
+                    label: '$streak',
+                    gem: colors.streakGem,
+                    ink: colors.warningText,
+                    wash: colors.warningBackground,
+                    coinSize: 26,
+                    fontSize: 15,
                   ),
                 ),
                 const SizedBox(width: 10),

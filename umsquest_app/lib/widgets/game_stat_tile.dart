@@ -246,3 +246,61 @@ class GameCoin extends StatelessWidget {
     );
   }
 }
+
+/// A raised pill with a small [GameCoin] (DESIGN.md, "Stat tile"): a
+/// reward on a quest history row ("+50 XP"), when a badge was earned, the
+/// dashboard's streak. A wash lit from the top, a rim and an edge in [ink]
+/// under it; still (it doesn't press).
+class GameCoinPill extends StatelessWidget {
+  const GameCoinPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.gem,
+    required this.ink,
+    required this.wash,
+    this.coinSize = 22,
+    this.fontSize = 12,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color gem;
+  final Color ink;
+  final Color wash;
+  final double coinSize;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final small = coinSize < 24;
+    return Container(
+      margin: EdgeInsets.only(bottom: small ? 2 : 3),
+      padding: EdgeInsets.fromLTRB(3, 3, small ? 9 : 12, small ? 1 : 0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Color.lerp(wash, ink, 0.3)!, width: 1.2),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.05 : 0.6)!, wash],
+        ),
+        boxShadow: [BoxShadow(color: Color.lerp(wash, ink, 0.45)!, offset: Offset(0, small ? 2 : 3))],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GameCoin(icon: icon, gem: gem, size: coinSize),
+          SizedBox(width: small ? 4 : 6),
+          Flexible(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: small ? 2 : 3),
+              child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: fontSize)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

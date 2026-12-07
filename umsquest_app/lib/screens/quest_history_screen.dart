@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../widgets/game_nav_tile.dart' show GameOpenMark;
+import '../widgets/game_stat_tile.dart';
 import '../widgets/campus_artwork.dart';
 import '../widgets/parchment_card.dart';
 import '../widgets/game_entrance.dart';
@@ -257,11 +259,7 @@ class _HistoryRow extends StatelessWidget {
               Positioned(
                 right: -6,
                 bottom: -6,
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(color: colors.panelWarm, shape: BoxShape.circle),
-                  child: Icon(Icons.check_circle_rounded, size: 20, color: colors.successText),
-                ),
+                child: GameCoin(icon: Icons.check_rounded, gem: colors.successGem, size: 24),
               ),
             ],
           ),
@@ -294,8 +292,14 @@ class _HistoryRow extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _RewardPill(icon: Icons.bolt_rounded, label: '+${formatCount(entry.xp)} XP', ink: colors.xpText, wash: colors.xpBackground),
-                    _RewardPill(icon: Icons.star_rounded, label: '+${formatCount(entry.points)} pts', ink: colors.pointsText, wash: colors.pointsBackground),
+                    GameCoinPill(icon: Icons.bolt_rounded, label: '+${formatCount(entry.xp)} XP', gem: colors.xpGem, ink: colors.xpText, wash: colors.xpBackground),
+                    GameCoinPill(
+                      icon: Icons.star_rounded,
+                      label: '+${formatCount(entry.points)} pts',
+                      gem: colors.pointsGem,
+                      ink: colors.pointsText,
+                      wash: colors.pointsBackground,
+                    ),
                   ],
                 ),
               ],
@@ -303,59 +307,8 @@ class _HistoryRow extends StatelessWidget {
           ),
           if (quest != null) ...[
             const SizedBox(width: 6),
-            _OpenMark(colors: colors),
+            GameOpenMark(tone: AppColors.brandGreen, background: colors.panelWarm),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The chevron on a parchment row that opens something: in a small raised
-/// circle in the App Theme's colour.
-class _OpenMark extends StatelessWidget {
-  const _OpenMark({required this.colors});
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = AppColors.readableOn(AppColors.brandGreen, colors.panelWarm, minContrast: 3);
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
-        border: Border.all(color: ink.withValues(alpha: 0.35)),
-      ),
-      child: Icon(Icons.chevron_right_rounded, size: 20, color: ink),
-    );
-  }
-}
-
-/// "+50 XP", "+100 pts": a reward as a small pill in its game colour.
-class _RewardPill extends StatelessWidget {
-  const _RewardPill({required this.icon, required this.label, required this.ink, required this.wash});
-  final IconData icon;
-  final String label;
-  final Color ink;
-  final Color wash;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-      decoration: BoxDecoration(
-        color: wash,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: ink.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: ink),
-          const SizedBox(width: 3),
-          Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 12)),
         ],
       ),
     );

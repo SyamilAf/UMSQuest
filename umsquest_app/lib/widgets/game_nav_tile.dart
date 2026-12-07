@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
 import 'game_pressable.dart';
+import 'game_stat_tile.dart' show GameCoin;
 
 /// A card that opens another screen (DESIGN.md, "Nav tile"; Level 2): the
 /// Profile's Quest History and My Badges. It stands on a soft edge in its
 /// [tone] that drops when pressed (with the press squash and a selection
-/// haptic), so it reads as something to tap; a raised icon tile in [tone],
-/// the title and a line under it, then [trailing] (a chevron in a tinted
-/// circle unless given). [below] goes under the row, inside the card (the
+/// haptic), so it reads as something to tap; a 3D coin in [tone] ([gold]:
+/// the treasure-gold coin), the title and a line under it, then [trailing]
+/// (a [GameOpenMark] unless given). [below] goes under the row, inside the card (the
 /// badge strip).
 class GameNavTile extends StatelessWidget {
   const GameNavTile({
@@ -22,9 +23,13 @@ class GameNavTile extends StatelessWidget {
     this.trailing,
     this.below,
     this.semanticLabel,
+    this.gold = false,
   });
 
   final IconData icon;
+
+  /// The badge gold coin with a treasure-ink icon.
+  final bool gold;
 
   /// The tile's colour: its icon tile, edge and chevron. Deepened or
   /// lightened where needed so the icons keep 3:1.
@@ -39,7 +44,6 @@ class GameNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final ink = AppColors.readableOn(tone, colors.cardBackground, minContrast: 3);
     final edge = Color.lerp(colors.cardBorder, tone, colors.isDark ? 0.35 : 0.3)!;
     final subtitle = this.subtitle;
     final below = this.below;
@@ -67,7 +71,7 @@ class GameNavTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                GameIconTile(icon: icon, tone: tone),
+                GameCoin(icon: icon, gem: tone, gold: gold, size: 42),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -85,13 +89,7 @@ class GameNavTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                trailing ??
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: tone.withValues(alpha: colors.isDark ? 0.22 : 0.12)),
-                      child: Icon(Icons.chevron_right_rounded, size: 20, color: ink),
-                    ),
+                trailing ?? GameOpenMark(tone: tone, background: colors.cardBackground),
               ],
             ),
             if (below != null) ...[const SizedBox(height: 12), below],
@@ -130,6 +128,43 @@ class GameIconTile extends StatelessWidget {
           boxShadow: [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: const Offset(0, 3))],
         ),
         child: Icon(icon, color: Colors.white, size: size * 0.5),
+      ),
+    );
+  }
+}
+
+/// The chevron on a card that opens something: a small raised button in
+/// [tone] (the App Theme's colour on the Profile screens), lit from the top
+/// and standing on an edge. [background] is the card under it, so the tint
+/// and the chevron's 3:1 are worked out against it. Decoration: the card
+/// carries the tap and the label.
+class GameOpenMark extends StatelessWidget {
+  const GameOpenMark({super.key, required this.tone, required this.background});
+
+  final Color tone;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final wash = Color.alphaBlend(tone.withValues(alpha: colors.isDark ? 0.22 : 0.12), background);
+    final ink = AppColors.readableOn(tone, wash, minContrast: 3);
+    return ExcludeSemantics(
+      child: Container(
+        width: 30,
+        height: 30,
+        margin: const EdgeInsets.only(bottom: 2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: ink.withValues(alpha: 0.4)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.06 : 0.6)!, wash],
+          ),
+          boxShadow: [BoxShadow(color: Color.lerp(wash, ink, 0.45)!, offset: const Offset(0, 2))],
+        ),
+        child: Icon(Icons.chevron_right_rounded, size: 20, color: ink),
       ),
     );
   }

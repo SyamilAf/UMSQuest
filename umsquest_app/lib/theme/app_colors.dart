@@ -178,6 +178,9 @@ class AppColors {
   /// under white), calm so the player's own gold coin stands out.
   Color get rankGem => const Color(0xFF64748B);
 
+  /// XP amber as a coin (quest history's "+50 XP"), the same in both modes.
+  Color get xpGem => const Color(0xFFD97706);
+
   /// Achievement: treasure gold, for counts of things won (badges in the
   /// player popup). 6.5:1 light, 9.8:1 dark.
   Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);

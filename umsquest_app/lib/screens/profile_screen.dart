@@ -224,6 +224,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         GameNavTile(
                           icon: Icons.military_tech_rounded,
                           tone: AppColors.brandGold,
+                          gold: true,
                           title: 'My Badges',
                           subtitle: '${_stats.badgesEarnedCount} ${_stats.badgesEarnedCount == 1 ? 'badge' : 'badges'} earned',
                           semanticLabel: 'My Badges, ${_stats.badgesEarnedCount} badges earned. View all.',

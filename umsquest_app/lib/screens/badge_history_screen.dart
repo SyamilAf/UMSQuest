@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/game_nav_tile.dart' show GameOpenMark;
+import '../widgets/game_stat_tile.dart';
 import '../widgets/campus_artwork.dart';
 import '../widgets/parchment_card.dart';
 import '../widgets/game_entrance.dart';
@@ -158,7 +160,6 @@ class _BadgeHistoryRow extends StatelessWidget {
     final rarity = rarityColor(badge.rarity);
     final rarityInk = AppColors.readableOn(rarity, colors.panelWarm);
     final earned = formatHistoryTimestamp(entry.userBadge.earnedAt);
-    final openInk = AppColors.readableOn(AppColors.brandGreen, colors.panelWarm, minContrast: 3);
     return ParchmentCard(
       glow: rarity,
       padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
@@ -197,12 +198,22 @@ class _BadgeHistoryRow extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.2, letterSpacing: -0.1, color: colors.textPrimary),
                 ),
                 const SizedBox(height: 4),
+                // Raised like the coin pills: lit from the top, on an edge.
                 Container(
+                  margin: const EdgeInsets.only(bottom: 2),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: rarity.withValues(alpha: colors.isDark ? 0.2 : 0.12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color.alphaBlend(rarity.withValues(alpha: colors.isDark ? 0.14 : 0.04), colors.panelWarm),
+                        Color.alphaBlend(rarity.withValues(alpha: colors.isDark ? 0.22 : 0.14), colors.panelWarm),
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: rarity.withValues(alpha: 0.45)),
+                    boxShadow: [BoxShadow(color: Color.alphaBlend(rarity.withValues(alpha: 0.5), colors.panelWarm), offset: const Offset(0, 2))],
                   ),
                   child: Text(
                     rarityLabel(badge.rarity),
@@ -219,41 +230,18 @@ class _BadgeHistoryRow extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
-                  decoration: BoxDecoration(
-                    color: colors.successBackground,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: colors.successBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.schedule_rounded, size: 13, color: colors.successText),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          'Earned $earned',
-                          style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
+                GameCoinPill(
+                  icon: Icons.schedule_rounded,
+                  label: 'Earned $earned',
+                  gem: colors.successGem,
+                  ink: colors.successText,
+                  wash: colors.successBackground,
                 ),
               ],
             ),
           ),
           const SizedBox(width: 6),
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
-              border: Border.all(color: openInk.withValues(alpha: 0.35)),
-            ),
-            child: Icon(Icons.chevron_right_rounded, size: 20, color: openInk),
-          ),
+          GameOpenMark(tone: AppColors.brandGreen, background: colors.panelWarm),
         ],
       ),
     );
