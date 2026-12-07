@@ -13,6 +13,8 @@ import '../theme/game_motion.dart';
 /// - [slim] (5 px) for a row in a list (leaderboard, badge progress) and
 ///   thin strips (the quiz, the album).
 /// - [onDark] on the header gradient: a translucent white track.
+/// - [chunky] (14 px) for a hero number's bar (Profile's level): a sunken
+///   track and a raised, glossy fill.
 ///
 /// The fill is the progress green unless [color] says otherwise (a badge's
 /// rarity, the top three's gold, white on a coloured card).
@@ -25,6 +27,7 @@ class GameProgressBar extends StatelessWidget {
     this.onDark = false,
     this.semanticsLabel,
     this.animate = true,
+    this.chunky = false,
   });
 
   final double value;
@@ -36,12 +39,13 @@ class GameProgressBar extends StatelessWidget {
   /// False: the fill is simply there (rows built as a list scrolls, which
   /// would otherwise fill again each time they come into view).
   final bool animate;
+  final bool chunky;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final target = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
-    final height = slim ? 5.0 : 8.0;
+    final height = chunky ? 14.0 : (slim ? 5.0 : 8.0);
     final track = onDark ? Colors.white.withValues(alpha: 0.2) : colors.progressTrack;
     final fill = color ?? AppColors.brandGreenBright;
 
@@ -52,8 +56,19 @@ class GameProgressBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: SizedBox(
           height: height,
-          child: ColoredBox(
-            color: track,
+          child: Container(
+            // A chunky track is sunken: darker along its top edge.
+            decoration: BoxDecoration(
+              color: track,
+              gradient: chunky
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color.lerp(track, Colors.black, colors.isDark ? 0.25 : 0.1)!, track],
+                      stops: const [0, 0.5],
+                    )
+                  : null,
+            ),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: animate ? 0 : target, end: target),
               duration: animate ? GameMotion.of(context, GameMotion.reward) : Duration.zero,
@@ -63,9 +78,32 @@ class GameProgressBar extends StatelessWidget {
                 child: FractionallySizedBox(
                   widthFactor: shown,
                   heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
-                  ),
+                  child: chunky
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color.lerp(fill, Colors.white, 0.3)!, fill, Color.lerp(fill, Colors.black, 0.15)!],
+                            ),
+                          ),
+                          // The gloss along its top.
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: Container(
+                              height: 4,
+                              margin: const EdgeInsets.fromLTRB(5, 2, 5, 0),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        )
+                      : DecoratedBox(
+                          decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
+                        ),
                 ),
               ),
             ),

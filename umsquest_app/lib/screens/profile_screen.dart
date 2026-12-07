@@ -12,6 +12,7 @@ import '../services/badges_service.dart';
 import '../services/leaderboard_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/game_motion.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
@@ -21,7 +22,9 @@ import '../widgets/game_header.dart';
 import '../widgets/count_up_text.dart';
 import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_nav_tile.dart';
+import '../widgets/game_pressable.dart';
 import '../widgets/game_progress_bar.dart';
+import '../widgets/parchment_card.dart';
 import '../widgets/player_identity.dart';
 import '../widgets/profile_banner.dart';
 import 'badge_history_screen.dart';
@@ -30,6 +33,7 @@ import 'edit_profile_screen.dart';
 import 'leaderboard_screen.dart';
 import 'quest_history_screen.dart';
 import 'quests_screen.dart';
+import 'rewards_screen.dart';
 import 'settings_screen.dart';
 
 /// The Profile screen, reached from the bottom nav's "Profile" tab --
@@ -200,8 +204,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _SaveProgressCard(colors: colors),
                           const SizedBox(height: 14),
                         ],
-                        GameCard(
-                          padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+                        ParchmentCard(
+                          padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
                           child: _isLoading
                               ? const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 16),
@@ -313,10 +317,11 @@ class _SaveProgressCard extends StatelessWidget {
   }
 }
 
-/// The player's numbers (Level 2 card): points, quests, badges and streak,
-/// each with its icon on a circle in its own colour, counting up once, split
-/// by hairlines; then the level on a gold medallion with the XP still to go
-/// and the bar.
+/// The player's numbers (Level 2 card, a parchment card with leaf
+/// sprigs): four raised stat tiles, each a coin in its own colour with the
+/// number counting up once, that sink when pressed and open where that
+/// number grows (Rewards, Quest History, My Badges, Quests); then the level
+/// on a gold medallion with the XP still to go and the chunky bar.
 class _ProfileStats extends StatelessWidget {
   const _ProfileStats({required this.stats, required this.xpPercent});
 
@@ -326,127 +331,285 @@ class _ProfileStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    Widget divider() => Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: colors.divider);
+    void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    // Quests follow the App Theme: a wash and ink made from its colour.
+    final questWash = colors.isDark
+        ? Color.lerp(AppColors.brandGreen, colors.panelWarm, 0.82)!
+        : Color.lerp(AppColors.brandGreen, Colors.white, 0.88)!;
+    const gap = SizedBox(width: 6);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The four tiles share the tallest one's height.
         IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _ProfileStat(icon: Icons.star_rounded, value: stats.totalPoints, label: 'Points', ink: colors.pointsText, wash: colors.pointsBackground)),
-              divider(),
-              Expanded(child: _ProfileStat(icon: Icons.flag_rounded, value: stats.questsCompletedCount, label: 'Quests', ink: colors.accentText, wash: colors.successBackground)),
-              divider(),
-              Expanded(
-                child: _ProfileStat(
-                  icon: Icons.military_tech_rounded,
-                  value: stats.badgesEarnedCount,
-                  label: 'Badges',
-                  ink: colors.achievementText,
-                  wash: colors.achievementBackground,
-                ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _StatTile(
+                icon: Icons.star_rounded,
+                value: stats.totalPoints,
+                label: 'Points',
+                gem: colors.pointsGem,
+                ink: colors.pointsText,
+                wash: colors.pointsBackground,
+                opens: 'Open Rewards',
+                onTap: () => open(const RewardsScreen(navTab: 'Profile')),
               ),
-              divider(),
-              Expanded(
-                child: _ProfileStat(
-                  icon: Icons.local_fire_department_rounded,
-                  value: stats.currentStreak,
-                  label: 'Streak',
-                  ink: colors.warningText,
-                  wash: colors.warningBackground,
-                ),
+            ),
+            gap,
+            Expanded(
+              child: _StatTile(
+                icon: Icons.flag_rounded,
+                value: stats.questsCompletedCount,
+                label: 'Quests',
+                gem: AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3),
+                ink: AppColors.readableOn(AppColors.brandGreen, questWash),
+                wash: questWash,
+                opens: 'Open Quest History',
+                onTap: () => open(const QuestHistoryScreen()),
               ),
-            ],
+            ),
+            gap,
+            Expanded(
+              child: _StatTile(
+                icon: Icons.military_tech_rounded,
+                value: stats.badgesEarnedCount,
+                label: 'Badges',
+                gem: AppColors.treasureGold,
+                gold: true,
+                ink: colors.achievementText,
+                wash: colors.achievementBackground,
+                opens: 'Open My Badges',
+                onTap: () => open(const BadgeHistoryScreen()),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: _StatTile(
+                icon: Icons.local_fire_department_rounded,
+                value: stats.currentStreak,
+                label: 'Streak',
+                gem: colors.streakGem,
+                ink: colors.warningText,
+                wash: colors.warningBackground,
+                opens: 'Play a quest',
+                onTap: () => open(const QuestsScreen()),
+              ),
+            ),
+          ],
           ),
         ),
         const SizedBox(height: 14),
-        Container(height: 1, color: colors.divider),
-        const SizedBox(height: 12),
         Row(
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.treasureGoldLight, AppColors.treasureGoldDeep],
-                ),
-                boxShadow: [BoxShadow(color: AppColors.treasureGoldDeep.withValues(alpha: 0.35), offset: const Offset(0, 2), blurRadius: 6)],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: FittedBox(
-                  child: Text(
-                    '${stats.level}',
-                    style: const TextStyle(color: AppColors.treasureInk, fontWeight: FontWeight.w900, fontSize: 14, height: 1),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text('Level ${stats.level}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary)),
+            _LevelMedallion(level: stats.level),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                '${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP to Level ${stats.level + 1}',
-                textAlign: TextAlign.end,
-                style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Level ${stats.level}',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.15, color: colors.textPrimary),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP to Level ${stats.level + 1}',
+                    style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  GameProgressBar(value: xpPercent / 100, chunky: true, semanticsLabel: 'XP to the next level'),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        GameProgressBar(value: xpPercent / 100, semanticsLabel: 'XP to the next level'),
       ],
     );
   }
 }
 
-class _ProfileStat extends StatelessWidget {
-  const _ProfileStat({required this.icon, required this.value, required this.label, required this.ink, required this.wash});
+/// One raised stat tile: a wash of its colour lit from the top, a rim and an
+/// edge in its ink that drop when pressed, a coin, the number and the label.
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.gem,
+    required this.ink,
+    required this.wash,
+    required this.opens,
+    required this.onTap,
+    this.gold = false,
+  });
 
   final IconData icon;
   final int value;
   final String label;
+  final Color gem;
   final Color ink;
   final Color wash;
+  final String opens;
+  final VoidCallback onTap;
+  final bool gold;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Semantics(
-      label: '$label: ${formatCount(value)}',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+    final rim = Color.lerp(wash, ink, colors.isDark ? 0.35 : 0.3)!;
+    final edge = Color.lerp(wash, ink, colors.isDark ? 0.5 : 0.45)!;
+    return GamePressable(
+      onTap: onTap,
+      semanticLabel: '$label ${formatCount(value)}. $opens',
+      builder: (context, pressed) => AnimatedContainer(
+        duration: GameMotion.of(context, GameMotion.press),
+        curve: GameMotion.arrive,
+        // It sinks onto its edge while pressed; its height never changes.
+        margin: EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: rim, width: 1.2),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.05 : 0.6)!, wash],
+          ),
+          boxShadow: [BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 4))],
+        ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: wash),
-              child: Icon(icon, size: 19, color: ink),
-            ),
+            _StatCoin(icon: icon, gem: gem, gold: gold),
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: CountUpText(
                 value,
                 format: formatCount,
-                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 18, height: 1.15),
+                style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 20, height: 1.1, letterSpacing: -0.3),
               ),
             ),
+            const SizedBox(height: 1),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 11.5)),
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 11.5),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round 3D coin: [gem] lit from the top left, a white ring, a darker
+/// edge under it and a gloss on its top; a white icon (treasure ink on gold).
+class _StatCoin extends StatelessWidget {
+  const _StatCoin({required this.icon, required this.gem, this.gold = false});
+
+  final IconData icon;
+  final Color gem;
+  final bool gold;
+
+  static const size = 38.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = gold ? AppColors.treasureGoldDeep : Color.lerp(gem, Colors.black, 0.4)!;
+    return Container(
+      width: size,
+      height: size,
+      margin: const EdgeInsets.only(bottom: 3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 2),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gold
+              ? const [AppColors.treasureGoldLight, AppColors.treasureGold, AppColors.treasureGoldDeep]
+              : [Color.lerp(gem, Colors.white, 0.3)!, gem, Color.lerp(gem, Colors.black, 0.15)!],
+        ),
+        boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // The gloss on its top.
+          Positioned(
+            top: 3,
+            child: Container(
+              width: size * 0.5,
+              height: size * 0.22,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+          Icon(
+            icon,
+            size: 20,
+            color: gold ? AppColors.treasureInk : Colors.white,
+            shadows: gold ? null : [Shadow(color: Colors.black.withValues(alpha: 0.25), offset: const Offset(0, 1))],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The level on a raised gold medallion: a brass ring around a gold face,
+/// standing on its deep-gold edge.
+class _LevelMedallion extends StatelessWidget {
+  const _LevelMedallion({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: 46,
+        height: 46,
+        margin: const EdgeInsets.only(bottom: 3),
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.treasureGoldLight, AppColors.treasureGoldDeep],
+          ),
+          boxShadow: [
+            BoxShadow(color: Color.lerp(AppColors.treasureGoldDeep, Colors.black, 0.3)!, offset: const Offset(0, 3)),
+            BoxShadow(color: AppColors.treasureGoldDeep.withValues(alpha: 0.3), offset: const Offset(0, 6), blurRadius: 10),
+          ],
+        ),
+        child: Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.treasureGold, AppColors.treasureGoldLight],
+            ),
+          ),
+          child: FittedBox(
+            child: Text(
+              '$level',
+              style: const TextStyle(color: AppColors.treasureInk, fontWeight: FontWeight.w900, fontSize: 18, height: 1),
+            ),
+          ),
         ),
       ),
     );

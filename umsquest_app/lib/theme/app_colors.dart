@@ -162,6 +162,12 @@ class AppColors {
   Color get pointsText => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF1D4ED8);
   Color get pointsBackground => isDark ? const Color(0xFF172A46) : const Color(0xFFDBEAFE);
 
+  /// Gems: the solid fill of a raised stat coin with a white icon on it
+  /// (Profile's stats). Each keeps 3:1 under white in both modes.
+  Color get pointsGem => isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB);
+  /// Streak's orange is the same in both modes.
+  Color get streakGem => const Color(0xFFEA580C);
+
   /// Achievement: treasure gold, for counts of things won (badges in the
   /// player popup). 6.5:1 light, 9.8:1 dark.
   Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);
