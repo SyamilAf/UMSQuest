@@ -9,6 +9,8 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/game_button.dart';
+import '../widgets/game_pressable.dart';
 import '../widgets/game_header.dart';
 import '../utils/friendly_error.dart';
 
@@ -156,26 +158,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  UserAvatar(
-                    photoBase64: _photoBase64,
-                    initial: initial,
-                    backgroundColor: AppColors.avatarFill(isStudent: isStudent),
-                    radius: 48,
+                  // The same ring and warm glow as the Profile header.
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
+                      boxShadow: [BoxShadow(color: AppColors.treasureGold.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 4))],
+                    ),
+                    child: UserAvatar(
+                      photoBase64: _photoBase64,
+                      initial: initial,
+                      backgroundColor: AppColors.avatarFill(isStudent: isStudent),
+                      radius: 48,
+                    ),
                   ),
                   Positioned(
-                    bottom: -2,
-                    right: -2,
-                    child: InkWell(
-                      onTap: _isPickingPhoto ? null : _pickPhoto,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                        child: _isPickingPhoto
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Icon(Icons.camera_alt, color: AppColors.brandGreen, size: 18),
-                      ),
-                    ),
+                    bottom: -8,
+                    right: -10,
+                    child: _PhotoButton(busy: _isPickingPhoto, onTap: _pickPhoto),
                   ),
                 ],
               ),
@@ -186,64 +187,135 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Display Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
-                const SizedBox(height: 6),
+                _FieldLabel('Display Name'),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _nameController,
                   onChanged: (_) => setState(() {}),
                   maxLength: 40,
-                  style: TextStyle(color: colors.textPrimary),
-                  decoration: InputDecoration(
-                    hintText: 'Your name or in-game handle',
-                    hintStyle: TextStyle(color: colors.textMuted),
-                    filled: true,
-                    fillColor: colors.inputFill,
-                    counterText: '',
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
+                  textCapitalization: TextCapitalization.words,
+                  style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
+                  decoration: _fieldDecoration(colors, hint: 'Your name or in-game handle').copyWith(counterText: ''),
                 ),
                 const SizedBox(height: 18),
-                Text('Bio', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
-                const SizedBox(height: 6),
+                _FieldLabel('Bio'),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _bioController,
                   maxLength: 150,
                   maxLines: 4,
-                  style: TextStyle(color: colors.textPrimary),
-                  decoration: InputDecoration(
-                    hintText: 'Tell other explorers a bit about yourself...',
-                    hintStyle: TextStyle(color: colors.textMuted),
-                    filled: true,
-                    fillColor: colors.inputFill,
-                    contentPadding: const EdgeInsets.all(14),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 14.5, height: 1.4),
+                  decoration: _fieldDecoration(colors, hint: 'Tell other explorers a bit about yourself...').copyWith(
+                    counterStyle: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your name and photo also appear on the public leaderboard. Your bio only shows on your own profile.',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 12, fontStyle: FontStyle.italic),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(Icons.info_outline_rounded, size: 16, color: colors.textSecondary),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Your name and photo also appear on the public leaderboard. Your bio only shows on your own profile.',
+                        style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSaving ? null : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Save Changes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                  ),
+                GameButton(
+                  label: 'Save Changes',
+                  icon: Icons.check_rounded,
+                  loading: _isSaving,
+                  onPressed: _isSaving ? null : _save,
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A form label: Field Ink, 900 weight.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary));
+  }
+}
+
+/// The profile fields: the input colour on a clear 1.5px border that turns
+/// the theme colour (2px) while typing.
+InputDecoration _fieldDecoration(AppColors colors, {required String hint}) {
+  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w500),
+    filled: true,
+    fillColor: colors.inputFill,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+    enabledBorder: border(colors.cardBorder, 1.5),
+    border: border(colors.cardBorder, 1.5),
+    focusedBorder: border(colors.accentText, 2),
+  );
+}
+
+/// The camera button on the avatar: a raised round button in the App
+/// Theme's colour with a white rim, 44px drawn and 48px to tap; a spinner
+/// while the photo is being prepared.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.busy, required this.onTap});
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3);
+    return GamePressable(
+      onTap: busy ? null : onTap,
+      semanticLabel: 'Change profile photo',
+      builder: (context, pressed) => SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color.lerp(fill, Colors.white, 0.2)!, fill],
+              ),
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: [
+                BoxShadow(color: Color.lerp(fill, Colors.black, 0.45)!, offset: Offset(0, pressed ? 1 : 3)),
+                const BoxShadow(color: Color(0x40000000), offset: Offset(0, 4), blurRadius: 8),
+              ],
+            ),
+            child: busy
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 21),
+          ),
+        ),
       ),
     );
   }

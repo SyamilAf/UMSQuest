@@ -10,9 +10,11 @@ import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_empty_state.dart';
 import '../widgets/game_error_state.dart';
 import 'quest_history_screen.dart' show formatHistoryTimestamp;
 import '../utils/friendly_error.dart';
+import 'quests_screen.dart';
 
 /// A personal record of badges THIS user has actually earned and when --
 /// unlike the Badges tab in Rewards (which shows the full catalog,
@@ -89,7 +91,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
           GameHeader(
             title: 'My Badges',
             onBack: () => Navigator.of(context).pop(),
-            subtitle: '${_entries.length} badges earned',
+            subtitle: '${_entries.length} ${_entries.length == 1 ? 'badge' : 'badges'} earned',
           ),
           Expanded(
             child: _isLoading
@@ -97,15 +99,14 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                 : _error != null
                     ? GameErrorState(message: _error!, onRetry: _load)
                     : _entries.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                'No badges earned yet -- keep questing!',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
-                              ),
-                            ),
+                        ? GameEmptyState(
+                            icon: Icons.military_tech_rounded,
+                            tone: AppColors.brandGold,
+                            title: 'No badges earned yet',
+                            message: 'Complete quests to earn badges. Each one you win lands here with the day you got it.',
+                            actionLabel: 'Find a quest',
+                            actionIcon: Icons.explore_rounded,
+                            onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
@@ -134,6 +135,8 @@ class _EarnedBadge {
   const _EarnedBadge({required this.userBadge, required this.badge});
 }
 
+/// One earned badge (Level 2): it glows in its rarity colour, as earned
+/// badges do on the Badges tab, and opens the badge's details.
 class _BadgeHistoryRow extends StatelessWidget {
   const _BadgeHistoryRow({required this.colors, required this.entry});
   final AppColors colors;
@@ -142,33 +145,74 @@ class _BadgeHistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = entry.badge!;
-    // Level 3 (calm): a flat row; the badge art is its only colour.
-    return GameCard.calm(
-      padding: const EdgeInsets.all(12),
+    final rarity = rarityColor(badge.rarity);
+    final rarityInk = AppColors.readableOn(rarity, colors.cardBackground);
+    final earned = formatHistoryTimestamp(entry.userBadge.earnedAt);
+    return GameCard(
+      accent: rarity,
+      radius: 20,
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+      semanticLabel: '${badge.name}, ${rarityLabel(badge.rarity)}. ${badge.description}. Earned $earned. Open details',
+      onTap: () => showBadgeDetailSheet(
+        context,
+        badge: badge,
+        earned: true,
+        earnedAt: entry.userBadge.earnedAt,
+        requirement: badgeRequirementText(badge, const {}),
+      ),
       child: Row(
         children: [
-          BadgeArtwork(badge: badge, earned: true, size: 52),
-          const SizedBox(width: 12),
+          BadgeArtwork(badge: badge, earned: true, size: 60),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                const SizedBox(height: 3),
-                Text(badge.description, style: TextStyle(color: colors.textSecondary, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  badge.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.2, color: colors.textPrimary),
+                ),
                 const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: rarity.withValues(alpha: colors.isDark ? 0.2 : 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    rarityLabel(badge.rarity),
+                    style: TextStyle(color: rarityInk, fontWeight: FontWeight.w900, fontSize: 11.5),
+                  ),
+                ),
+                if (badge.description.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    badge.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.3),
+                  ),
+                ],
+                const SizedBox(height: 5),
                 Row(
                   children: [
-                    Icon(Icons.access_time, size: 12, color: colors.iconMuted),
+                    Icon(Icons.schedule_rounded, size: 13, color: colors.successText),
                     const SizedBox(width: 4),
                     Flexible(
-                      child: Text('Earned ${formatHistoryTimestamp(entry.userBadge.earnedAt)}', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w700, fontSize: 12)),
+                      child: Text(
+                        'Earned $earned',
+                        style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12.5),
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
         ],
       ),
     );

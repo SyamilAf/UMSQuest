@@ -5,7 +5,7 @@ import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'game_sparkle.dart';
 
-enum _GameButtonKind { primary, secondary, compact, gold, hero, onHeader }
+enum _GameButtonKind { primary, secondary, compact, gold, hero, onHeader, danger }
 
 /// The game's one button (DESIGN.md, "Buttons"). Every in-game action uses
 /// it, so pressing anything feels the same everywhere.
@@ -126,6 +126,24 @@ class GameButton extends StatefulWidget {
     this.icon,
     this.loading = false,
   })  : _kind = _GameButtonKind.onHeader,
+        trailingIcon = null,
+        sparkle = false,
+        iconAfter = false,
+        completed = false,
+        shine = false,
+        subdued = false,
+        iconOnly = false;
+
+  /// A full-width action that can't be taken back ("Sign Out of
+  /// UMSQuest"): the error tint with an error-red label, rim and edge, the
+  /// primary button's size and press. No haptic beyond the press.
+  const GameButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+  })  : _kind = _GameButtonKind.danger,
         trailingIcon = null,
         sparkle = false,
         iconAfter = false,
@@ -366,6 +384,14 @@ class _GameButtonState extends State<GameButton> {
           label: Colors.white,
           edge: Color.lerp(face, Colors.black, 0.45)!,
           border: Colors.white.withValues(alpha: 0.6),
+          hasEdge: true,
+        );
+      case _GameButtonKind.danger:
+        return _GameButtonStyle(
+          fill: colors.errorBackground,
+          label: colors.errorText,
+          border: colors.errorText.withValues(alpha: 0.45),
+          edge: colors.errorText.withValues(alpha: 0.4),
           hasEdge: true,
         );
       case _GameButtonKind.secondary:

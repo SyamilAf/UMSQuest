@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/game_motion.dart';
+import '../widgets/game_button.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_nav_tile.dart' show GameIconTile;
+import '../widgets/game_pressable.dart';
 import '../utils/friendly_error.dart';
 
 /// Lets the user choose whether other players can see their profile
@@ -71,7 +75,7 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                 const SizedBox(height: 20),
                 _VisibilityOption(
                   colors: colors,
-                  icon: Icons.public,
+                  icon: Icons.public_rounded,
                   title: 'Public',
                   description: 'Other players can see your profile photo, level, badges, and bio.',
                   selected: _selected == 'public',
@@ -80,26 +84,18 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                 const SizedBox(height: 12),
                 _VisibilityOption(
                   colors: colors,
-                  icon: Icons.lock_outline,
+                  icon: Icons.lock_rounded,
                   title: 'Private',
-                  description: 'Other players can only see your username -- everything else stays hidden.',
+                  description: 'Other players see only your name, photo, rank and points. Your level, badges and bio stay hidden.',
                   selected: _selected == 'private',
                   onTap: () => setState(() => _selected = 'private'),
                 ),
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSaving ? null : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                  ),
+                GameButton(
+                  label: 'Save',
+                  icon: Icons.check_rounded,
+                  loading: _isSaving,
+                  onPressed: _isSaving ? null : _save,
                 ),
               ],
             ),
@@ -129,42 +125,61 @@ class _VisibilityOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected ? colors.successBackground : colors.cardBackground,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? AppColors.brandGreen : colors.cardBorder, width: selected ? 1.5 : 1),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(14)),
-              child: Icon(icon, color: AppColors.brandGreen, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: colors.textPrimary)),
-                  const SizedBox(height: 3),
-                  Text(description, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.3)),
-                ],
+    // A choice card that stands on its edge (like a nav tile) and squashes
+    // when pressed; the chosen one is tinted green with a theme-coloured
+    // border and edge, and its radio fills.
+    final accent = colors.accentText;
+    final edge = selected ? Color.lerp(accent, Colors.black, colors.isDark ? 0 : 0.15)! : colors.cardBorder;
+    final duration = GameMotion.of(context, GameMotion.state);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: GamePressable(
+        onTap: onTap,
+        semanticLabel: '$title. $description',
+        builder: (context, pressed) => AnimatedContainer(
+          duration: duration,
+          curve: GameMotion.arrive,
+          margin: EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: selected ? colors.successBackground : colors.cardBackground,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? accent : colors.cardBorder, width: selected ? 2 : 1.2),
+            boxShadow: [
+              BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 4)),
+              BoxShadow(color: colors.shadow, offset: const Offset(0, 8), blurRadius: 16),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GameIconTile(icon: icon, tone: selected ? AppColors.brandGreen : colors.textSecondary),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: colors.textPrimary)),
+                    const SizedBox(height: 3),
+                    Text(description, style: TextStyle(color: colors.textSecondary, fontSize: 13, height: 1.35)),
+                  ],
+                ),
               ),
-            ),
-            Icon(
-              selected ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: selected ? AppColors.brandGreen : colors.iconMuted,
-              size: 22,
-            ),
-          ],
+              const SizedBox(width: 8),
+              AnimatedContainer(
+                duration: duration,
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? accent : Colors.transparent,
+                  border: Border.all(color: selected ? accent : colors.textSecondary, width: 2),
+                ),
+                child: selected ? Icon(Icons.check_rounded, size: 16, color: colors.isDark ? colors.cardBackground : Colors.white) : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

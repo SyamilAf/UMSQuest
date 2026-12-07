@@ -9,7 +9,12 @@ import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
+import '../theme/game_haptics.dart';
+import '../theme/game_motion.dart';
+import '../widgets/game_button.dart';
+import '../widgets/game_card.dart';
 import '../widgets/game_header.dart';
+import '../widgets/game_pressable.dart';
 import 'account_information_screen.dart';
 import 'change_password_screen.dart';
 import 'feedback_screen.dart';
@@ -128,24 +133,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 16 + MediaQuery.paddingOf(context).bottom,
               ),
               children: [
-                Container(
+                GameCard(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
                   child: Row(
                     children: [
-                      UserAvatar(
-                        photoBase64: profile?.photoBase64,
-                        initial: displayName[0].toUpperCase(),
-                        backgroundColor: AppColors.avatarFill(isStudent: isStudent),
-                        radius: 20,
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colors.accentText, width: 2)),
+                        child: UserAvatar(
+                          photoBase64: profile?.photoBase64,
+                          initial: displayName[0].toUpperCase(),
+                          backgroundColor: AppColors.avatarFill(isStudent: isStudent),
+                          radius: 22,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                            Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                            Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: colors.textPrimary)),
+                            const SizedBox(height: 1),
+                            Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -202,6 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsCard(colors: colors, children: [
                   _ToggleRow(
                     colors: colors,
+                    icon: Icons.notifications_rounded,
                     title: 'Push Notifications',
                     subtitle: 'Quest alerts & achievements',
                     value: _pushNotifications,
@@ -210,6 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _RowDivider(colors: colors),
                   _ToggleRow(
                     colors: colors,
+                    icon: Icons.dark_mode_rounded,
                     title: 'Dark Mode',
                     subtitle: 'Switch to dark theme',
                     value: context.watch<ThemeService>().isDarkMode,
@@ -220,12 +231,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
+                        _RowIcon(icon: Icons.translate_rounded, colors: colors),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Language Preference', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                              Text('Choose English or Bahasa Melayu', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                              Text('Choose English or Bahasa Melayu', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                             ],
                           ),
                         ),
@@ -264,11 +277,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(child: Text('App Version', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary))),
+                        _RowIcon(icon: Icons.info_rounded, colors: colors),
                         const SizedBox(width: 12),
-                        Text('v2.0.0 (Beta)', style: TextStyle(color: colors.textMuted, fontSize: 13)),
+                        Expanded(child: Text('App Version', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary))),
+                        const SizedBox(width: 12),
+                        Text('v2.0.0 (Beta)', style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -302,19 +316,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _confirmSignOut,
-                    icon: Icon(Icons.logout, color: colors.errorText, size: 18),
-                    label: Text('Sign Out of UMSQuest', style: TextStyle(color: colors.errorText, fontWeight: FontWeight.w800)),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: colors.errorBackground,
-                      side: BorderSide.none,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                  ),
+                GameButton.danger(
+                  label: 'Sign Out of UMSQuest',
+                  icon: Icons.logout_rounded,
+                  onPressed: _confirmSignOut,
                 ),
               ],
             ),
@@ -339,6 +344,7 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// A group of settings (Level 3, calm): the card colour on a hairline.
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children, required this.colors});
   final List<Widget> children;
@@ -346,8 +352,8 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: colors.cardBackground, borderRadius: BorderRadius.circular(16)),
+    return GameCard.calm(
+      padding: EdgeInsets.zero,
       child: Column(children: children),
     );
   }
@@ -357,7 +363,27 @@ class _RowDivider extends StatelessWidget {
   const _RowDivider({required this.colors});
   final AppColors colors;
   @override
-  Widget build(BuildContext context) => Divider(height: 1, color: colors.divider, indent: 14, endIndent: 14);
+  Widget build(BuildContext context) => Divider(height: 1, color: colors.divider, indent: 62, endIndent: 14);
+}
+
+/// A setting's icon on a small tile tinted with the App Theme's colour.
+class _RowIcon extends StatelessWidget {
+  const _RowIcon({required this.icon, required this.colors});
+  final IconData icon;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(icon, color: colors.accentText, size: 19),
+    );
+  }
 }
 
 class _SettingsRow extends StatelessWidget {
@@ -371,29 +397,36 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, color: AppColors.brandGreen, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                  if (subtitle != null) Text(subtitle!, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                ],
+      onTap: () {
+        GameHaptics.select();
+        onTap();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              _RowIcon(icon: icon, colors: colors),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                    if (subtitle != null) Text(subtitle!, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                  ],
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right, color: colors.iconMuted),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackgroundSubtle),
+                child: Icon(Icons.chevron_right_rounded, size: 19, color: colors.textSecondary),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -401,8 +434,9 @@ class _SettingsRow extends StatelessWidget {
 }
 
 class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({required this.colors, required this.title, required this.subtitle, required this.value, required this.onChanged});
+  const _ToggleRow({required this.colors, required this.icon, required this.title, required this.subtitle, required this.value, required this.onChanged});
   final AppColors colors;
+  final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
@@ -410,10 +444,13 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onChanged = this.onChanged;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Row(
         children: [
+          _RowIcon(icon: icon, colors: colors),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,13 +460,26 @@ class _ToggleRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: AppColors.brandGreenBright),
+          Switch(
+            value: value,
+            onChanged: onChanged == null
+                ? null
+                : (v) {
+                    GameHaptics.select();
+                    onChanged(v);
+                  },
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3),
+          ),
         ],
       ),
     );
   }
 }
 
+/// A language choice: the chosen one is lit in the App Theme's colour
+/// (deepened so white reads at 4.5:1) and raised on its edge, like the
+/// quest details' mode pill; the other is a quiet outline.
 class _LanguagePill extends StatelessWidget {
   const _LanguagePill({required this.colors, required this.label, required this.selected, required this.onTap});
   final AppColors colors;
@@ -439,24 +489,39 @@ class _LanguagePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? colors.cardBackgroundSubtle : colors.cardBackground,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? AppColors.brandGreen : colors.cardBorder),
-        ),
-        // One line; "Bahasa Melayu" shrinks a little on 320 px phones with large text.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? AppColors.brandGreen : colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 12.5),
+    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: GamePressable(
+        onTap: onTap,
+        semanticLabel: label,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: GameMotion.of(context, GameMotion.press),
+          margin: EdgeInsets.only(top: selected && pressed ? 2 : 0, bottom: selected && !pressed ? 3 : (selected ? 1 : 3)),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+          decoration: BoxDecoration(
+            color: selected ? fill : colors.cardBackground,
+            gradient: selected
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.lerp(fill, Colors.white, 0.16)!, fill],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? Colors.white.withValues(alpha: 0.3) : colors.cardBorder, width: 1.5),
+            boxShadow: selected ? [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: Offset(0, pressed ? 1 : 3))] : null,
+          ),
+          // One line; "Bahasa Melayu" shrinks a little on 320 px phones with large text.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: selected ? Colors.white : colors.textSecondary, fontWeight: FontWeight.w900, fontSize: 13),
+            ),
           ),
         ),
       ),

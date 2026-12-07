@@ -14,8 +14,11 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/game_header.dart';
+import '../widgets/event_bits.dart' show formatCount;
+import '../widgets/game_empty_state.dart';
 import '../widgets/game_error_state.dart';
 import '../utils/friendly_error.dart';
+import 'quests_screen.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
   final now = DateTime.now();
@@ -128,7 +131,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
           GameHeader(
             title: 'Quest History',
             onBack: () => Navigator.of(context).pop(),
-            subtitle: '${_stats.questsCompletedCount} quests completed · ${_stats.totalPoints} pts earned',
+            subtitle: '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed · ${formatCount(_stats.totalPoints)} pts earned',
           ),
           Expanded(
             child: _isLoading
@@ -136,8 +139,14 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                 : _error != null
                     ? GameErrorState(message: _error!, onRetry: _load)
                     : _entries.isEmpty
-                        ? Center(
-                            child: Text('No quests completed yet.', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
+                        ? GameEmptyState(
+                            icon: Icons.track_changes_rounded,
+                            tone: AppColors.brandGreen,
+                            title: 'No quests completed yet',
+                            message: 'Every quest you finish shows up here, with the XP and points it gave you.',
+                            actionLabel: 'Find a quest',
+                            actionIcon: Icons.explore_rounded,
+                            onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
@@ -186,67 +195,102 @@ class _HistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cover = entry.cover;
 
-    // Level 3 (calm): a flat row; the quest's photo (or theme artwork) is
-    // its only colour.
+    // Level 3 (calm): a flat row. The quest's photo (or theme artwork),
+    // with a done tick, and the reward pills are its colour.
     return GameCard.calm(
       padding: const EdgeInsets.all(12),
+      semanticLabel: '${entry.name}. Completed ${formatHistoryTimestamp(entry.completedAt)}. '
+          '${entry.xp} XP and ${formatCount(entry.points)} points.',
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              width: 52,
-              height: 52,
-              child: CampusArtwork(
-                theme: entry.theme,
-                seed: CampusArtwork.seedOf('${entry.name}${entry.completedAt.millisecondsSinceEpoch}'),
-                photo: cover,
-                iconSize: 26,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: CampusArtwork(
+                    theme: entry.theme,
+                    seed: CampusArtwork.seedOf('${entry.name}${entry.completedAt.millisecondsSinceEpoch}'),
+                    photo: cover,
+                    iconSize: 28,
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                right: -5,
+                bottom: -5,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
+                  child: Icon(Icons.check_circle_rounded, size: 18, color: colors.successText),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                Text(
+                  entry.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, height: 1.2, color: colors.textPrimary),
+                ),
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Icon(Icons.access_time, size: 12, color: colors.iconMuted),
+                    Icon(Icons.schedule_rounded, size: 13, color: colors.textSecondary),
                     const SizedBox(width: 4),
                     Flexible(
-                      child: Text(formatHistoryTimestamp(entry.completedAt), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                      child: Text(
+                        formatHistoryTimestamp(entry.completedAt),
+                        style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 7),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 2,
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bolt, size: 13, color: colors.xpText),
-                        const SizedBox(width: 3),
-                        Text('+${entry.xp} XP', style: TextStyle(color: colors.xpText, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.star, size: 13, color: colors.pointsText),
-                        const SizedBox(width: 3),
-                        Text('+${entry.points} pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                      ],
-                    ),
+                    _RewardPill(icon: Icons.bolt_rounded, label: '+${formatCount(entry.xp)} XP', ink: colors.xpText, wash: colors.xpBackground),
+                    _RewardPill(icon: Icons.star_rounded, label: '+${formatCount(entry.points)} pts', ink: colors.pointsText, wash: colors.pointsBackground),
                   ],
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "+50 XP", "+100 pts": a reward as a small pill in its game colour.
+class _RewardPill extends StatelessWidget {
+  const _RewardPill({required this.icon, required this.label, required this.ink, required this.wash});
+  final IconData icon;
+  final String label;
+  final Color ink;
+  final Color wash;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
+      decoration: BoxDecoration(color: wash, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: ink),
+          const SizedBox(width: 3),
+          Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 12)),
         ],
       ),
     );
