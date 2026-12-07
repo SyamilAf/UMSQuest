@@ -14,6 +14,7 @@ import '../widgets/game_card.dart';
 import '../widgets/game_error_state.dart';
 import 'event_leaderboard_screen.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// The Events tab of the leaderboard: seasonal / time-limited leaderboards
 /// this player can take part in -- live, coming up, and past results.
@@ -109,7 +110,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(color: colors.warningBackground, shape: BoxShape.circle, border: Border.all(color: colors.warningBorder)),
-                child: Icon(Icons.event_rounded, size: 30, color: colors.warningText),
+                child: AppIcon(Icons.event_rounded, size: 30, color: colors.warningText),
               ),
             ),
             const SizedBox(height: 14),
@@ -268,13 +269,13 @@ class LeaderboardEventCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: colors.iconMuted),
+              AppIcon(Icons.chevron_right_rounded, color: colors.iconMuted),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(Icons.calendar_today_rounded, size: 13, color: colors.textSecondary),
+              AppIcon(Icons.calendar_today_rounded, size: 13, color: colors.textSecondary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -296,7 +297,7 @@ class LeaderboardEventCard extends StatelessWidget {
               decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
-                  Icon(Icons.person_rounded, size: 15, color: colors.accentText),
+                  AppIcon(Icons.person_rounded, size: 15, color: colors.accentText),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(mine, style: TextStyle(color: colors.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
@@ -309,7 +310,7 @@ class LeaderboardEventCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.emoji_events_rounded, size: 15, color: AppColors.treasureGoldDeep),
+                const AppIcon(Icons.emoji_events_rounded, size: 15, color: AppColors.treasureGoldDeep),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -347,7 +348,7 @@ class _PrizePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.card_giftcard_rounded, size: 13, color: AppColors.treasureInk),
+          const AppIcon(Icons.card_giftcard_rounded, size: 13, color: AppColors.treasureInk),
           const SizedBox(width: 5),
           Flexible(
             child: Text(label, style: const TextStyle(color: AppColors.treasureInk, fontSize: 11.5, fontWeight: FontWeight.w800)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/app_icon.dart';
 
 class AccountTypeScreen extends StatelessWidget {
   const AccountTypeScreen({
@@ -168,7 +169,7 @@ class _ChoiceCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
                 ),
-                child: Icon(icon, color: Colors.white, size: 28),
+                child: AppIcon(icon, color: Colors.white, size: 28),
               ),
               SizedBox(width: compact ? 10 : 14),
               Expanded(
@@ -192,7 +193,7 @@ class _ChoiceCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: Icon(Icons.chevron_right_rounded, color: accent, size: 22),
+                child: AppIcon(Icons.chevron_right_rounded, color: accent, size: 22),
               ),
             ],
           ),

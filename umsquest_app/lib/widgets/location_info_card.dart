@@ -10,6 +10,7 @@ import '../services/locations_service.dart';
 import '../theme/app_colors.dart';
 import 'game_button.dart';
 import 'map_card.dart';
+import 'app_icon.dart';
 
 /// The information card shown when a building/landmark marker is tapped.
 /// Everything on it comes from the admin portal's Location Management:
@@ -164,7 +165,7 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
 
         Row(
           children: [
-            Icon(category.icon, size: 15, color: AppColors.brandGreen),
+            AppIcon(category.icon, size: 15, color: AppColors.brandGreen),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -272,7 +273,7 @@ class _MetaRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: colors.textSecondary),
+          AppIcon(icon, size: 15, color: colors.textSecondary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(text, style: TextStyle(fontSize: 13, color: colors.textSecondary, height: 1.3)),
@@ -302,7 +303,7 @@ class _TagChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isEco) ...[
-            const Icon(Icons.eco, size: 13, color: AppColors.brandGreenBright),
+            const AppIcon(Icons.eco, size: 13, color: AppColors.brandGreenBright),
             const SizedBox(width: 4),
           ],
           Text(
@@ -337,7 +338,7 @@ class _QuestRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   completed ? Icons.check_circle : Icons.flag,
                   size: 18,
                   color: completed ? AppColors.brandGreenBright : AppColors.brandGreen,
@@ -359,7 +360,7 @@ class _QuestRow extends StatelessWidget {
                 ),
                 if (onTap != null) ...[
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 18, color: colors.textMuted),
+                  AppIcon(Icons.chevron_right, size: 18, color: colors.textMuted),
                 ],
               ],
             ),
@@ -386,7 +387,7 @@ class _PhotoCountBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.photo_library_outlined, size: 14, color: Colors.white),
+          const AppIcon(Icons.photo_library_outlined, size: 14, color: Colors.white),
           const SizedBox(width: 4),
           Text(
             '$count',

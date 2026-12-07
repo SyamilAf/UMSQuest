@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icon.dart';
 
 /// A screen's name on a ribbon with folded, notched ends ("Player Profile",
 /// "Quest Details"), for the top of a header that sits on a picture or the
@@ -32,7 +33,7 @@ class GameRibbon extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 15, color: Colors.white),
+                  AppIcon(icon, size: 15, color: Colors.white),
                   const SizedBox(width: 6),
                   Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
                 ],

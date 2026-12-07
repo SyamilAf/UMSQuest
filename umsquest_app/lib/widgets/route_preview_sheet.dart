@@ -7,6 +7,7 @@ import '../services/route_selection.dart';
 import '../services/travel_mode_prefs.dart';
 import '../theme/app_colors.dart';
 import 'travel_mode_look.dart';
+import 'app_icon.dart';
 
 export '../services/route_selection.dart';
 export 'travel_mode_look.dart';
@@ -139,7 +140,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(color: colors.cardBackgroundSubtle, shape: BoxShape.circle),
-                            child: Icon(widget.destinationIcon, color: AppColors.brandGreen, size: 22),
+                            child: AppIcon(widget.destinationIcon, color: AppColors.brandGreen, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -162,7 +163,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                           IconButton(
                             onPressed: widget.onCancel,
                             tooltip: 'Cancel',
-                            icon: Icon(Icons.close_rounded, color: colors.textSecondary),
+                            icon: AppIcon(Icons.close_rounded, color: colors.textSecondary),
                           ),
                         ],
                       ),
@@ -208,7 +209,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                 child: ElevatedButton.icon(
                   onPressed: route == null ? null : () => _start(route),
                   icon: !loading
-                      ? const Icon(Icons.navigation_rounded, color: Colors.white, size: 20)
+                      ? const AppIcon(Icons.navigation_rounded, color: Colors.white, size: 20)
                       : const SizedBox(
                           width: 18,
                           height: 18,
@@ -326,7 +327,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                     // The trip is by bike, even though this part is on foot.
                     TravelModePrefs.saveStarted(TravelMode.cycling);
                   },
-                  icon: const Icon(Icons.directions_walk_rounded, size: 18),
+                  icon: const AppIcon(Icons.directions_walk_rounded, size: 18),
                   label: const Text('Go there first', style: TextStyle(fontWeight: FontWeight.w800)),
                   style: TextButton.styleFrom(
                     foregroundColor: colors.successText,
@@ -446,7 +447,7 @@ class _RouteCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
                   size: 20,
                   color: selected ? AppColors.brandGreen : colors.iconMuted,
@@ -478,7 +479,7 @@ class _RouteCard extends StatelessWidget {
                         Row(
                           children: [
                             if (route.usesShortcuts) ...[
-                              Icon(
+                              AppIcon(
                                 route.shortcutParts.any((p) => p.isStairs) ? Icons.stairs_rounded : Icons.route_rounded,
                                 size: 14,
                                 color: colors.successText,
@@ -664,7 +665,7 @@ class _ModeChip extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(mode.icon, size: 20, color: selected ? Colors.white : AppColors.brandGreen),
+                        AppIcon(mode.icon, size: 20, color: selected ? Colors.white : AppColors.brandGreen),
                         const SizedBox(width: 4),
                         Text(
                           mode.label,
@@ -710,7 +711,7 @@ class _Note extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: foreground),
+              AppIcon(icon, size: 18, color: foreground),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'app_layout.dart';
 import 'campus_artwork.dart';
+import 'app_icon.dart';
 
 /// The header at the top of every game screen (DESIGN.md, "App header"):
 /// the theme's forest-to-deep-sea gradient with soft contour lines (seeded
@@ -160,7 +161,7 @@ class GameHeaderButton extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
         ),
-        child: Icon(icon, color: Colors.white, size: 20),
+        child: AppIcon(icon, color: Colors.white, size: 20),
       ),
     );
   }
@@ -191,7 +192,7 @@ class GameHeaderTextButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
+          if (icon != null) ...[AppIcon(icon, size: 18), const SizedBox(width: 6)],
           Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
         ],
       ),

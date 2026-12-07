@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
+import 'app_icon.dart';
 
 /// One choice in [GameTabs].
 class GameTab<T> {
@@ -140,7 +141,7 @@ class _TabButton extends StatelessWidget {
                       TweenAnimationBuilder<Color?>(
                         tween: ColorTween(end: color),
                         duration: duration,
-                        builder: (context, value, _) => Icon(icon, size: 15, color: value),
+                        builder: (context, value, _) => AppIcon(icon, size: 15, color: value),
                       ),
                       const SizedBox(width: 5),
                     ],

@@ -11,6 +11,7 @@ import 'campus_artwork.dart';
 import 'game_button.dart';
 import 'game_card.dart';
 import 'game_sparkle.dart';
+import 'app_icon.dart';
 
 // The game's reward moments (DESIGN.md, "Reward Moments"). The celebration
 // is scaled to the reward:
@@ -66,7 +67,7 @@ class _GainChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: foreground),
+          AppIcon(icon, size: 15, color: foreground),
           const SizedBox(width: 4),
           Text(text, style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 13)),
         ],
@@ -265,7 +266,7 @@ class _CheckMedallion extends StatelessWidget {
           colors: [AppColors.treasureGoldLight, AppColors.treasureGoldDeep],
         ),
       ),
-      child: Icon(Icons.check_rounded, color: AppColors.treasureInk, size: size * 0.58),
+      child: AppIcon(Icons.check_rounded, color: AppColors.treasureInk, size: size * 0.58),
     );
   }
 }

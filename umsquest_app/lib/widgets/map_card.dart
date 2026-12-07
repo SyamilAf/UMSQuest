@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'app_icon.dart';
 
 /// The base for everything that floats over the campus map (DESIGN.md,
 /// "Map cards"): the card colour of the current mode (so at night the map
@@ -104,7 +105,7 @@ class MapThumb extends StatelessWidget {
         child: image ??
             ColoredBox(
               color: colors.successBackground,
-              child: Icon(icon, color: colors.accentText, size: size * 0.44),
+              child: AppIcon(icon, color: colors.accentText, size: size * 0.44),
             ),
       ),
     );

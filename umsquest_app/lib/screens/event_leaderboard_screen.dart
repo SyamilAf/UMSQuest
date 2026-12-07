@@ -15,6 +15,7 @@ import '../widgets/player_profile_dialog.dart';
 import '../widgets/game_header.dart';
 import '../widgets/game_progress_bar.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 const int _pageSize = 50;
 
@@ -269,7 +270,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: AppColors.brandGreen),
+              AppIcon(icon, size: 18, color: AppColors.brandGreen),
               const SizedBox(width: 10),
               Expanded(child: Text(text, style: TextStyle(color: colors.textPrimary, fontSize: 13, height: 1.35))),
             ],
@@ -404,7 +405,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
               padding: const EdgeInsets.only(top: 10),
               child: Column(
                 children: [
-                  Icon(r.rank == 1 ? Icons.emoji_events : Icons.military_tech, color: color, size: 20),
+                  AppIcon(r.rank == 1 ? Icons.emoji_events : Icons.military_tech, color: color, size: 20),
                   const SizedBox(height: 4),
                   Text('#${r.rank}', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13)),
                 ],

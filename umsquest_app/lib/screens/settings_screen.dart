@@ -21,6 +21,7 @@ import 'feedback_screen.dart';
 import 'legal_screen.dart';
 import 'my_feedback_screen.dart';
 import 'profile_visibility_screen.dart';
+import '../widgets/app_icon.dart';
 
 /// The Settings screen: Account, Privacy, Preferences, About, then Sign
 /// Out. Per explicit instruction, Sign Out, Account Information, Change
@@ -82,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: Icon(Icons.warning_amber_rounded, color: AppColors.of(dialogContext).warningText, size: 32),
+        icon: AppIcon(Icons.warning_amber_rounded, color: AppColors.of(dialogContext).warningText, size: 32),
         title: const Text('You\'ll lose your guest progress'),
         content: const Text(
           'You are playing as a guest, so your points, badges and photos aren\'t saved to an account. '
@@ -381,7 +382,7 @@ class _RowIcon extends StatelessWidget {
         color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(11),
       ),
-      child: Icon(icon, color: colors.accentText, size: 19),
+      child: AppIcon(icon, color: colors.accentText, size: 19),
     );
   }
 }
@@ -423,7 +424,7 @@ class _SettingsRow extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackgroundSubtle),
-                child: Icon(Icons.chevron_right_rounded, size: 19, color: colors.textSecondary),
+                child: AppIcon(Icons.chevron_right_rounded, size: 19, color: colors.textSecondary),
               ),
             ],
           ),

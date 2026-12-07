@@ -17,6 +17,7 @@ import 'profile_banner.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
 import 'game_stat_tile.dart';
+import 'app_icon.dart';
 
 /// Opens the player popup for a leaderboard entry (DESIGN.md, "Player
 /// popup"): it pops in (easeOutBack, 300 ms; a fade with reduce motion)
@@ -253,7 +254,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
             decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
-                Icon(Icons.lock_outline_rounded, size: 20, color: colors.textSecondary),
+                AppIcon(Icons.lock_outline_rounded, size: 20, color: colors.textSecondary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -417,7 +418,7 @@ class _Header extends StatelessWidget {
                         backgroundColor: Colors.black.withValues(alpha: 0.18),
                         minimumSize: const Size(40, 40),
                       ),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                      icon: const AppIcon(Icons.close_rounded, color: Colors.white, size: 22),
                     ),
                   ],
                 ),
@@ -729,7 +730,7 @@ class _HeaderChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: foreground),
+          AppIcon(icon, size: 14, color: foreground),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -819,7 +820,7 @@ class _EmptySlot extends StatelessWidget {
           color: colors.cardBackgroundSubtle,
           border: Border.all(color: colors.cardBorder, width: 2),
         ),
-        child: loading ? null : Icon(Icons.lock_rounded, size: 20, color: colors.iconMuted),
+        child: loading ? null : AppIcon(Icons.lock_rounded, size: 20, color: colors.iconMuted),
       ),
     );
   }
@@ -855,7 +856,7 @@ class _AllBadgesSheet extends StatelessWidget {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     tooltip: 'Close',
-                    icon: Icon(Icons.close_rounded, color: colors.textSecondary),
+                    icon: AppIcon(Icons.close_rounded, color: colors.textSecondary),
                   ),
                 ],
               ),

@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// Change Password, as a real two-stage flow:
 ///   1. Verify the CURRENT password for real (Firebase has no separate
@@ -143,7 +144,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               width: 64,
               height: 64,
               decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(999)),
-              child: Icon(Icons.mail_outline, color: AppColors.brandGreen, size: 30),
+              child: AppIcon(Icons.mail_outline, color: AppColors.brandGreen, size: 30),
             ),
             const SizedBox(height: 18),
             Text('Reset link sent', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: colors.textPrimary), textAlign: TextAlign.center),

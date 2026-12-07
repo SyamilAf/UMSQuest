@@ -5,6 +5,7 @@ import '../theme/game_motion.dart';
 import 'count_up_text.dart';
 import 'event_bits.dart' show formatCount;
 import 'game_pressable.dart';
+import 'app_icon.dart';
 
 /// A raised tile with a 3D coin (DESIGN.md, "Stat tile"): Profile's stats,
 /// the dashboard hero's stats and its shortcuts. A wash of [gem] lit from
@@ -234,7 +235,7 @@ class GameCoin extends StatelessWidget {
                 ),
               )
             else
-              Icon(
+              AppIcon(
                 icon,
                 size: size * 0.53,
                 color: gold ? AppColors.treasureInk : Colors.white,

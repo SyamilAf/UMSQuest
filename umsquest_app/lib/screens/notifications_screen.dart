@@ -28,6 +28,7 @@ import 'quest_history_screen.dart' show formatHistoryTimestamp;
 import 'quests_screen.dart';
 import 'rewards_screen.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 class _CategoryStyle {
   final IconData icon;
@@ -315,7 +316,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: colors.textSecondary),
+          AppIcon(icon, size: 14, color: colors.textSecondary),
           const SizedBox(width: 4),
           Flexible(
             child: Text(text.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
@@ -362,7 +363,7 @@ class _NotificationRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: style.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                child: Icon(style.icon, color: style.inkOn(surface, tint: 0.14), size: 20),
+                child: AppIcon(style.icon, color: style.inkOn(surface, tint: 0.14), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -457,7 +458,7 @@ class _AnnouncementSheet extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(style.icon, size: 14, color: style.inkOn(colors.cardBackground, tint: 0.12)),
+                      AppIcon(style.icon, size: 14, color: style.inkOn(colors.cardBackground, tint: 0.12)),
                       const SizedBox(width: 4),
                       Text(style.label, style: TextStyle(color: style.inkOn(colors.cardBackground, tint: 0.12), fontSize: 11.5, fontWeight: FontWeight.w800)),
                     ],
@@ -465,7 +466,7 @@ class _AnnouncementSheet extends StatelessWidget {
                 ),
                 if (item.pinned) ...[
                   const SizedBox(width: 8),
-                  Icon(Icons.push_pin, size: 14, color: colors.textMuted),
+                  AppIcon(Icons.push_pin, size: 14, color: colors.textMuted),
                 ],
               ],
             ),

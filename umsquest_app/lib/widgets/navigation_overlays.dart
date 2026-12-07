@@ -10,6 +10,7 @@ import 'app_layout.dart';
 import 'game_button.dart';
 import 'map_card.dart';
 import 'user_avatar.dart';
+import 'app_icon.dart';
 
 /// On-map panels for navigation mode: the "Head to ..." banner, the
 /// distance card, the "nearby" place card, the "Location Discovered!"
@@ -86,11 +87,11 @@ class NavigationBanner extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                   )
                 : nearby
-                    ? const Icon(Icons.flag_rounded, color: AppColors.treasureInk, size: 24)
+                    ? const AppIcon(Icons.flag_rounded, color: AppColors.treasureInk, size: 24)
                     : AnimatedRotation(
                         turns: arrowDegrees / 360,
                         duration: GameMotion.of(context, GameMotion.reward),
-                        child: const Icon(Icons.navigation_rounded, color: Colors.white, size: 26),
+                        child: const AppIcon(Icons.navigation_rounded, color: Colors.white, size: 26),
                       ),
           ),
           const SizedBox(width: 12),
@@ -109,7 +110,7 @@ class NavigationBanner extends StatelessWidget {
                 Row(
                   children: [
                     if (modeIcon != null) ...[
-                      Icon(modeIcon, size: 15, color: Colors.white.withValues(alpha: 0.85)),
+                      AppIcon(modeIcon, size: 15, color: Colors.white.withValues(alpha: 0.85)),
                       const SizedBox(width: 4),
                     ],
                     Flexible(
@@ -128,7 +129,7 @@ class NavigationBanner extends StatelessWidget {
           if (menuActions.isNotEmpty)
             PopupMenuButton<int>(
               tooltip: 'More options',
-              icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+              icon: const AppIcon(Icons.more_vert_rounded, color: Colors.white),
               onSelected: (index) => menuActions[index].onTap(),
               itemBuilder: (context) => [
                 for (var i = 0; i < menuActions.length; i++)
@@ -136,7 +137,7 @@ class NavigationBanner extends StatelessWidget {
                     value: i,
                     child: Row(
                       children: [
-                        Icon(menuActions[i].icon, size: 20, color: colors.accentText),
+                        AppIcon(menuActions[i].icon, size: 20, color: colors.accentText),
                         const SizedBox(width: 12),
                         Text(menuActions[i].label),
                       ],
@@ -147,7 +148,7 @@ class NavigationBanner extends StatelessWidget {
           IconButton(
             tooltip: 'End navigation',
             onPressed: onClose,
-            icon: const Icon(Icons.close_rounded, color: Colors.white),
+            icon: const AppIcon(Icons.close_rounded, color: Colors.white),
           ),
         ],
       ),
@@ -181,7 +182,7 @@ class NavDistanceCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: colors.accentText, size: 28),
+          AppIcon(icon, color: colors.accentText, size: 28),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
@@ -257,7 +258,7 @@ class NearbyPlaceCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(icon, size: 15, color: colors.accentText),
+                        AppIcon(icon, size: 15, color: colors.accentText),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
@@ -267,7 +268,7 @@ class NearbyPlaceCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Icon(Icons.near_me_rounded, size: 14, color: colors.textSecondary),
+                        AppIcon(Icons.near_me_rounded, size: 14, color: colors.textSecondary),
                         const SizedBox(width: 3),
                         Text(distance, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.textSecondary)),
                       ],
@@ -545,7 +546,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                                               ? Image.memory(widget.thumb!, fit: BoxFit.cover)
                                               : Container(
                                                   color: const Color(0xFFE3F6ED),
-                                                  child: Icon(widget.icon, color: AppColors.brandGreen, size: 80),
+                                                  child: AppIcon(widget.icon, color: AppColors.brandGreen, size: 80),
                                                 ),
                                         ),
                                       ),
@@ -589,7 +590,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.star_rounded, color: Color(0xFFFFD45C), size: 26),
+                                const AppIcon(Icons.star_rounded, color: Color(0xFFFFD45C), size: 26),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(

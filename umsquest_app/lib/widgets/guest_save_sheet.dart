@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
 import 'auth_widgets.dart';
 import 'link_google_dialog.dart';
+import 'app_icon.dart';
 
 /// "Save your progress" for guests: links Google or email/password to the
 /// guest account (same uid, nothing lost). Opened from the first-quest
@@ -37,7 +38,7 @@ Future<void> _offerSwitchToExisting(BuildContext context, AuthService auth, Gues
     context: context,
     builder: (dialogContext) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
+      icon: const AppIcon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
       title: const Text('Account already exists'),
       content: Text(
         '$what already has a UMSQuest account, so your guest progress can\'t be saved to it '
@@ -98,7 +99,7 @@ Future<void> maybePromptGuestSave(BuildContext context, {required int questsComp
     context: context,
     builder: (dialogContext) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.emoji_events_outlined, color: kBrandGreen, size: 32),
+      icon: const AppIcon(Icons.emoji_events_outlined, color: kBrandGreen, size: 32),
       title: const Text('Nice work, explorer!'),
       content: const Text(
         'You completed your first quest. Save your progress with Google or an email so your points and badges '

@@ -8,6 +8,7 @@ import 'game_button.dart';
 import 'game_card.dart';
 import 'game_pressable.dart';
 import 'game_progress_bar.dart';
+import 'app_icon.dart';
 import 'game_stat_tile.dart' show GameCoin;
 
 /// One player from #4 down (DESIGN.md, "Leaderboard rows"; Level 2): a
@@ -205,7 +206,7 @@ class PrizeBanner extends StatelessWidget {
                   ),
                   border: Border.all(color: AppColors.treasureGoldDeep, width: 1.5),
                 ),
-                child: const Icon(Icons.card_giftcard_rounded, color: AppColors.treasureInk, size: 22),
+                child: const AppIcon(Icons.card_giftcard_rounded, color: AppColors.treasureInk, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(

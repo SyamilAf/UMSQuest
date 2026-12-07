@@ -33,6 +33,7 @@ import 'quests_screen.dart';
 import 'rewards_screen.dart';
 import 'settings_screen.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 /// The Profile screen, reached from the bottom nav's "Profile" tab --
 /// shows real, live stats (points/quests/badges/streak all genuinely
@@ -234,7 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text('View All', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12.5)),
-                              Icon(Icons.chevron_right_rounded, size: 20, color: colors.accentText),
+                              AppIcon(Icons.chevron_right_rounded, size: 20, color: colors.accentText),
                             ],
                           ),
                           onTap: () => Navigator.of(context).push(

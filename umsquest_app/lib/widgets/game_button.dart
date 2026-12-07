@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'game_sparkle.dart';
+import 'app_icon.dart';
 
 enum _GameButtonKind { primary, secondary, compact, gold, hero, onHeader, danger }
 
@@ -219,7 +220,7 @@ class _GameButtonState extends State<GameButton> {
             child: CircularProgressIndicator(strokeWidth: 2, color: style.label),
           )
         : gold && widget.iconOnly
-            ? Icon(widget.icon, size: 20, color: style.label)
+            ? AppIcon(widget.icon, size: 20, color: style.label)
             : _Label(
                 label: widget.label,
                 icon: widget.completed ? Icons.check_circle : widget.icon,
@@ -480,16 +481,16 @@ class _Label extends StatelessWidget {
       // Icon, label, chevron: the label centred, the chevron at the end.
       return Row(
         children: [
-          if (icon != null) Icon(icon, size: 24, color: color) else const SizedBox(width: 24),
+          if (icon != null) AppIcon(icon, size: 24, color: color) else const SizedBox(width: 24),
           const SizedBox(width: 10),
           Expanded(child: text),
           const SizedBox(width: 10),
-          if (trailing != null) Icon(trailing, size: 24, color: color) else const SizedBox(width: 24),
+          if (trailing != null) AppIcon(trailing, size: 24, color: color) else const SizedBox(width: 24),
         ],
       );
     }
     if (icon == null) return shown;
-    final glyph = Icon(icon, size: big ? 18 : (compact ? 15 : 19), color: color);
+    final glyph = AppIcon(icon, size: big ? 18 : (compact ? 15 : 19), color: color);
     final gap = SizedBox(width: compact ? 5 : 8);
     return Row(
       mainAxisSize: MainAxisSize.min,

@@ -6,6 +6,7 @@ import 'campus_artwork.dart';
 import 'campus_theme.dart';
 import 'game_button.dart';
 import 'game_card.dart';
+import 'app_icon.dart';
 
 /// The quest card used both on the dashboard's "Today's Quests" and the
 /// full Quests tab list -- one shared widget so the two never drift apart
@@ -301,9 +302,9 @@ class _Picture extends StatelessWidget {
                   ? const CircleAvatar(
                       radius: 17,
                       backgroundColor: Colors.white,
-                      child: Icon(Icons.check_circle, color: AppColors.brandGreenBright, size: 30),
+                      child: AppIcon(Icons.check_circle, color: AppColors.brandGreenBright, size: 30),
                     )
-                  : const Icon(Icons.lock_rounded, color: Colors.white, size: 26),
+                  : const AppIcon(Icons.lock_rounded, color: Colors.white, size: 26),
             ),
           ),
       ],
@@ -324,7 +325,7 @@ class _Reward extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: iconColor),
+        AppIcon(icon, size: 16, color: iconColor),
         const SizedBox(width: 3),
         Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
       ],
@@ -355,7 +356,7 @@ class _StatePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: fg),
+          AppIcon(icon, size: 16, color: fg),
           const SizedBox(width: 6),
           Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 13.5)),
         ],
@@ -381,7 +382,7 @@ class _Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: foreground),
+            AppIcon(icon, size: 12, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(label, style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w800)),

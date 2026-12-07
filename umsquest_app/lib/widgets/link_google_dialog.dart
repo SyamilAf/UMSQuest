@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import 'auth_widgets.dart';
+import 'app_icon.dart';
 
 /// "This email already has a UMSQuest account with a password": asks for
 /// that password, then connects Google to the same account. Shown on the
@@ -63,7 +64,7 @@ class _LinkGoogleDialogState extends State<_LinkGoogleDialog> {
 
     return AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.link_rounded, color: kBrandGreen, size: 32),
+      icon: const AppIcon(Icons.link_rounded, color: kBrandGreen, size: 32),
       title: const Text('Connect Google to your account'),
       content: SingleChildScrollView(
         child: Column(

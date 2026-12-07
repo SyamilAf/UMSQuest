@@ -45,6 +45,7 @@ import 'memory_album_screen.dart';
 import 'unlocked_quests_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 const _categories = ['All', 'Exploration', 'Eco', 'Academic', 'Special'];
 
@@ -1104,14 +1105,14 @@ class _RewardThumb extends StatelessWidget {
                 margin: const EdgeInsets.all(3),
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                child: Icon(Icons.lock, size: 12, color: colors.iconMuted),
+                child: AppIcon(Icons.lock, size: 12, color: colors.iconMuted),
               ),
             ),
           ],
         );
       }
     } else {
-      child = Icon(locked ? Icons.lock : style.icon, color: locked ? colors.iconMuted : Colors.white, size: size * 0.42);
+      child = AppIcon(locked ? Icons.lock : style.icon, color: locked ? colors.iconMuted : Colors.white, size: size * 0.42);
     }
     // Raised like the coins: lit from the top, on a darker edge.
     final base = bytes != null ? colors.cardBackgroundSubtle : (locked ? colors.progressTrack : style.background);
@@ -1378,7 +1379,7 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.celebration_rounded, size: 16, color: colors.warningText),
+                AppIcon(Icons.celebration_rounded, size: 16, color: colors.warningText),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),

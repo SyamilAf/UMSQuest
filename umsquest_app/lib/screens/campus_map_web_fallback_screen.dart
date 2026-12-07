@@ -38,6 +38,7 @@ import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// The FLAT web campus map, used only when the 3D map (CampusMapWebScreen,
 /// Mapbox GL JS) can't run: no WebGL, or GL JS didn't load. Shown by
@@ -846,7 +847,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
+            const AppIcon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Expanded(child: Text(_travelMode.keepScreenOpenText)),
           ],
@@ -1366,7 +1367,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                             backgroundColor: colors.cardBackground,
                             foregroundColor: AppColors.brandGreen,
                             onPressed: () => Navigator.of(context).pop(),
-                            child: const Icon(Icons.arrow_back),
+                            child: const AppIcon(Icons.arrow_back),
                           ),
                         const Spacer(),
                         if (_mapQuests.isNotEmpty)
@@ -1447,7 +1448,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                   foregroundColor: AppColors.brandGreen,
                   onPressed: _showRouteOverview,
                   tooltip: 'See the whole route',
-                  child: const Icon(Icons.alt_route_rounded),
+                  child: const AppIcon(Icons.alt_route_rounded),
                 ),
               ),
             Positioned(
@@ -1461,7 +1462,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 tooltip: navigating ? 'Follow me' : 'My location',
                 child: _isLocating
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(navigating ? Icons.navigation_rounded : Icons.my_location),
+                    : AppIcon(navigating ? Icons.navigation_rounded : Icons.my_location),
               ),
             ),
           ],

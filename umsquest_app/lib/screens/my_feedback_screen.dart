@@ -9,6 +9,7 @@ import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import 'feedback_screen.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -149,7 +150,7 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
                                 padding: const EdgeInsets.all(32),
                                 children: [
                                   const SizedBox(height: 40),
-                                  Icon(Icons.forum_outlined, size: 48, color: colors.iconMuted),
+                                  AppIcon(Icons.forum_outlined, size: 48, color: colors.iconMuted),
                                   const SizedBox(height: 12),
                                   Text(
                                     'You haven\'t sent any feedback yet.',
@@ -215,7 +216,7 @@ class _FeedbackCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(12)),
-              child: Icon(type.icon, color: AppColors.brandGreen, size: 20),
+              child: AppIcon(type.icon, color: AppColors.brandGreen, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -229,7 +230,7 @@ class _FeedbackCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Icon(Icons.reply, size: 15, color: AppColors.brandGreen),
+                        AppIcon(Icons.reply, size: 15, color: AppColors.brandGreen),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
@@ -287,7 +288,7 @@ class _FeedbackDetailSheet extends StatelessWidget {
             ),
             Row(
               children: [
-                Icon(type.icon, color: AppColors.brandGreen, size: 18),
+                AppIcon(type.icon, color: AppColors.brandGreen, size: 18),
                 const SizedBox(width: 6),
                 Expanded(child: Text(type.label, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700))),
                 const SizedBox(width: 8),
@@ -316,7 +317,7 @@ class _FeedbackDetailSheet extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: i < current
-                              ? const Icon(Icons.check, size: 15, color: Colors.white)
+                              ? const AppIcon(Icons.check, size: 15, color: Colors.white)
                               : Text(
                                   '${i + 1}',
                                   style: TextStyle(
@@ -362,7 +363,7 @@ class _FeedbackDetailSheet extends StatelessWidget {
                     Row(
                       children: List.generate(
                         5,
-                        (i) => Icon(i < item.rating! ? Icons.star : Icons.star_border, size: 18, color: i < item.rating! ? AppColors.brandGold : colors.iconMuted),
+                        (i) => AppIcon(i < item.rating! ? Icons.star : Icons.star_border, size: 18, color: i < item.rating! ? AppColors.brandGold : colors.iconMuted),
                       ),
                     ),
                   ],
@@ -434,7 +435,7 @@ class _RelatedPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: colors.textSecondary),
+          AppIcon(icon, size: 14, color: colors.textSecondary),
           const SizedBox(width: 4),
           Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700))),
         ],

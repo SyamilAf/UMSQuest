@@ -9,6 +9,7 @@ import 'game_card.dart';
 import 'game_pressable.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
+import 'app_icon.dart';
 
 /// One player standing on the podium.
 class PodiumPlace {
@@ -285,7 +286,7 @@ class _OpenSpot extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.1),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
                 ),
-                child: Icon(Icons.person_add_alt_1_rounded, color: Colors.white.withValues(alpha: 0.7), size: size * 0.42),
+                child: AppIcon(Icons.person_add_alt_1_rounded, color: Colors.white.withValues(alpha: 0.7), size: size * 0.42),
               ),
             ),
           ),

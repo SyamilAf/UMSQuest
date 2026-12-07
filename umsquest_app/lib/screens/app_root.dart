@@ -12,6 +12,7 @@ import 'login_screen.dart';
 import 'splash_screen.dart';
 import 'student_register_screen.dart';
 import 'visitor_register_screen.dart';
+import '../widgets/app_icon.dart';
 
 enum _AuthScreen { login, chooseType, studentRegister, visitorRegister, forgotPassword }
 
@@ -71,7 +72,7 @@ class _AppRootState extends State<AppRoot> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: Icon(Icons.manage_accounts_outlined, color: AppColors.brandGreen, size: 32),
+        icon: AppIcon(Icons.manage_accounts_outlined, color: AppColors.brandGreen, size: 32),
         title: Text(notice.$1),
         content: Text(notice.$2),
         actions: [
@@ -108,7 +109,7 @@ class _AppRootState extends State<AppRoot> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: Icon(Icons.school_rounded, color: AppColors.brandGreen, size: 32),
+        icon: AppIcon(Icons.school_rounded, color: AppColors.brandGreen, size: 32),
         title: const Text('Register as a UMS Student'),
         content: Text(
           'UMS Student accounts are created with your @iluv.ums.edu.my student email. '
@@ -157,7 +158,7 @@ class _AppRootState extends State<AppRoot> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: Icon(
+        icon: AppIcon(
           isRemoved ? Icons.person_off_outlined : Icons.block_rounded,
           color: AppColors.of(dialogContext).errorText,
           size: 32,

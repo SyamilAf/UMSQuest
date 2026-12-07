@@ -539,6 +539,7 @@ One shared set, used everywhere. A new effect is added once as a shared widget o
 - **Do** read app chrome colours from `AppColors.of(context)` getters and add any new token there with its light and dark values, rather than hardcoding hex in a screen.
 - **Do** use `AppColors.brandGreen` and the header gradient getters wherever the App Theme should apply, so a theme reward re-colours them.
 - **Do** keep the app's design identical on Android and the PWA; it is one Flutter codebase drawing to a canvas.
+- **Do** draw every icon with `AppIcon` (`umsquest_app/lib/widgets/app_icon.dart`), never `Icon`, and run `python tool/gen_icon_paths.py` after using a new `Icons.*`. It draws the icon from its outline in Dart code (`icon_paths.g.dart`), because the Android release keeps only the icons it used when it was built, and a Shorebird patch can't add to that font: a new icon would show the wrong symbol on Android only (owner report, 2026-12-07). Icons painted on a canvas (map pins, the campus scene) use `AppIcon.paintCentered`. A debug build reports any icon without an outline.
 - **Do** let the app follow system text size up to 1.3×, and shrink labels to fit (as the bottom nav does) rather than letting them overflow on 320px phones.
 - **Do** use the mint focus ring (`0 0 0 3px rgba(22,185,122,0.14)`) on every admin input and control that takes focus.
 - **Do** keep numbers in Inter in the portal and at 700–800 weight in the app.

@@ -10,6 +10,7 @@ import '../widgets/game_header.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_progress_bar.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -103,12 +104,12 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const AppIcon(Icons.photo_camera_outlined),
               title: const Text('Take a photo'),
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const AppIcon(Icons.photo_library_outlined),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
@@ -180,7 +181,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: _adding
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Icon(Icons.add_a_photo_outlined, color: full ? Colors.white38 : Colors.white),
+                        : AppIcon(Icons.add_a_photo_outlined, color: full ? Colors.white38 : Colors.white),
                   )
                 : null,
           ),
@@ -223,7 +224,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.photo_album_outlined, size: 56, color: colors.iconMuted),
+                                      AppIcon(Icons.photo_album_outlined, size: 56, color: colors.iconMuted),
                                       const SizedBox(height: 12),
                                       Text(
                                         'Your album is empty',
@@ -238,7 +239,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                                       const SizedBox(height: 16),
                                       ElevatedButton.icon(
                                         onPressed: _adding ? null : _addPhoto,
-                                        icon: const Icon(Icons.add_a_photo_outlined, color: Colors.white, size: 18),
+                                        icon: const AppIcon(Icons.add_a_photo_outlined, color: Colors.white, size: 18),
                                         label: const Text('Add a photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.brandGreen,
@@ -284,7 +285,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                                                     color: Colors.black.withValues(alpha: 0.45),
                                                     shape: BoxShape.circle,
                                                   ),
-                                                  child: const Icon(Icons.flag, size: 11, color: Colors.white),
+                                                  child: const AppIcon(Icons.flag, size: 11, color: Colors.white),
                                                 ),
                                               ),
                                           ],
@@ -399,11 +400,11 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop(_changed)),
+          leading: IconButton(icon: const AppIcon(Icons.close), onPressed: () => Navigator.of(context).pop(_changed)),
           title: Text('${_index + 1} / ${_photos.length}', style: const TextStyle(fontSize: 15)),
           actions: [
-            IconButton(tooltip: 'Caption', icon: const Icon(Icons.edit_outlined), onPressed: _editCaption),
-            IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: _delete),
+            IconButton(tooltip: 'Caption', icon: const AppIcon(Icons.edit_outlined), onPressed: _editCaption),
+            IconButton(tooltip: 'Delete', icon: const AppIcon(Icons.delete_outline), onPressed: _delete),
           ],
         ),
         body: Column(

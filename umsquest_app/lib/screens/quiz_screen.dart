@@ -18,6 +18,7 @@ import '../theme/app_colors.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// What the quiz screen hands back to the quest detail screen.
 class QuizOutcome {
@@ -256,7 +257,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     icon: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                      child: const Icon(Icons.close, color: Colors.white, size: 20),
+                      child: const AppIcon(Icons.close, color: Colors.white, size: 20),
                     ),
                   ),
                   Expanded(
@@ -277,7 +278,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.timer_outlined, size: 14, color: Colors.white),
+                          const AppIcon(Icons.timer_outlined, size: 14, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
                             _formatClock(timeLeft),
@@ -432,7 +433,7 @@ class _QuizScreenState extends State<QuizScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.cloud_off, size: 40, color: colors.errorText),
+              AppIcon(Icons.cloud_off, size: 40, color: colors.errorText),
               const SizedBox(height: 12),
               Text(error, textAlign: TextAlign.center, style: TextStyle(color: colors.textPrimary)),
               const SizedBox(height: 16),
@@ -583,7 +584,7 @@ class _QuizScreenState extends State<QuizScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              AppIcon(
                 isRight ? Icons.check_circle : Icons.cancel,
                 size: 20,
                 color: isRight ? colors.successText : colors.errorText,

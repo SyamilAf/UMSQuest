@@ -20,6 +20,7 @@ import '../widgets/game_error_state.dart';
 import 'quest_detail_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 /// The full Quests tab: a list of all quests grouped into Daily/Weekly/
 /// Special, matching the reference design. Now reflects each quest's real
@@ -168,7 +169,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.event_repeat, size: 16, color: colors.warningText),
+                          AppIcon(Icons.event_repeat, size: 16, color: colors.warningText),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(

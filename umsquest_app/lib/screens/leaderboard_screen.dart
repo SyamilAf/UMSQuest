@@ -32,6 +32,7 @@ import 'profile_screen.dart';
 import 'quests_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 const List<Color> _avatarPalette = AppColors.avatarPalette;
 
@@ -509,7 +510,7 @@ class _TrophyBadge extends StatelessWidget {
         border: Border.all(color: AppColors.treasureGoldDeep, width: 1.5),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 3))],
       ),
-      child: const Icon(Icons.emoji_events_rounded, color: AppColors.treasureInk, size: 24),
+      child: const AppIcon(Icons.emoji_events_rounded, color: AppColors.treasureInk, size: 24),
     );
   }
 }
@@ -574,7 +575,7 @@ class _SeasonPill extends StatelessWidget {
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 12.5),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white.withValues(alpha: 0.88)),
+                  AppIcon(Icons.chevron_right_rounded, size: 18, color: Colors.white.withValues(alpha: 0.88)),
                 ],
               ),
             ),

@@ -43,6 +43,7 @@ import 'quiz_screen.dart';
 import 'rewards_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 /// The full quest detail screen: cover photo header with difficulty/repeat
 /// pills, three stat cards (XP/Points/Time), description, the admin's
@@ -891,7 +892,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                           title: badge.name,
                                                           subtitle: earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
                                                           subtitleColor: earned ? colors.successText : null,
-                                                          trailing: Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+                                                          trailing: AppIcon(Icons.chevron_right_rounded, color: colors.textSecondary),
                                                         );
                                                       },
                                                     ),
@@ -909,7 +910,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                   width: 46,
                                                   height: 46,
                                                   decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
-                                                  child: Icon(hasEverCompleted ? Icons.military_tech : Icons.lock_rounded, color: colors.warningText, size: 24),
+                                                  child: AppIcon(hasEverCompleted ? Icons.military_tech : Icons.lock_rounded, color: colors.warningText, size: 24),
                                                 ),
                                                 title: quest.badgeName!,
                                                 subtitle: hasEverCompleted ? 'Unlocked' : 'Complete this quest to unlock',
@@ -956,7 +957,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                     const SizedBox(height: 8),
                                                     Row(
                                                       children: [
-                                                        Icon(timeStatus.icon, size: 15, color: colors.warningText),
+                                                        AppIcon(timeStatus.icon, size: 15, color: colors.warningText),
                                                         const SizedBox(width: 6),
                                                         Expanded(
                                                           child: Text(
@@ -985,7 +986,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                           done: checkpoint.isCompleted,
                                                           leading: isCheckingInThis
                                                               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                                                              : Icon(
+                                                              : AppIcon(
                                                                   checkpoint.isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                                                                   color: checkpoint.isCompleted ? colors.successText : colors.textSecondary,
                                                                   size: 22,
@@ -994,7 +995,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                           titleColor: checkpoint.isCompleted ? colors.successText : (waitingTurn ? colors.textSecondary : null),
                                                           trailing: checkpoint.isCompleted || isCheckingInThis
                                                               ? null
-                                                              : Icon(
+                                                              : AppIcon(
                                                                   waitingTurn ? Icons.lock_outline_rounded : Icons.location_searching_rounded,
                                                                   size: 18,
                                                                   color: colors.textSecondary,
@@ -1011,7 +1012,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                           Center(
                                             child: TextButton.icon(
                                               onPressed: _reportProblem,
-                                              icon: Icon(Icons.flag_outlined, size: 18, color: Colors.white.withValues(alpha: 0.88)),
+                                              icon: AppIcon(Icons.flag_outlined, size: 18, color: Colors.white.withValues(alpha: 0.88)),
                                               label: Text(
                                                 'Report a problem with this quest',
                                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 13),
@@ -1180,7 +1181,7 @@ class _QuestHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.location_on_rounded, size: 15, color: Colors.white),
+                      const AppIcon(Icons.location_on_rounded, size: 15, color: Colors.white),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -1262,7 +1263,7 @@ class _CloseButton extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.42),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
               ),
-              child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+              child: const AppIcon(Icons.close_rounded, color: Colors.white, size: 22),
             ),
           ),
         ),
@@ -1313,7 +1314,7 @@ class _RaisedPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: ink),
+          AppIcon(icon, size: 14, color: ink),
           const SizedBox(width: 4),
           Text(
             label,
@@ -1438,7 +1439,7 @@ class _RewardStat extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(shape: BoxShape.circle, color: wash),
-            child: Icon(icon, size: 19, color: ink),
+            child: AppIcon(icon, size: 19, color: ink),
           ),
           const SizedBox(height: 6),
           FittedBox(
@@ -1556,7 +1557,7 @@ class _RulePill extends StatelessWidget {
               shape: BoxShape.circle,
               color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
             ),
-            child: Icon(icon, size: 16, color: ink),
+            child: AppIcon(icon, size: 16, color: ink),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1726,7 +1727,7 @@ class _ModePill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(questModeIcon(mode), size: 15, color: ink),
+                AppIcon(questModeIcon(mode), size: 15, color: ink),
                 const SizedBox(width: 5),
                 Text(questModeLabel(mode), maxLines: 1, style: labelStyle.copyWith(color: ink)),
               ],

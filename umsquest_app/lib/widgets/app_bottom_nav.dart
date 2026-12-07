@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'game_pressable.dart';
+import 'app_icon.dart';
 import 'game_stat_tile.dart' show GameCoin;
 
 /// The bottom nav on every tab screen (DESIGN.md, "Bottom nav"). A raised
@@ -81,7 +82,7 @@ class _NavTab extends StatelessWidget {
               child: Center(
                 child: active
                     ? GameCoin(icon: item.icon, gem: AppColors.brandGreen, size: _coin)
-                    : Icon(item.icon, size: 23, color: ink),
+                    : AppIcon(item.icon, size: 23, color: ink),
               ),
             ),
             const SizedBox(height: 2),

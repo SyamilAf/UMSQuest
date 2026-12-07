@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
 import 'game_pressable.dart';
+import 'app_icon.dart';
 import 'game_stat_tile.dart' show GameCoin;
 
 /// A card that opens another screen (DESIGN.md, "Nav tile"; Level 2): the
@@ -127,7 +128,7 @@ class GameIconTile extends StatelessWidget {
           ),
           boxShadow: [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: const Offset(0, 3))],
         ),
-        child: Icon(icon, color: Colors.white, size: size * 0.5),
+        child: AppIcon(icon, color: Colors.white, size: size * 0.5),
       ),
     );
   }
@@ -164,7 +165,7 @@ class GameOpenMark extends StatelessWidget {
           ),
           boxShadow: [BoxShadow(color: Color.lerp(wash, ink, 0.45)!, offset: const Offset(0, 2))],
         ),
-        child: Icon(Icons.chevron_right_rounded, size: 20, color: ink),
+        child: AppIcon(Icons.chevron_right_rounded, size: 20, color: ink),
       ),
     );
   }

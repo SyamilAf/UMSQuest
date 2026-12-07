@@ -36,6 +36,7 @@ import '../widgets/quest_info_card.dart';
 import '../widgets/quest_marker.dart';
 import '../widgets/route_preview_sheet.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// STAGE 1 through 6 of the UMSQuest campus map.
 ///
@@ -1800,7 +1801,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                             backgroundColor: colors.cardBackground,
                             foregroundColor: AppColors.brandGreen,
                             onPressed: () => Navigator.of(context).pop(),
-                            child: const Icon(Icons.arrow_back),
+                            child: const AppIcon(Icons.arrow_back),
                           ),
                         const Spacer(),
                         if (_totalQuests > 0)
@@ -1875,7 +1876,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       foregroundColor: AppColors.brandGreen,
                       onPressed: _showRouteOverview,
                       tooltip: 'See the whole route',
-                      child: const Icon(Icons.alt_route_rounded),
+                      child: const AppIcon(Icons.alt_route_rounded),
                     )
                   : FloatingActionButton(
                       heroTag: 'umsquest_3d_toggle',
@@ -1884,7 +1885,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       foregroundColor: AppColors.brandGreen,
                       onPressed: _toggle3DMode,
                       tooltip: _is3DMode ? 'Switch to 2D map view' : 'Switch to 3D follow view',
-                      child: Icon(_is3DMode ? Icons.map_outlined : Icons.view_in_ar),
+                      child: AppIcon(_is3DMode ? Icons.map_outlined : Icons.view_in_ar),
                     ),
             ),
             Positioned(
@@ -1902,7 +1903,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(navigating ? Icons.navigation_rounded : Icons.my_location),
+                    : AppIcon(navigating ? Icons.navigation_rounded : Icons.my_location),
               ),
             ),
           ],

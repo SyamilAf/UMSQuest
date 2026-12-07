@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/leaderboard_event.dart';
 import '../theme/app_colors.dart';
+import 'app_icon.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const _monthNames = [
@@ -155,7 +156,7 @@ class EventInfoPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: colors.textSecondary),
+          AppIcon(icon, size: 12, color: colors.textSecondary),
           const SizedBox(width: 4),
           Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
         ],

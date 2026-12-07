@@ -14,6 +14,7 @@ import '../theme/app_colors.dart';
 import '../widgets/certificate_renderer.dart';
 import '../widgets/game_header.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// A claimed Certificate reward: the admin's design with this player's
 /// name and claim date drawn on, viewable (pinch to zoom) and downloadable
@@ -133,7 +134,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.description_outlined, size: 40, color: colors.iconMuted),
+                          AppIcon(Icons.description_outlined, size: 40, color: colors.iconMuted),
                           const SizedBox(height: 12),
                           Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary)),
                           const SizedBox(height: 12),
@@ -178,7 +179,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
                   onPressed: png == null || _saving ? null : _download,
                   icon: _saving
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.download, color: Colors.white),
+                      : const AppIcon(Icons.download, color: Colors.white),
                   label: const Text('Download', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandGreen,

@@ -7,6 +7,7 @@ import 'game_button.dart';
 import 'map_card.dart';
 import 'quest_marker.dart';
 import 'reward_moment.dart';
+import 'app_icon.dart';
 
 /// The info panel shown when a quest marker is tapped -- matches the
 /// brief's example format:
@@ -52,7 +53,7 @@ class QuestInfoCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(questCategoryIcon(quest.mode), size: 15, color: stateInk),
+                      AppIcon(questCategoryIcon(quest.mode), size: 15, color: stateInk),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(

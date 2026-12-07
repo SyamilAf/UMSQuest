@@ -22,6 +22,7 @@ import '../widgets/game_error_state.dart';
 import '../utils/friendly_error.dart';
 import 'quest_detail_screen.dart';
 import 'quests_screen.dart';
+import '../widgets/app_icon.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
   final now = DateTime.now();
@@ -277,7 +278,7 @@ class _HistoryRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Icon(Icons.schedule_rounded, size: 13, color: colors.textSecondary),
+                    AppIcon(Icons.schedule_rounded, size: 13, color: colors.textSecondary),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(

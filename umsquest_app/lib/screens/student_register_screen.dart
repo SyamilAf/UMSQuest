@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/app_icon.dart';
 
 enum _StudentStage { email, verification, details }
 
@@ -300,7 +301,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> with Widg
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: kBackgroundGreen, borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.mail_outline, color: kBrandGreen, size: 30),
+            child: const AppIcon(Icons.mail_outline, color: kBrandGreen, size: 30),
           ),
           const SizedBox(height: 16),
           const AuthHeading(

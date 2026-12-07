@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import 'badge_theme.dart';
 import 'game_progress_bar.dart';
 import 'reward_moment.dart';
+import 'app_icon.dart';
 
 /// Ring colour for each rarity set in Badge Management.
 Color rarityColor(String rarity) {
@@ -74,7 +75,7 @@ class BadgeArtwork extends StatelessWidget {
       final thumb = badge.thumbBytes;
       final wantFull = earned && animate && (badge.animated || size > 90);
       Widget still(Uint8List? bytes) => bytes == null
-          ? Icon(Icons.military_tech, size: size * 0.5, color: colors.iconMuted)
+          ? AppIcon(Icons.military_tech, size: size * 0.5, color: colors.iconMuted)
           : Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true);
       content = wantFull
           ? FutureBuilder<Uint8List?>(
@@ -90,7 +91,7 @@ class BadgeArtwork extends StatelessWidget {
         width: size * 0.74,
         height: size * 0.74,
         decoration: BoxDecoration(color: earned ? style.background : colors.progressTrack, shape: BoxShape.circle),
-        child: Icon(style.icon, color: earned ? Colors.white : colors.iconMuted, size: size * 0.38),
+        child: AppIcon(style.icon, color: earned ? Colors.white : colors.iconMuted, size: size * 0.38),
       );
     }
 
@@ -119,7 +120,7 @@ class BadgeArtwork extends StatelessWidget {
               child: Container(
                 padding: EdgeInsets.all(size * 0.05),
                 decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                child: Icon(Icons.lock, size: size * 0.2, color: colors.iconMuted),
+                child: AppIcon(Icons.lock, size: size * 0.2, color: colors.iconMuted),
               ),
             ),
         ],

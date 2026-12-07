@@ -5,6 +5,7 @@ import '../services/app_status_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
+import '../widgets/app_icon.dart';
 
 /// Terms of Service or Privacy Policy, as written by an admin in the admin
 /// portal (Settings > About).
@@ -113,7 +114,7 @@ class _Message extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 44, color: colors.iconMuted),
+            AppIcon(icon, size: 44, color: colors.iconMuted),
             const SizedBox(height: 14),
             Text(text, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary, fontSize: 14.5, height: 1.5)),
             if (onRetry != null) ...[

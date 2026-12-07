@@ -40,6 +40,7 @@ import 'quest_detail_screen.dart';
 import 'quest_history_screen.dart';
 import 'rewards_screen.dart';
 import 'app_tabs.dart';
+import '../widgets/app_icon.dart';
 
 // ---------------------------------------------------------------------------
 // Everything on the dashboard is real: points, quests, badges, XP and level
@@ -582,7 +583,7 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(Icons.mark_email_unread_outlined, color: colors.warningText, size: 20),
+            child: AppIcon(Icons.mark_email_unread_outlined, color: colors.warningText, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -623,7 +624,7 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
           IconButton(
             tooltip: 'Dismiss',
             visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.close, size: 18, color: colors.textSecondary),
+            icon: AppIcon(Icons.close, size: 18, color: colors.textSecondary),
             onPressed: () => context.read<AuthService>().dismissVerifyBanner(),
           ),
         ],
@@ -666,7 +667,7 @@ class _DashboardHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(isStudent ? greeting.icon : Icons.explore, size: 16, color: colors.accentText),
+                    AppIcon(isStudent ? greeting.icon : Icons.explore, size: 16, color: colors.accentText),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -721,7 +722,7 @@ class _DashboardHeader extends StatelessWidget {
                       decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle, boxShadow: [
                         BoxShadow(color: colors.shadow, blurRadius: 10, offset: const Offset(0, 4)),
                       ]),
-                      child: Icon(Icons.notifications_outlined, size: 19, color: colors.textPrimary),
+                      child: AppIcon(Icons.notifications_outlined, size: 19, color: colors.textPrimary),
                     ),
                     if (notifications > 0)
                       Positioned(
@@ -1107,7 +1108,7 @@ class _FeaturedLocationsSection extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (place.photo == null)
-                                Align(alignment: Alignment.topRight, child: Icon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 22)),
+                                Align(alignment: Alignment.topRight, child: AppIcon(style.icon, color: Colors.white.withValues(alpha: 0.85), size: 22)),
                               const Spacer(),
                               Text(
                                 place.name,

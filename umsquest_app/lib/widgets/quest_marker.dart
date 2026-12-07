@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'app_icon.dart';
+
 /// Maps a quest's category ('exploration' | 'photo' | 'checkin' | 'special')
 /// to the icon shown on its marker and in its info card. Using real Material
 /// icons here (rather than emoji) per the brief, now that the project has an
@@ -116,21 +118,8 @@ Future<Uint8List> createQuestMarkerImage({
   canvas.drawCircle(center, circleRadius - 3, borderPaint);
 
   final icon = questCategoryIcon(questCategory);
-  final textPainter = TextPainter(textDirection: TextDirection.ltr)
-    ..text = TextSpan(
-      text: String.fromCharCode(icon.codePoint),
-      style: TextStyle(
-        fontSize: size * 0.42,
-        fontFamily: icon.fontFamily,
-        package: icon.fontPackage,
-        color: iconColor,
-      ),
-    )
-    ..layout();
-  textPainter.paint(
-    canvas,
-    Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
-  );
+  // From the icon's outline, not the icon font (see AppIcon).
+  AppIcon.paintCentered(canvas, icon, center, size * 0.42, iconColor);
 
   // Small state badge, bottom-right, for locked/completed only.
   IconData? badgeIcon;
@@ -148,21 +137,7 @@ Future<Uint8List> createQuestMarkerImage({
     canvas.drawCircle(badgeCenter, 18, Paint()..color = Colors.white);
     canvas.drawCircle(badgeCenter, 15, Paint()..color = badgeColor);
 
-    final badgePainter = TextPainter(textDirection: TextDirection.ltr)
-      ..text = TextSpan(
-        text: String.fromCharCode(badgeIcon.codePoint),
-        style: TextStyle(
-          fontSize: 18,
-          fontFamily: badgeIcon.fontFamily,
-          package: badgeIcon.fontPackage,
-          color: Colors.white,
-        ),
-      )
-      ..layout();
-    badgePainter.paint(
-      canvas,
-      Offset(badgeCenter.dx - badgePainter.width / 2, badgeCenter.dy - badgePainter.height / 2),
-    );
+    AppIcon.paintCentered(canvas, badgeIcon, badgeCenter, 18, Colors.white);
   }
 
   final picture = recorder.endRecording();

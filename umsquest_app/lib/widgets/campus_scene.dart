@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'app_icon.dart';
+
 /// An illustrated, gently animated UMS campus used behind the splash screen
 /// and every sign-in / registration screen: sky, Mount Kinabalu, the sea,
 /// a UMS building, the mosque, rainforest trees, a quest trail and map
@@ -618,15 +620,8 @@ class CampusScenePainter extends CustomPainter {
         ..strokeWidth = r * 0.14,
     );
     _circle(canvas, x, y, r * 0.62, Colors.white);
-    final glyph = _text(
-      String.fromCharCode(icon.codePoint),
-      r * 0.9,
-      const Color(0xFF127C58),
-      weight: FontWeight.normal,
-      fontFamily: icon.fontFamily,
-      package: icon.fontPackage,
-    );
-    _textCentered(canvas, glyph, x, y);
+    // From the icon's outline, not the icon font (see AppIcon).
+    AppIcon.paintCentered(canvas, icon, Offset(x, y), r * 0.9, const Color(0xFF127C58));
   }
 
   /// A four-point sparkle that fades in and out.

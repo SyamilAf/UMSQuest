@@ -18,6 +18,7 @@ import '../widgets/game_button.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_header.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// Lets the user change their display name, bio, and profile photo.
 /// Changes here appear on this screen's own Profile, and (name + photo
@@ -78,7 +79,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final colors = AppColors.of(context);
     Widget option(BuildContext sheetContext, IconData icon, String label, _Source value, {bool danger = false}) => ListTile(
           minTileHeight: 56,
-          leading: Icon(icon, color: danger ? colors.errorText : colors.accentText),
+          leading: AppIcon(icon, color: danger ? colors.errorText : colors.accentText),
           title: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: danger ? colors.errorText : colors.textPrimary)),
           onTap: () => Navigator.of(sheetContext).pop(value),
         );
@@ -326,7 +327,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(top: 1),
-                            child: Icon(Icons.info_outline_rounded, size: 16, color: colors.textSecondary),
+                            child: AppIcon(Icons.info_outline_rounded, size: 16, color: colors.textSecondary),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -430,7 +431,7 @@ class _PhotoButton extends StatelessWidget {
                     padding: EdgeInsets.all(12),
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 21),
+                : const AppIcon(Icons.photo_camera_rounded, color: Colors.white, size: 21),
           ),
         ),
       ),

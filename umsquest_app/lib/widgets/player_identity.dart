@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'framed_avatar.dart';
 import 'game_progress_bar.dart';
+import 'app_icon.dart';
 
 /// Who a player is, shown the same way everywhere (DESIGN.md, "Player
 /// identity"): their avatar with a gold level badge, their earned title,
@@ -115,7 +116,7 @@ class PlayerIdentity extends StatelessWidget {
     final titleLine = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.workspace_premium, size: 16, color: AppColors.treasureGold),
+        const AppIcon(Icons.workspace_premium, size: 16, color: AppColors.treasureGold),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
@@ -277,7 +278,7 @@ class _IdentityChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: iconColor ?? Colors.white),
+          AppIcon(icon, size: 14, color: iconColor ?? Colors.white),
           const SizedBox(width: 5),
           Flexible(
             child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
@@ -303,7 +304,7 @@ class _RankChip extends StatelessWidget {
       icon: Icons.leaderboard,
       label: 'Rank #$rank',
       iconColor: AppColors.rankMedal(rank) ?? AppColors.treasureGold,
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right, size: 15, color: Colors.white),
+      trailing: onTap == null ? null : const AppIcon(Icons.chevron_right, size: 15, color: Colors.white),
     );
     final tap = onTap;
     if (tap == null) return Semantics(label: 'Rank $rank on the leaderboard', excludeSemantics: true, child: chip);

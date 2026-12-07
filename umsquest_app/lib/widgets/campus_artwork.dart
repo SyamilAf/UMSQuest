@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'campus_theme.dart';
+import 'app_icon.dart';
 
 /// The picture on a quest or place card (DESIGN.md, "The Real Pictures
 /// Rule"): the cover photo an organiser uploaded, decoded at the size it's
@@ -71,7 +72,7 @@ class CampusArtwork extends StatelessWidget {
               Positioned(
                 right: -iconSize * 0.12,
                 bottom: -iconSize * 0.12,
-                child: Icon(style.icon, size: iconSize, color: Colors.white.withValues(alpha: 0.22)),
+                child: AppIcon(style.icon, size: iconSize, color: Colors.white.withValues(alpha: 0.22)),
               ),
           ],
           if (topWash)

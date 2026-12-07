@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/app_icon.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, required this.onBack});
@@ -50,7 +51,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               width: 64,
               height: 64,
               decoration: BoxDecoration(color: kBackgroundGreen, borderRadius: BorderRadius.circular(999)),
-              child: const Icon(Icons.mail_outline, color: kBrandGreen, size: 30),
+              child: const AppIcon(Icons.mail_outline, color: kBrandGreen, size: 30),
             ),
             const SizedBox(height: 18),
             const AuthHeading(

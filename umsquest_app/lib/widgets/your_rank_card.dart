@@ -8,6 +8,7 @@ import 'game_button.dart';
 import 'game_card.dart';
 import 'game_stat_tile.dart' show GameCoin;
 import 'rank_art.dart';
+import 'app_icon.dart';
 
 /// "Your rank" on the leaderboard (DESIGN.md, "Leaderboard"; Level 2): the
 /// player's place, avatar, name and score, how they compare with everyone
@@ -271,7 +272,7 @@ class _MovementChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 14, color: fg),
+          AppIcon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 14, color: fg),
           const SizedBox(width: 4),
           Flexible(
             child: Text(

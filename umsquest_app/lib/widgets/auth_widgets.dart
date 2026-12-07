@@ -7,6 +7,7 @@ import 'app_layout.dart';
 import 'campus_scene.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
+import 'app_icon.dart';
 
 /// Shared visual building blocks for the auth screens, so
 /// login/register/verification/forgot-password all look consistent without
@@ -159,7 +160,7 @@ class AuthTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.auto_awesome_rounded, size: 13, color: blue ? const Color(0xFF2452D9) : kBrandGreen),
+          AppIcon(Icons.auto_awesome_rounded, size: 13, color: blue ? const Color(0xFF2452D9) : kBrandGreen),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -270,11 +271,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
               hintText: widget.hint,
               filled: true,
               fillColor: kBackgroundGreen,
-              prefixIcon: icon == null ? null : Icon(icon, size: 20, color: kTextMuted),
+              prefixIcon: icon == null ? null : AppIcon(icon, size: 20, color: kTextMuted),
               suffixIcon: widget.obscureText
                   ? IconButton(
                       tooltip: _hidden ? 'Show password' : 'Hide password',
-                      icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20, color: kTextMuted),
+                      icon: AppIcon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20, color: kTextMuted),
                       onPressed: () => setState(() => _hidden = !_hidden),
                     )
                   : null,
@@ -463,7 +464,7 @@ class GoogleSignInButton extends StatelessWidget {
         onPressed: loading ? null : onPressed,
         icon: loading
             ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.account_circle_outlined, size: 20, color: kTextDark),
+            : const AppIcon(Icons.account_circle_outlined, size: 20, color: kTextDark),
         label: Text(
           loading ? 'Connecting to Google...' : 'Continue with Google',
           style: const TextStyle(color: kTextDark, fontWeight: FontWeight.w800),
@@ -524,7 +525,7 @@ class SecondaryButton extends StatelessWidget {
         onPressed: loading ? null : onPressed,
         icon: loading
             ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-            : Icon(icon, size: 18, color: kBrandGreen),
+            : AppIcon(icon, size: 18, color: kBrandGreen),
         label: Text(label, style: const TextStyle(color: kBrandGreen, fontWeight: FontWeight.w800)),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -549,7 +550,7 @@ class BackLink extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       child: TextButton.icon(
         onPressed: onPressed,
-        icon: const Icon(Icons.arrow_back, size: 18, color: kTextMuted),
+        icon: const AppIcon(Icons.arrow_back, size: 18, color: kTextMuted),
         label: Text(label, style: const TextStyle(color: kTextMuted, fontWeight: FontWeight.w700)),
         style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
       ),
@@ -578,7 +579,7 @@ class InfoBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 20, color: kBrandGreen),
+            AppIcon(icon, size: 20, color: kBrandGreen),
             const SizedBox(width: 10),
           ],
           Expanded(

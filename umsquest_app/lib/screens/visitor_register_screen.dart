@@ -5,6 +5,7 @@ import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/link_google_dialog.dart';
+import '../widgets/app_icon.dart';
 
 enum _VisitorStage { form, verification }
 
@@ -235,7 +236,7 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        icon: const Icon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
+        icon: const AppIcon(Icons.account_circle_outlined, color: kBrandGreen, size: 32),
         title: const Text('Account already exists'),
         content: Text(
           'This Google account${result.email != null ? ' (${result.email})' : ''} already has a '
@@ -308,7 +309,7 @@ class _VisitorRegisterScreenState extends State<VisitorRegisterScreen> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: kBackgroundGreen, borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.mail_outline, color: kBrandGreen, size: 30),
+            child: const AppIcon(Icons.mail_outline, color: kBrandGreen, size: 30),
           ),
           const SizedBox(height: 16),
           const AuthHeading(

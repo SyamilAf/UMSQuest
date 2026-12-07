@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/app_status.dart';
 import '../services/app_status_service.dart';
 import '../theme/app_colors.dart';
+import 'app_icon.dart';
 
 /// Sits above every screen (MaterialApp.builder) and swaps the whole app for
 /// the maintenance screen while an admin has maintenance mode on, signed in
@@ -136,7 +137,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     width: 96,
                     height: 96,
                     decoration: BoxDecoration(color: colors.warningBackground, shape: BoxShape.circle),
-                    child: Icon(Icons.build_rounded, size: 44, color: colors.warningText),
+                    child: AppIcon(Icons.build_rounded, size: 44, color: colors.warningText),
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -172,7 +173,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     onPressed: _checking ? null : _check,
                     icon: _checking
                         ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandGreen))
-                        : Icon(Icons.refresh_rounded, color: AppColors.brandGreen, size: 18),
+                        : AppIcon(Icons.refresh_rounded, color: AppColors.brandGreen, size: 18),
                     label: Text('Check again', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: AppColors.brandGreen, width: 1.5),

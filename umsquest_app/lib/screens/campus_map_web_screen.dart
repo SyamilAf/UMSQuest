@@ -39,6 +39,7 @@ import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
 import 'campus_map_web_fallback_screen.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// The campus map in the web build (the Android/iOS app keeps the Mapbox
 /// CampusMapScreen). Opened through openCampusMap(), never directly.
@@ -1570,7 +1571,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
+            const AppIcon(Icons.screen_lock_portrait_rounded, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Expanded(child: Text(_travelMode.keepScreenOpenText)),
           ],
@@ -1990,7 +1991,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               backgroundColor: colors.cardBackground,
                               foregroundColor: AppColors.brandGreen,
                               onPressed: () => Navigator.of(context).pop(),
-                              child: const Icon(Icons.arrow_back),
+                              child: const AppIcon(Icons.arrow_back),
                             ),
                           ),
                         const Spacer(),
@@ -2094,7 +2095,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               foregroundColor: AppColors.brandGreen,
                               onPressed: _showRouteOverview,
                               tooltip: 'See the whole route',
-                              child: const Icon(Icons.alt_route_rounded),
+                              child: const AppIcon(Icons.alt_route_rounded),
                             )
                           : FloatingActionButton(
                               heroTag: 'umsquest_3d_toggle',
@@ -2103,7 +2104,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               foregroundColor: AppColors.brandGreen,
                               onPressed: _toggle3D,
                               tooltip: _is3D ? 'Switch to 2D map view' : 'Switch to 3D view',
-                              child: Icon(_is3D ? Icons.map_outlined : Icons.view_in_ar),
+                              child: AppIcon(_is3D ? Icons.map_outlined : Icons.view_in_ar),
                             ),
                     ),
                   ),
@@ -2116,7 +2117,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                       tooltip: navigating || _is3D ? 'Follow me' : 'My location',
                       child: _isLocating
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(navigating ? Icons.navigation_rounded : Icons.my_location),
+                          : AppIcon(navigating ? Icons.navigation_rounded : Icons.my_location),
                     ),
                   ),
                 ],

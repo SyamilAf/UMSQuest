@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'quest_marker.dart';
+import 'app_icon.dart';
 
 /// Game-style marker images for the campus map, drawn in Dart (no asset
 /// files). Everything is drawn in logical pixels and multiplied by the
@@ -610,7 +611,7 @@ class ShortcutBadge extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
       ),
       alignment: Alignment.center,
-      child: Icon(ShortcutArt.icon(stairs), size: 14, color: ShortcutArt.badgeIcon(dark)),
+      child: AppIcon(ShortcutArt.icon(stairs), size: 14, color: ShortcutArt.badgeIcon(dark)),
     );
   }
 }
@@ -710,15 +711,9 @@ Future<Uint8List> _render(double width, double height, double pixelRatio, void F
   return bytes!.buffer.asUint8List();
 }
 
+/// From the icon's outline, not the icon font (see AppIcon).
 void _drawIcon(Canvas canvas, IconData icon, double size, Color color, Offset center) {
-  final painter = TextPainter(
-    textDirection: TextDirection.ltr,
-    text: TextSpan(
-      text: String.fromCharCode(icon.codePoint),
-      style: TextStyle(fontSize: size, fontFamily: icon.fontFamily, package: icon.fontPackage, color: color, height: 1),
-    ),
-  )..layout();
-  painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy - painter.height / 2));
+  AppIcon.paintCentered(canvas, icon, center, size, color);
 }
 
 void _badge(Canvas canvas, Offset at, Color color, {String? text, IconData? icon}) {

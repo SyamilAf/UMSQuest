@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'game_button.dart';
+import 'app_icon.dart';
 
 /// What a screen shows when its content couldn't load (DESIGN.md, "Errors"):
 /// a plain-words message (see friendlyError) and a "Try again" button, in
@@ -22,7 +23,7 @@ class GameErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: colors.errorText),
+            AppIcon(Icons.cloud_off_rounded, size: 40, color: colors.errorText),
             const SizedBox(height: 12),
             Text(
               message,

@@ -14,6 +14,7 @@ import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import 'my_feedback_screen.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 const int _titleMax = 80;
 const int _messageMax = 1000;
@@ -203,7 +204,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(999)),
-              child: Icon(Icons.check_circle, color: colors.successText, size: 40),
+              child: AppIcon(Icons.check_circle, color: colors.successText, size: 40),
             ),
             const SizedBox(height: 20),
             Text('Feedback Submitted', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
@@ -326,7 +327,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               borderRadius: BorderRadius.circular(999),
               child: Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Icon(
+                child: AppIcon(
                   filled ? Icons.star : Icons.star_border,
                   color: filled ? AppColors.brandGold : colors.iconMuted,
                   size: 32,
@@ -484,7 +485,7 @@ class _TypeOption extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, color: selected ? AppColors.brandGreen : colors.textSecondary, size: 20),
+            AppIcon(icon, color: selected ? AppColors.brandGreen : colors.textSecondary, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

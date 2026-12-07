@@ -9,6 +9,7 @@ import '../widgets/game_header.dart';
 import '../widgets/game_nav_tile.dart' show GameIconTile;
 import '../widgets/game_pressable.dart';
 import '../utils/friendly_error.dart';
+import '../widgets/app_icon.dart';
 
 /// Lets the user choose whether other players can see their profile
 /// details (photo, level, badges, bio) when they tap this account from
@@ -176,7 +177,7 @@ class _VisibilityOption extends StatelessWidget {
                   color: selected ? accent : Colors.transparent,
                   border: Border.all(color: selected ? accent : colors.textSecondary, width: 2),
                 ),
-                child: selected ? Icon(Icons.check_rounded, size: 16, color: colors.isDark ? colors.cardBackground : Colors.white) : null,
+                child: selected ? AppIcon(Icons.check_rounded, size: 16, color: colors.isDark ? colors.cardBackground : Colors.white) : null,
               ),
             ],
           ),
