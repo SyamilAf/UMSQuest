@@ -11,6 +11,9 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/profile_banner.dart';
+import '../widgets/game_nav_tile.dart' show GameIconTile;
+import '../widgets/parchment_card.dart';
+import '../widgets/campus_artwork.dart' show CampusContours;
 import '../widgets/game_button.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_header.dart';
@@ -222,7 +225,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       backgroundColor: colors.scaffoldBackground,
       // Header and form scroll together, so with the keyboard open on a
       // short screen the header moves away instead of squeezing the fields.
-      body: ListView(
+      body: Stack(
+        children: [
+          // The trail-map lines of the game board, faint, behind the form.
+          Positioned.fill(child: CampusContours(seed: 63, color: AppColors.brandGreen.withValues(alpha: 0.06))),
+          ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           GameHeader(
@@ -265,49 +272,73 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(AppLayout.pagePadding(context, regular: 20)),
+            padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 22, AppLayout.pagePadding(context, regular: 20), 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _FieldLabel('Display Name'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _nameController,
-                  onChanged: (_) => setState(() {}),
-                  maxLength: 40,
-                  textCapitalization: TextCapitalization.words,
-                  style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
-                  decoration: _fieldDecoration(colors, hint: 'Your name or in-game handle').copyWith(counterText: ''),
-                ),
-                const SizedBox(height: 18),
-                _FieldLabel('Bio'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _bioController,
-                  maxLength: 150,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: TextStyle(color: colors.textPrimary, fontSize: 14.5, height: 1.4),
-                  decoration: _fieldDecoration(colors, hint: 'Tell other explorers a bit about yourself...').copyWith(
-                    counterStyle: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Icon(Icons.info_outline_rounded, size: 16, color: colors.textSecondary),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Your name, photo and banner also appear on the public leaderboard. Your bio only shows on your own profile.',
-                        style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
+                ParchmentCard(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          GameIconTile(icon: Icons.person_rounded, tone: AppColors.brandGreen, size: 36),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                'Explorer Details',
+                                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: -0.2),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      _FieldLabel('Display Name'),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameController,
+                        onChanged: (_) => setState(() {}),
+                        maxLength: 40,
+                        textCapitalization: TextCapitalization.words,
+                        style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
+                        decoration: _fieldDecoration(colors, hint: 'Your name or in-game handle').copyWith(counterText: ''),
+                      ),
+                      const SizedBox(height: 18),
+                      _FieldLabel('Bio'),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _bioController,
+                        maxLength: 150,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: TextStyle(color: colors.textPrimary, fontSize: 14.5, height: 1.4),
+                        decoration: _fieldDecoration(colors, hint: 'Tell other explorers a bit about yourself...').copyWith(
+                          counterStyle: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(Icons.info_outline_rounded, size: 16, color: colors.textSecondary),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Your name, photo and banner also appear on the public leaderboard. Your bio only shows on your own profile.',
+                              style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
                 GameButton(
@@ -319,6 +350,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ],
             ),
           ),
+        ],
+      ),
         ],
       ),
     );
@@ -337,21 +370,23 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-/// The profile fields: the input colour on a clear 1.5px border that turns
-/// the theme colour (2px) while typing.
+/// The profile fields, written on the parchment: a lighter sheet (white
+/// in light mode, so the hint keeps 4.5:1) on a 1.5px brass border that
+/// turns the theme colour (2px) while typing.
 InputDecoration _fieldDecoration(AppColors colors, {required String hint}) {
   OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: color, width: width),
       );
+  final brass = colors.isDark ? colors.panelWarmBorder : Color.lerp(colors.panelWarmBorder, AppColors.treasureGoldDeep, 0.25)!;
   return InputDecoration(
     hintText: hint,
     hintStyle: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w500),
     filled: true,
-    fillColor: colors.inputFill,
+    fillColor: colors.isDark ? colors.panelWarmInset : Color.lerp(colors.panelWarm, Colors.white, 0.75),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-    enabledBorder: border(colors.cardBorder, 1.5),
-    border: border(colors.cardBorder, 1.5),
+    enabledBorder: border(brass, 1.5),
+    border: border(brass, 1.5),
     focusedBorder: border(colors.accentText, 2),
   );
 }

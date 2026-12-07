@@ -174,6 +174,12 @@ class AppColors {
   Color get panelWarm => isDark ? const Color(0xFF1E2E28) : const Color(0xFFFFFBF0);
   Color get panelWarmBorder => isDark ? const Color(0xFF46452E) : const Color(0xFFEADBB0);
 
+  /// The leaf sprigs drawn on a parchment card's corners (artwork, like
+  /// the map's trees): a deep leaf and a light one. Muted in dark mode so
+  /// they don't glow.
+  Color get leafDeep => isDark ? const Color(0xFF3B7A47) : const Color(0xFF3E8E4C);
+  Color get leafLight => isDark ? const Color(0xFF5C9A5E) : const Color(0xFF7CC277);
+
   /// A row inside a parchment panel (a rule, a checkpoint). Its text is
   /// textPrimary or a game token: textSecondary is only 4.4:1 here.
   Color get panelWarmInset => isDark ? const Color(0xFF273A33) : const Color(0xFFFBF5E6);

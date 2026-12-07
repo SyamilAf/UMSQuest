@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../widgets/game_card.dart';
+import '../widgets/campus_artwork.dart';
+import '../widgets/parchment_card.dart';
 import '../widgets/game_entrance.dart';
 import 'package:provider/provider.dart';
 
@@ -94,7 +95,12 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
             subtitle: '${_entries.length} ${_entries.length == 1 ? 'badge' : 'badges'} earned',
           ),
           Expanded(
-            child: _isLoading
+            child: Stack(
+              children: [
+                // The trail-map lines of the game board, faint, behind the list.
+                Positioned.fill(child: CampusContours(seed: 57, color: AppColors.brandGreen.withValues(alpha: 0.06))),
+                Positioned.fill(
+                  child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
                     ? GameErrorState(message: _error!, onRetry: _load)
@@ -111,9 +117,9 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.separated(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                               itemCount: _entries.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 12),
+                              separatorBuilder: (_, _) => const SizedBox(height: 16),
                               itemBuilder: (context, index) => GameEntrance(
                                 index: index,
                                 id: _entries[index].userBadge.badgeId,
@@ -122,6 +128,9 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                               ),
                             ),
                           ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -135,8 +144,9 @@ class _EarnedBadge {
   const _EarnedBadge({required this.userBadge, required this.badge});
 }
 
-/// One earned badge (Level 2): it glows in its rarity colour, as earned
-/// badges do on the Badges tab, and opens the badge's details.
+/// One earned badge on parchment (DESIGN.md, "Badge history"): the badge
+/// on a medallion glowing in its rarity colour, its name, rarity, what it
+/// was for and when it was won. Opens the badge's details.
 class _BadgeHistoryRow extends StatelessWidget {
   const _BadgeHistoryRow({required this.colors, required this.entry});
   final AppColors colors;
@@ -146,12 +156,12 @@ class _BadgeHistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = entry.badge!;
     final rarity = rarityColor(badge.rarity);
-    final rarityInk = AppColors.readableOn(rarity, colors.cardBackground);
+    final rarityInk = AppColors.readableOn(rarity, colors.panelWarm);
     final earned = formatHistoryTimestamp(entry.userBadge.earnedAt);
-    return GameCard(
-      accent: rarity,
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+    final openInk = AppColors.readableOn(AppColors.brandGreen, colors.panelWarm, minContrast: 3);
+    return ParchmentCard(
+      glow: rarity,
+      padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
       semanticLabel: '${badge.name}, ${rarityLabel(badge.rarity)}. ${badge.description}. Earned $earned. Open details',
       onTap: () => showBadgeDetailSheet(
         context,
@@ -162,8 +172,20 @@ class _BadgeHistoryRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          BadgeArtwork(badge: badge, earned: true, size: 60),
-          const SizedBox(width: 14),
+          // The medallion: a soft disc in the rarity colour under the art.
+          Container(
+            width: 66,
+            height: 66,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [rarity.withValues(alpha: colors.isDark ? 0.34 : 0.26), rarity.withValues(alpha: 0)],
+              ),
+            ),
+            child: BadgeArtwork(badge: badge, earned: true, size: 54),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +194,7 @@ class _BadgeHistoryRow extends StatelessWidget {
                   badge.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.2, color: colors.textPrimary),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.2, letterSpacing: -0.1, color: colors.textPrimary),
                 ),
                 const SizedBox(height: 4),
                 Container(
@@ -180,6 +202,7 @@ class _BadgeHistoryRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: rarity.withValues(alpha: colors.isDark ? 0.2 : 0.12),
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: rarity.withValues(alpha: 0.45)),
                   ),
                   child: Text(
                     rarityLabel(badge.rarity),
@@ -195,24 +218,42 @@ class _BadgeHistoryRow extends StatelessWidget {
                     style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.3),
                   ),
                 ],
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Icon(Icons.schedule_rounded, size: 13, color: colors.successText),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        'Earned $earned',
-                        style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12.5),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
+                  decoration: BoxDecoration(
+                    color: colors.successBackground,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colors.successBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 13, color: colors.successText),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Earned $earned',
+                          style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
+              border: Border.all(color: openInk.withValues(alpha: 0.35)),
+            ),
+            child: Icon(Icons.chevron_right_rounded, size: 20, color: openInk),
+          ),
         ],
       ),
     );

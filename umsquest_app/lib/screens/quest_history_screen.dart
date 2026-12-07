@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import '../widgets/campus_artwork.dart';
-import '../widgets/game_card.dart';
+import '../widgets/parchment_card.dart';
 import '../widgets/game_entrance.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +18,7 @@ import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_empty_state.dart';
 import '../widgets/game_error_state.dart';
 import '../utils/friendly_error.dart';
+import 'quest_detail_screen.dart';
 import 'quests_screen.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
@@ -104,6 +105,11 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
             xp: completion.xp,
             theme: quest?.theme ?? 'forest',
             cover: quest?.coverThumbBytes,
+            // Still playable (published, not ended, a mode this app plays):
+            // the row opens it, with this player's progress applied.
+            quest: quest != null && quest.isPublished && !quest.hasEnded(DateTime.now()) && QuestsService.supportedModes.contains(quest.mode)
+                ? applyUserProgress([quest], {quest.id: progress}).first
+                : null,
           ));
         }
       }
@@ -134,7 +140,12 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
             subtitle: '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed · ${formatCount(_stats.totalPoints)} pts earned',
           ),
           Expanded(
-            child: _isLoading
+            child: Stack(
+              children: [
+                // The trail-map lines of the game board, faint, behind the list.
+                Positioned.fill(child: CampusContours(seed: 41, color: AppColors.brandGreen.withValues(alpha: 0.06))),
+                Positioned.fill(
+                  child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
                     ? GameErrorState(message: _error!, onRetry: _load)
@@ -151,9 +162,9 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.separated(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                               itemCount: _entries.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 12),
+                              separatorBuilder: (_, _) => const SizedBox(height: 16),
                               itemBuilder: (context, index) => GameEntrance(
                                 index: index,
                                 id: index,
@@ -162,6 +173,9 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                               ),
                             ),
                           ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -176,6 +190,10 @@ class _HistoryEntry {
   final int xp;
   final String theme;
   final Uint8List? cover;
+
+  /// The quest, when it can still be opened; null for a removed, ended or
+  /// unpublished one.
+  final CampusQuest? quest;
   const _HistoryEntry({
     required this.name,
     required this.completedAt,
@@ -183,9 +201,13 @@ class _HistoryEntry {
     required this.xp,
     required this.theme,
     this.cover,
+    this.quest,
   });
 }
 
+/// One completed quest on parchment (DESIGN.md, "Quest history"): the
+/// quest's picture in a brass frame with a done tick, its name, when, and
+/// what it gave. A quest that can still be played opens from here.
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({required this.colors, required this.entry});
   final AppColors colors;
@@ -194,38 +216,51 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cover = entry.cover;
+    final quest = entry.quest;
 
-    // Level 3 (calm): a flat row. The quest's photo (or theme artwork),
-    // with a done tick, and the reward pills are its colour.
-    return GameCard.calm(
-      padding: const EdgeInsets.all(12),
+    return ParchmentCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
       semanticLabel: '${entry.name}. Completed ${formatHistoryTimestamp(entry.completedAt)}. '
-          '${entry.xp} XP and ${formatCount(entry.points)} points.',
+          '${entry.xp} XP and ${formatCount(entry.points)} points.${quest != null ? ' Open quest' : ''}',
+      onTap: quest == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest))),
       child: Row(
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: CampusArtwork(
-                    theme: entry.theme,
-                    seed: CampusArtwork.seedOf('${entry.name}${entry.completedAt.millisecondsSinceEpoch}'),
-                    photo: cover,
-                    iconSize: 28,
+              // A brass frame around the picture.
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(17),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.treasureGoldLight, Color.lerp(colors.panelWarmBorder, AppColors.treasureGoldDeep, 0.5)!],
+                  ),
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 3), blurRadius: 6)],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14.5),
+                  child: SizedBox(
+                    width: 62,
+                    height: 62,
+                    child: CampusArtwork(
+                      theme: entry.theme,
+                      seed: CampusArtwork.seedOf('${entry.name}${entry.completedAt.millisecondsSinceEpoch}'),
+                      photo: cover,
+                      iconSize: 28,
+                    ),
                   ),
                 ),
               ),
               Positioned(
-                right: -5,
-                bottom: -5,
+                right: -6,
+                bottom: -6,
                 child: Container(
                   padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                  child: Icon(Icons.check_circle_rounded, size: 18, color: colors.successText),
+                  decoration: BoxDecoration(color: colors.panelWarm, shape: BoxShape.circle),
+                  child: Icon(Icons.check_circle_rounded, size: 20, color: colors.successText),
                 ),
               ),
             ],
@@ -239,7 +274,7 @@ class _HistoryRow extends StatelessWidget {
                   entry.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, height: 1.2, color: colors.textPrimary),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.2, letterSpacing: -0.1, color: colors.textPrimary),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -266,8 +301,34 @@ class _HistoryRow extends StatelessWidget {
               ],
             ),
           ),
+          if (quest != null) ...[
+            const SizedBox(width: 6),
+            _OpenMark(colors: colors),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// The chevron on a parchment row that opens something: in a small raised
+/// circle in the App Theme's colour.
+class _OpenMark extends StatelessWidget {
+  const _OpenMark({required this.colors});
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColors.readableOn(AppColors.brandGreen, colors.panelWarm, minContrast: 3);
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
+        border: Border.all(color: ink.withValues(alpha: 0.35)),
+      ),
+      child: Icon(Icons.chevron_right_rounded, size: 20, color: ink),
     );
   }
 }
@@ -284,7 +345,11 @@ class _RewardPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-      decoration: BoxDecoration(color: wash, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: wash,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ink.withValues(alpha: 0.28)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
