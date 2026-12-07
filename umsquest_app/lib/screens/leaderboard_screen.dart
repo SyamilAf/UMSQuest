@@ -26,12 +26,12 @@ import '../widgets/leaderboard_row.dart';
 import '../widgets/leaderboard_standings.dart';
 import '../widgets/rank_art.dart';
 import '../widgets/your_rank_card.dart';
-import '../map/open_campus_map.dart';
 import 'event_leaderboard_screen.dart';
 import 'leaderboard_events_tab.dart';
 import 'profile_screen.dart';
 import 'quests_screen.dart';
 import '../utils/friendly_error.dart';
+import 'app_tabs.dart';
 
 const List<Color> _avatarPalette = AppColors.avatarPalette;
 
@@ -253,24 +253,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return LeaderboardService.scoreFor(entry, _period);
   }
 
-  void _handleNavTap(String label) {
-    switch (label) {
-      case 'Home':
-        Navigator.of(context).pop();
-        break;
-      case 'Map':
-        openCampusMap(context);
-        break;
-      case 'Quests':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));
-        break;
-      case 'Profile':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-        break;
-      default:
-        break;
-    }
-  }
+  void _handleNavTap(String label) => openTab(context, label, current: 'Ranks');
 
   @override
   Widget build(BuildContext context) {

@@ -26,13 +26,12 @@ import '../widgets/parchment_card.dart';
 import '../widgets/player_identity.dart';
 import '../widgets/profile_banner.dart';
 import 'badge_history_screen.dart';
-import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
-import 'leaderboard_screen.dart';
 import 'quest_history_screen.dart';
 import 'quests_screen.dart';
 import 'rewards_screen.dart';
 import 'settings_screen.dart';
+import 'app_tabs.dart';
 
 /// The Profile screen, reached from the bottom nav's "Profile" tab --
 /// shows real, live stats (points/quests/badges/streak all genuinely
@@ -115,25 +114,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
-  void _handleNavTap(String label) {
-    switch (label) {
-      case 'Home':
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        break;
-      case 'Map':
-        openCampusMap(context);
-        break;
-      case 'Quests':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));
-        break;
-      case 'Ranks':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-        break;
-      default:
-        // Profile: already here.
-        break;
-    }
-  }
+  void _handleNavTap(String label) => openTab(context, label, current: 'Profile');
 
   @override
   Widget build(BuildContext context) {

@@ -199,7 +199,7 @@ components:
     height: "8px"
   app-bottom-nav:
     backgroundColor: "{colors.app-card}"
-    textColor: "{colors.app-text-muted}"
+    textColor: "{colors.app-text-secondary}"
     typography: "{typography.app-label}"
   app-bottom-nav-active:
     textColor: "{colors.brand-green}"
@@ -296,7 +296,7 @@ A green-first palette: one deep campus green as the brand, mint as the portal's 
 - **Morning Mist** (app-bg): the app's light scaffold, faintly green. Its dark twin is **Night Canopy** (app-bg-dark).
 - **Paper White / Moss Card** (app-card, app-card-dark): app cards, sheets, bottom nav and inputs in light and dark. **Leaf Tint** (app-card-subtle) is the quieter card.
 - **Dew Line / Moss Line** (app-border, app-border-dark): card borders, dividers and progress tracks.
-- **Field Ink** (app-text) and **Pale Leaf** (app-text-dark): primary text in light and dark. **Slate** (app-text-secondary) and **Lichen** (app-text-muted) step down from there; Lichen is also the inactive nav colour.
+- **Field Ink** (app-text) and **Pale Leaf** (app-text-dark): primary text in light and dark. **Slate** (app-text-secondary) and **Lichen** (app-text-muted) step down from there; Slate is the inactive nav colour.
 - **Cool Concrete** (admin-surface): the portal's page background behind panels. **Admin Ink** (admin-ink), **Slate Ink** (admin-slate) and **Sage Grey** (admin-muted) are its text steps; **Hairline** (admin-line) borders inputs, cards and the top bar.
 - Status: **Alarm Red** (error-red) for errors and destructive buttons, **Admin Danger** (admin-danger) for the portal's error text, **Success Green** (success-text) and **Amber** (warning-text) for status text on their pale backgrounds.
 
@@ -486,7 +486,7 @@ Every bar is a `GameProgressBar` (`umsquest_app/lib/widgets/game_progress_bar.da
 ### Navigation
 - **Tabs (`GameTabs`, `umsquest_app/lib/widgets/game_tabs.dart`):** the one way to switch what a screen shows (Daily / Weekly / Special, Rewards / Badges, General / Student / Events). It sits in a `GameHeader`: a recessed track (12% black with a 16% white rim), 48px tall, with a glossy gold pill (treasure-gold-light down to treasure-gold, on a soft shadow) that slides to the chosen tab (`GameMotion.state`, no slide with reduce motion) and a selection haptic. The chosen label and icon are Treasure Ink (8.6:1); the others are white. The same on every screen that has tabs. Labels stay on one line and shrink a little rather than wrap. Filters inside the page (badge categories) are chips, not tabs.
 - **Header chips (`GameChips`, same file):** a second, lighter choice under the tabs in a header (the leaderboard's Weekly / Monthly / All Time): separate 36px pills, 48px tall to tap, the chosen one gold with Treasure Ink like the tab pill, the others recessed (12% black, 16% white rim); a selection haptic; labels shrink rather than wrap. Switching a tab or chip crossfades the content (200ms) and keeps the old standings until the new ones load.
-- **App bottom nav:** five tabs (Home, Map, Quests, Ranks, Profile) on the card colour with a top border. The icon is 20px and the label 10.5px at 700 weight. Active is Campus Green; inactive is Lichen. A tab is always highlighted: a screen with no tab of its own (Rewards) highlights the tab it was opened from (`navTab`), and tapping that tab goes back to it.
+- **App bottom nav (`AppBottomNav`, `umsquest_app/lib/widgets/app_bottom_nav.dart`; raised at the owner's request, 2026-12-07):** five equal tabs (Home, Map, Quests, Ranks, Profile) on a raised tray: the card colour lit from the top (`cardGloss`), 22px top corners, a 1.2px top rim of the theme colour mixed into the Dew Line and a soft shadow above it. The current tab is a 36px 3D coin (`GameCoin`) in the App Theme's colour with its label in `accentText` at 900; the others are a 23px rounded icon and label in Slate (`textSecondary`, 4.5:1 or better; Lichen was too faint). Labels are 11px and shrink rather than wrap; every slot keeps the coin's height so the labels line up. Each tab squashes when pressed with a selection haptic, and a screen reader hears "Profile, current tab". A tab is always highlighted: a screen with no tab of its own (Rewards) highlights the tab it was opened from (`navTab`), and tapping that tab goes back to it. **What a tap does** is `openTab` (`umsquest_app/lib/screens/app_tabs.dart`), the same from every screen: Home pops back to the dashboard however deep the player is; Quests, Ranks and Profile replace whatever is above the dashboard, so there is only ever one tab screen on it and Back or Home from any tab lands on the dashboard; Map opens over the current screen. The dashboard refreshes its numbers whenever it shows again (`RouteAware`, `appRouteObserver` in `main.dart`).
 - **Section links ("See All →", "Open Map →"):** text buttons with a 48px tall tap area, never a zero-padding text link.
 - **Admin sidebar:** Midnight Navy. Items are 15px at 600 weight, 14px corners, 12px × 16px padding, in muted blue-grey. Hover turns the item Raised Navy with white text; active is Signal Mint with white text and a mint glow. Count badges are red pills.
 

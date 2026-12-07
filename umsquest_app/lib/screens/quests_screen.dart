@@ -17,11 +17,9 @@ import '../widgets/game_entrance.dart';
 import '../widgets/game_tabs.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/game_error_state.dart';
-import '../map/open_campus_map.dart';
-import 'leaderboard_screen.dart';
-import 'profile_screen.dart';
 import 'quest_detail_screen.dart';
 import '../utils/friendly_error.dart';
+import 'app_tabs.dart';
 
 /// The full Quests tab: a list of all quests grouped into Daily/Weekly/
 /// Special, matching the reference design. Now reflects each quest's real
@@ -84,25 +82,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
   }
 
 
-  void _handleNavTap(String label) {
-    switch (label) {
-      case 'Home':
-        Navigator.of(context).pop();
-        break;
-      case 'Map':
-        openCampusMap(context);
-        break;
-      case 'Ranks':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-        break;
-      case 'Profile':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-        break;
-      default:
-        // Quests: already here.
-        break;
-    }
-  }
+  void _handleNavTap(String label) => openTab(context, label, current: 'Quests');
 
   Future<void> _openQuest(CampusQuest quest) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest)));

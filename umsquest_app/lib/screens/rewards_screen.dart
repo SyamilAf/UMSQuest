@@ -40,14 +40,11 @@ import '../widgets/reward_moment.dart';
 import '../widgets/reward_theme.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/game_error_state.dart';
-import '../map/open_campus_map.dart';
 import 'certificate_screen.dart';
 import 'memory_album_screen.dart';
-import 'leaderboard_screen.dart';
-import 'profile_screen.dart';
-import 'quests_screen.dart';
 import 'unlocked_quests_screen.dart';
 import '../utils/friendly_error.dart';
+import 'app_tabs.dart';
 
 const _categories = ['All', 'Exploration', 'Eco', 'Academic', 'Special'];
 
@@ -332,25 +329,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       Navigator.of(context).pop();
       return;
     }
-    switch (label) {
-      case 'Home':
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        break;
-      case 'Map':
-        openCampusMap(context);
-        break;
-      case 'Quests':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));
-        break;
-      case 'Ranks':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-        break;
-      case 'Profile':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-        break;
-      default:
-        break;
-    }
+    openTab(context, label);
   }
 
   String get _currentTitleName => CampusTitle.nameFor(_allTitles, _stats.totalPoints);

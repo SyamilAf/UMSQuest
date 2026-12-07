@@ -35,13 +35,11 @@ import '../widgets/game_progress_bar.dart';
 import '../widgets/player_identity.dart';
 import '../map/open_campus_map.dart';
 import 'badge_history_screen.dart';
-import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
-import 'profile_screen.dart';
 import 'quest_detail_screen.dart';
 import 'quest_history_screen.dart';
-import 'quests_screen.dart';
 import 'rewards_screen.dart';
+import 'app_tabs.dart';
 
 // ---------------------------------------------------------------------------
 // Everything on the dashboard is real: points, quests, badges, XP and level
@@ -118,7 +116,7 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   final QuestsService _questsService = QuestsService();
   final QuestProgressService _progressService = QuestProgressService();
   final LeaderboardService _leaderboardService = LeaderboardService();
@@ -145,6 +143,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadTitles();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Back on the dashboard (from a tab, a quest, the map, Rewards or the
+  /// notifications): its numbers may have changed, so they load again.
+  /// The one place this happens, so nothing loads twice.
+  @override
+  void didPopNext() {
+    _loadTodaysQuests();
+    _loadUserStats();
+    _loadUnreadCount();
+  }
+
   /// The admin's titles, so the level card can show the one this player
   /// has earned.
   Future<void> _loadTitles() async {
@@ -169,10 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _openNotifications() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
-    _loadUnreadCount();
-  }
+  Future<void> _openNotifications() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
 
   Future<void> _loadUserStats() async {
     final auth = context.read<AuthService>();
@@ -335,30 +353,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _handleNavTap(String label) async {
-    switch (label) {
-      case 'Map':
-        await openCampusMap(context);
-        _loadTodaysQuests();
-        _loadUserStats();
-        break;
-      case 'Quests':
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestsScreen()));
-        _loadTodaysQuests();
-        _loadUserStats();
-        break;
-      case 'Ranks':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-        break;
-      case 'Profile':
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-        _loadUserStats();
-        break;
-      default:
-        // Home: already here.
-        break;
-    }
-  }
+  /// The dashboard refreshes itself when it shows again (didPopNext), so
+  /// tabs just open.
+  Future<void> _handleNavTap(String label) => openTab(context, label, current: 'Home');
 
   /// The one quest the hero points at: the first of today's quests the
   /// player can still play. Null while loading or when they're all done.
@@ -372,15 +369,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// A dashboard quest opens that quest, like a card in the Quests tab.
   Future<void> _openQuest(CampusQuest quest) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest)));
-    _loadTodaysQuests();
-    _loadUserStats();
   }
 
   /// A Featured Locations tile opens the map on that place, with its card.
   Future<void> _openPlace(String locationId) async {
     await openCampusMap(context, focusLocationId: locationId);
-    _loadTodaysQuests();
-    _loadUserStats();
   }
 
   @override
@@ -441,7 +434,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onOpenQuest: _openQuest,
                   onOpenStat: (screen) async {
                     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-                    _loadUserStats();
                   },
                 ),
                 Padding(
@@ -464,7 +456,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               await _handleNavTap('Quests');
                             case 'Rewards':
                               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RewardsScreen()));
-                              _loadUserStats();
                             case 'Ranks':
                               await _handleNavTap('Ranks');
                           }
@@ -487,13 +478,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         quests: _todaysQuests,
                         isLoading: _isLoadingQuests,
                         onOpenQuest: _openQuest,
-                        onSeeAll: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const QuestsScreen()),
-                          );
-                          _loadTodaysQuests();
-                          _loadUserStats();
-                        },
+                        onSeeAll: () => openTab(context, 'Quests', current: 'Home'),
                       ),
                       if (_featuredPlaces.isNotEmpty) ...[
                         const SizedBox(height: 10),

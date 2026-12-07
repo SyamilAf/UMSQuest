@@ -16,6 +16,7 @@ import 'theme/app_colors.dart';
 import 'widgets/app_layout.dart';
 import 'widgets/maintenance_gate.dart';
 import 'widgets/web_phone_frame.dart';
+import 'screens/app_tabs.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,6 +78,8 @@ class UMSQuestApp extends StatelessWidget {
             ),
             themeMode: themeService.isDarkMode ? ThemeMode.dark : ThemeMode.light,
             home: const AppRoot(),
+            // Lets the dashboard refresh when it shows again (app_tabs.dart).
+            navigatorObservers: [appRouteObserver],
             // Maintenance mode (set by an admin) covers every screen,
             // including sign-in and anything pushed on top of AppRoot.
             builder: (context, child) {

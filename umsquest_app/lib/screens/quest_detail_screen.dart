@@ -38,13 +38,11 @@ import '../widgets/game_sparkle.dart';
 import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
-import '../map/open_campus_map.dart';
 import 'feedback_screen.dart';
-import 'leaderboard_screen.dart';
-import 'profile_screen.dart';
 import 'quiz_screen.dart';
 import 'rewards_screen.dart';
 import '../utils/friendly_error.dart';
+import 'app_tabs.dart';
 
 /// The full quest detail screen: cover photo header with difficulty/repeat
 /// pills, three stat cards (XP/Points/Time), description, the admin's
@@ -650,27 +648,9 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     }
   }
 
-  void _handleNavTap(String label) {
-    switch (label) {
-      case 'Home':
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        break;
-      case 'Map':
-        openCampusMap(context);
-        break;
-      case 'Quests':
-        Navigator.of(context).pop();
-        break;
-      case 'Ranks':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-        break;
-      case 'Profile':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-        break;
-      default:
-        break;
-    }
-  }
+  /// The bar shows Quests, but a quest can be opened from anywhere, so
+  /// every tab (Quests included) goes through openTab.
+  void _handleNavTap(String label) => openTab(context, label);
 
   /// The quest's rules as short facts, from what the admin set.
   List<_RuleRow> _ruleRows() {
