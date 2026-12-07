@@ -946,12 +946,7 @@ class _StudentFeaturesCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: colors.timeBackground, borderRadius: BorderRadius.circular(14)),
-                child: Icon(Icons.school, color: colors.studentText, size: 22),
-              ),
+              GameCoin(icon: Icons.school_rounded, gem: colors.studentGem, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1018,14 +1013,10 @@ class _DailyChallengeCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: goalReached ? colors.successBackground : colors.warningBackground,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(goalReached ? Icons.check_circle_rounded : Icons.local_fire_department, color: accent, size: 22),
+              GameCoin(
+                icon: goalReached ? Icons.check_rounded : Icons.local_fire_department_rounded,
+                gem: goalReached ? colors.successGem : colors.streakGem,
+                size: 40,
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -285,12 +285,7 @@ class _SaveProgressCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
-                child: Icon(Icons.cloud_upload_outlined, color: colors.warningText, size: 20),
-              ),
+              GameCoin(icon: Icons.cloud_upload_rounded, gem: colors.streakGem, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -6,6 +6,7 @@ import 'event_bits.dart' show formatCount;
 import 'framed_avatar.dart';
 import 'game_button.dart';
 import 'game_card.dart';
+import 'game_stat_tile.dart' show GameCoin;
 import 'rank_art.dart';
 
 /// "Your rank" on the leaderboard (DESIGN.md, "Leaderboard"; Level 2): the
@@ -193,7 +194,7 @@ class YourRankCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _IconTile(icon: Icons.leaderboard_rounded, background: colors.warningBackground, color: colors.warningText),
+              GameCoin(icon: Icons.leaderboard_rounded, gem: colors.streakGem, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -226,7 +227,7 @@ class YourRankCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _IconTile(icon: Icons.flag_rounded, background: colors.successBackground, color: colors.accentText),
+              GameCoin(icon: Icons.flag_rounded, gem: AppColors.brandGreen, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -280,24 +281,6 @@ class _MovementChip extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _IconTile extends StatelessWidget {
-  const _IconTile({required this.icon, required this.background, required this.color});
-
-  final IconData icon;
-  final Color background;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
-      child: Icon(icon, color: color, size: 20),
     );
   }
 }

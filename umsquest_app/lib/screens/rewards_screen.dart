@@ -658,12 +658,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(Icons.auto_awesome, color: colors.accentText, size: 20),
-                ),
+                GameCoin(icon: Icons.auto_awesome, gem: AppColors.treasureGold, gold: true, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

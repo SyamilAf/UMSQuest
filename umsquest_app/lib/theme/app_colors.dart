@@ -169,6 +169,11 @@ class AppColors {
   /// Streak's orange is the same in both modes.
   Color get streakGem => const Color(0xFFEA580C);
 
+  /// Student violet and success green as coins (the dashboard's Student
+  /// Features and a met Daily Challenge), the same in both modes.
+  Color get studentGem => const Color(0xFF6D28D9);
+  Color get successGem => const Color(0xFF16A34A);
+
   /// Achievement: treasure gold, for counts of things won (badges in the
   /// player popup). 6.5:1 light, 9.8:1 dark.
   Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);
