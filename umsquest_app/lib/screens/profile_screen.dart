@@ -23,6 +23,7 @@ import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_nav_tile.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/player_identity.dart';
+import '../widgets/profile_banner.dart';
 import 'badge_history_screen.dart';
 import '../map/open_campus_map.dart';
 import 'edit_profile_screen.dart';
@@ -153,6 +154,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   GameHeader(
                     title: 'My Profile',
+                    // The player's own banner, when they've added one.
+                    background: profile?.bannerVersion == null || auth.currentUser == null
+                        ? null
+                        : ProfileBanner(userId: auth.currentUser!.uid, version: profile!.bannerVersion),
                     trailing: GameHeaderButton(
                       icon: Icons.settings,
                       tooltip: 'Settings',

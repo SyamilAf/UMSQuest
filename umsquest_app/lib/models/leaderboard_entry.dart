@@ -62,6 +62,12 @@ class LeaderboardEntry {
   /// [toFirestoreMap], so a stats sync can't wipe it.
   final BadgeSummary badges;
 
+  /// When the player last changed their profile banner (milliseconds), or
+  /// null without one. The banner itself is in `profileBanners/{userId}`
+  /// (ProfileBannerService), read only when the popup opens; this tells the
+  /// popup whether to read it and which copy it already has.
+  final int? bannerVersion;
+
   final DateTime? updatedAt;
 
   const LeaderboardEntry({
@@ -81,6 +87,7 @@ class LeaderboardEntry {
     this.profileVisibility = 'public',
     this.frameId,
     this.badges = const BadgeSummary(),
+    this.bannerVersion,
     this.updatedAt,
   });
 
@@ -102,6 +109,7 @@ class LeaderboardEntry {
       profileVisibility: data['profileVisibility'] as String? ?? 'public',
       frameId: data['frameId'] as String?,
       badges: BadgeSummary.fromEntry(data),
+      bannerVersion: (data['bannerVersion'] as num?)?.toInt(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
@@ -124,6 +132,7 @@ class LeaderboardEntry {
       'profileVisibility': profileVisibility,
       // Written with merge, so taking a frame off removes it.
       'frameId': frameId ?? FieldValue.delete(),
+      'bannerVersion': bannerVersion ?? FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }

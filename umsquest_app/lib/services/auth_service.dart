@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
+import 'profile_banner_service.dart';
 import '../platform/google_popup_sign_in_io.dart'
     if (dart.library.js_interop) '../platform/google_popup_sign_in_web.dart';
 
@@ -2119,6 +2120,52 @@ class AuthService extends ChangeNotifier {
     }
 
     _userProfile = rewardId == null ? profile.copyWith(clearEquippedFrame: true) : profile.copyWith(equippedFrameId: rewardId);
+    notifyListeners();
+  }
+
+  /// Sets the player's profile banner ([bytes], a compressed picture) or
+  /// removes it (null). The picture goes to `profileBanners` (see
+  /// ProfileBannerService); its version is saved on the profile and
+  /// mirrored to the leaderboard entry, so the popup knows to show it.
+  /// Guests can't have one (the rules keep them out, like the leaderboard).
+  Future<void> setProfileBanner(Uint8List? bytes) async {
+    final user = _auth.currentUser;
+    final profile = _userProfile;
+    if (user == null || profile == null) {
+      throw Exception('You need to be signed in to do this.');
+    }
+    if (isGuest) {
+      throw Exception('Save your progress first to add a banner.');
+    }
+    // base64 makes 3 bytes into 4 characters.
+    if (bytes != null && (bytes.length + 2) ~/ 3 * 4 > ProfileBannerService.maxBase64Length) {
+      throw Exception('That picture is too big for a banner. Please choose a smaller one.');
+    }
+
+    final banners = ProfileBannerService.instance;
+    int? version;
+    try {
+      if (bytes == null) {
+        await banners.remove(user.uid);
+      } else {
+        version = await banners.save(user.uid, bytes);
+      }
+      await _db.collection('users').doc(user.uid).set(
+        {'bannerVersion': version ?? FieldValue.delete()},
+        SetOptions(merge: true),
+      );
+    } catch (error) {
+      throw Exception(_explainFirestoreWriteError(error));
+    }
+
+    // Only updates an existing entry -- the dashboard creates it.
+    try {
+      await _db.collection('leaderboardEntries').doc(user.uid).update({'bannerVersion': version ?? FieldValue.delete()});
+    } catch (_) {
+      // Not critical: the next dashboard sync writes it.
+    }
+
+    _userProfile = version == null ? profile.copyWith(clearBanner: true) : profile.copyWith(bannerVersion: version);
     notifyListeners();
   }
 

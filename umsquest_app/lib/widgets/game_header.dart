@@ -18,6 +18,9 @@ import 'campus_artwork.dart';
 /// - [subtitle]: one quiet line under the title.
 /// - [bottom]: what sits under the title inside the header, usually
 ///   [GameTabs], or a caption, or Profile's player card.
+/// - [background]: a picture behind it all, in place of the contour
+///   lines and gloss (the player's profile banner, `ProfileBanner`, which
+///   brings its own scrim). The gradient stays under it.
 class GameHeader extends StatelessWidget {
   const GameHeader({
     super.key,
@@ -27,6 +30,7 @@ class GameHeader extends StatelessWidget {
     this.leading,
     this.trailing,
     this.bottom,
+    this.background,
   });
 
   final String title;
@@ -35,6 +39,7 @@ class GameHeader extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final Widget? bottom;
+  final Widget? background;
 
   static const titleStyle = TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.15);
 
@@ -56,6 +61,9 @@ class GameHeader extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          if (background != null)
+            Positioned.fill(child: background!)
+          else ...[
           Positioned.fill(child: CampusContours(seed: CampusArtwork.seedOf(title), color: Colors.white.withValues(alpha: 0.08))),
           Positioned(
             left: 0,
@@ -74,6 +82,7 @@ class GameHeader extends StatelessWidget {
               ),
             ),
           ),
+          ],
           SafeArea(
         bottom: false,
         child: Padding(

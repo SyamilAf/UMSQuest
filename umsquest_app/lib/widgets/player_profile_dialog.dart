@@ -13,6 +13,7 @@ import 'campus_artwork.dart';
 import 'framed_avatar.dart';
 import 'game_button.dart';
 import 'game_ribbon.dart';
+import 'profile_banner.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
 import 'stat_chip.dart';
@@ -352,6 +353,11 @@ class _Header extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          // The player's banner (shown even on a private profile, like their
+          // photo), or the contour pattern and gloss.
+          if (entry.bannerVersion != null)
+            Positioned.fill(child: ProfileBanner(userId: entry.userId, version: entry.bannerVersion))
+          else ...[
           Positioned.fill(child: CampusContours(seed: 23, color: Colors.white.withValues(alpha: 0.07))),
           Positioned(
             left: 0,
@@ -370,6 +376,7 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
+          ],
           const Positioned(left: 26, top: 92, child: GameSparkle(size: 11)),
           Positioned(right: 34, top: 128, child: GameSparkle(size: 8, color: Colors.white.withValues(alpha: 0.75))),
           Positioned(left: 52, top: 150, child: GameSparkle(size: 6, color: Colors.white.withValues(alpha: 0.6))),

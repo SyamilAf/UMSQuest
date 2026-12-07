@@ -241,6 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           profileVisibility: auth.userProfile?.profileVisibility ?? 'public',
           userType: auth.userProfile?.userType.value ?? 'external',
           frameId: auth.userProfile?.equippedFrameId,
+          bannerVersion: auth.userProfile?.bannerVersion,
         );
         // The popup's badge summary, once per session (BadgeSummary).
         unawaited(BadgesService().publishBadgeSummary(userId));

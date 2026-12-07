@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +10,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/profile_banner.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_header.dart';
@@ -39,6 +41,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isSaving = false;
   bool _isPickingPhoto = false;
 
+  /// The banner: untouched until the player picks or removes one; then
+  /// [_bannerBytes] is the new picture (null: removed), saved with the
+  /// rest on "Save Changes".
+  bool _bannerChanged = false;
+  Uint8List? _bannerBytes;
+  bool _isPickingBanner = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,33 +69,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _pickPhoto() async {
+  /// Where the new picture comes from, or [_Source.remove] when
+  /// [canRemove] and the player takes the current one away.
+  Future<_Source?> _chooseSource(String title, {bool canRemove = false}) {
     final colors = AppColors.of(context);
-    final source = await showModalBottomSheet<ImageSource>(
+    Widget option(BuildContext sheetContext, IconData icon, String label, _Source value, {bool danger = false}) => ListTile(
+          minTileHeight: 56,
+          leading: Icon(icon, color: danger ? colors.errorText : colors.accentText),
+          title: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: danger ? colors.errorText : colors.textPrimary)),
+          onTap: () => Navigator.of(sheetContext).pop(value),
+        );
+    return showModalBottomSheet<_Source>(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 8),
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: colors.cardBorder, borderRadius: BorderRadius.circular(2))),
-            ListTile(
-              leading: Icon(Icons.photo_camera_outlined, color: AppColors.brandGreen),
-              title: const Text('Take Photo'),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            Center(
+              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: colors.cardBorder, borderRadius: BorderRadius.circular(2))),
             ),
-            ListTile(
-              leading: Icon(Icons.photo_library_outlined, color: AppColors.brandGreen),
-              title: const Text('Choose from Gallery'),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: colors.textPrimary)),
             ),
+            option(sheetContext, Icons.photo_camera_outlined, 'Take Photo', _Source.camera),
+            option(sheetContext, Icons.photo_library_outlined, 'Choose from Gallery', _Source.gallery),
+            if (canRemove) option(sheetContext, Icons.delete_outline_rounded, 'Remove banner', _Source.remove, danger: true),
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
+  }
 
+  Future<void> _pickPhoto() async {
+    final choice = await _chooseSource('Profile photo');
+    final source = switch (choice) {
+      _Source.camera => ImageSource.camera,
+      _Source.gallery => ImageSource.gallery,
+      _ => null,
+    };
     if (source == null) return;
 
     setState(() => _isPickingPhoto = true);
@@ -112,6 +137,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  /// Whether the header shows a banner right now (saved, or just picked).
+  bool _hasBanner(int? savedVersion) => _bannerChanged ? _bannerBytes != null : savedVersion != null;
+
+  Future<void> _pickBanner() async {
+    final auth = context.read<AuthService>();
+    if (auth.isGuest) {
+      _showMessage('Save your progress first to add a banner.');
+      return;
+    }
+    final choice = await _chooseSource('Profile banner', canRemove: _hasBanner(auth.userProfile?.bannerVersion));
+    if (choice == null || !mounted) return;
+    if (choice == _Source.remove) {
+      setState(() {
+        _bannerChanged = true;
+        _bannerBytes = null;
+      });
+      return;
+    }
+
+    setState(() => _isPickingBanner = true);
+    try {
+      // Wide enough to fill a phone's header sharply, small enough to stay
+      // well under the banner's size cap (ProfileBannerService).
+      final picture = await ImagePicker().pickImage(
+        source: choice == _Source.camera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 1000,
+        maxHeight: 1000,
+        imageQuality: 65,
+      );
+      if (picture == null) return; // Cancelled.
+      final bytes = await picture.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _bannerChanged = true;
+        _bannerBytes = bytes;
+      });
+    } catch (error) {
+      _showMessage('Could not set that banner. ${friendlyError(error)}');
+    } finally {
+      if (mounted) setState(() => _isPickingBanner = false);
+    }
+  }
+
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
@@ -121,11 +189,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await context.read<AuthService>().updateProfile(
-            displayName: name,
-            bio: _bioController.text.trim(),
-            photoBase64: _photoBase64,
-          );
+      final auth = context.read<AuthService>();
+      await auth.updateProfile(
+        displayName: name,
+        bio: _bioController.text.trim(),
+        photoBase64: _photoBase64,
+      );
+      if (_bannerChanged) {
+        await auth.setProfileBanner(_bannerBytes);
+        _bannerChanged = false;
+      }
       if (mounted) {
         _showMessage('Profile updated.');
         Navigator.of(context).pop();
@@ -142,6 +215,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final colors = AppColors.of(context);
     final profile = context.watch<AuthService>().userProfile;
     final isStudent = profile?.userType == UserType.student;
+    final userId = context.watch<AuthService>().currentUser?.uid;
     final initial = _nameController.text.isNotEmpty ? _nameController.text[0].toUpperCase() : '?';
 
     return Scaffold(
@@ -154,6 +228,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           GameHeader(
             title: 'Edit Profile',
             onBack: () => Navigator.of(context).pop(),
+            background: _bannerChanged
+                ? (_bannerBytes == null ? null : ProfileBanner(bytes: _bannerBytes))
+                : (profile?.bannerVersion == null || userId == null ? null : ProfileBanner(userId: userId, version: profile!.bannerVersion)),
+            trailing: GameHeaderTextButton(
+              label: _isPickingBanner ? 'Loading…' : 'Banner',
+              icon: Icons.wallpaper_rounded,
+              onPressed: _isPickingBanner ? null : _pickBanner,
+            ),
             bottom: Center(
               child: Stack(
                 clipBehavior: Clip.none,
@@ -221,7 +303,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Your name and photo also appear on the public leaderboard. Your bio only shows on your own profile.',
+                        'Your name, photo and banner also appear on the public leaderboard. Your bio only shows on your own profile.',
                         style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
                       ),
                     ),
@@ -320,3 +402,5 @@ class _PhotoButton extends StatelessWidget {
     );
   }
 }
+
+enum _Source { camera, gallery, remove }

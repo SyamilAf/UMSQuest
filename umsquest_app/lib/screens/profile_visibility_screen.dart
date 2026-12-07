@@ -86,7 +86,7 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                   colors: colors,
                   icon: Icons.lock_rounded,
                   title: 'Private',
-                  description: 'Other players see only your name, photo, rank and points. Your level, badges and bio stay hidden.',
+                  description: 'Other players see only your name, photo, banner, rank and points. Your level, badges and bio stay hidden.',
                   selected: _selected == 'private',
                   onTap: () => setState(() => _selected = 'private'),
                 ),

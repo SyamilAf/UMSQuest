@@ -51,6 +51,12 @@ class UserProfile {
   /// ID), or null. Mirrored to the leaderboard entry as frameId.
   final String? equippedFrameId;
 
+  /// When the player last changed their profile banner (milliseconds), or
+  /// null without one. The picture is in `profileBanners/{userId}`
+  /// (ProfileBannerService), not here, so signing in stays light. Mirrored
+  /// to the leaderboard entry.
+  final int? bannerVersion;
+
   /// The App Theme reward in use (a reward ID), or null for the standard
   /// colours. Applied by ThemeService.
   final String? activeThemeId;
@@ -77,6 +83,7 @@ class UserProfile {
     this.photoBase64,
     this.profileVisibility = 'public',
     this.equippedFrameId,
+    this.bannerVersion,
     this.activeThemeId,
     this.isGuest = false,
   });
@@ -97,6 +104,8 @@ class UserProfile {
     String? profileVisibility,
     String? equippedFrameId,
     bool clearEquippedFrame = false,
+    int? bannerVersion,
+    bool clearBanner = false,
     String? activeThemeId,
     bool clearActiveTheme = false,
     bool? isGuest,
@@ -117,6 +126,7 @@ class UserProfile {
       photoBase64: photoBase64 ?? this.photoBase64,
       profileVisibility: profileVisibility ?? this.profileVisibility,
       equippedFrameId: clearEquippedFrame ? null : (equippedFrameId ?? this.equippedFrameId),
+      bannerVersion: clearBanner ? null : (bannerVersion ?? this.bannerVersion),
       activeThemeId: clearActiveTheme ? null : (activeThemeId ?? this.activeThemeId),
       isGuest: isGuest ?? this.isGuest,
     );
@@ -139,6 +149,7 @@ class UserProfile {
       photoBase64: map['photoBase64'] as String?,
       profileVisibility: map['profileVisibility'] as String? ?? 'public',
       equippedFrameId: map['equippedFrameId'] as String?,
+      bannerVersion: (map['bannerVersion'] as num?)?.toInt(),
       activeThemeId: map['activeThemeId'] as String?,
       isGuest: map['isGuest'] == true,
     );
@@ -161,6 +172,7 @@ class UserProfile {
       if (photoBase64 != null) 'photoBase64': photoBase64,
       'profileVisibility': profileVisibility,
       if (equippedFrameId != null) 'equippedFrameId': equippedFrameId,
+      if (bannerVersion != null) 'bannerVersion': bannerVersion,
       if (activeThemeId != null) 'activeThemeId': activeThemeId,
       if (isGuest) 'isGuest': true,
     };

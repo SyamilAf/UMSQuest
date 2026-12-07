@@ -164,6 +164,23 @@ service cloud.firestore {
       allow delete: if isSelf(userId) || isAdmin();
     }
 
+    // A player's profile banner (the picture behind their avatar on Profile
+    // and in the leaderboard player popup). Kept apart from
+    // leaderboardEntries so the leaderboard doesn't download every banner;
+    // the popup reads one only for the player tapped. Public to signed-in
+    // players, like the name and photo. Only the player writes their own;
+    // guests can't (same as the leaderboard). The size cap keeps it a small
+    // compressed picture (base64 text under ~400 KB).
+    match /profileBanners/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isSelf(userId) && accountUsable() && !isGuest()
+        && request.resource.data.keys().hasOnly(['bannerBase64', 'updatedAt'])
+        && request.resource.data.bannerBase64 is string
+        && request.resource.data.bannerBase64.size() < 400000
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if isSelf(userId) || isAdmin();
+    }
+
     match /leaderboardEvents/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.status == 'published');
       allow write: if isAdmin();

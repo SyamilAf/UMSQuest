@@ -30,6 +30,7 @@ class LeaderboardService {
     String profileVisibility = 'public',
     String userType = 'external',
     String? frameId,
+    int? bannerVersion,
   }) async {
     final entry = LeaderboardEntry(
       userId: userId,
@@ -47,6 +48,7 @@ class LeaderboardService {
       bio: bio,
       profileVisibility: profileVisibility,
       frameId: frameId,
+      bannerVersion: bannerVersion,
     );
     await _collection.doc(userId).set(entry.toFirestoreMap(), SetOptions(merge: true));
   }
