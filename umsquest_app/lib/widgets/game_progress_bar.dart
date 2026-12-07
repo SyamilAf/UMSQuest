@@ -13,8 +13,10 @@ import '../theme/game_motion.dart';
 /// - [slim] (5 px) for a row in a list (leaderboard, badge progress) and
 ///   thin strips (the quiz, the album).
 /// - [onDark] on the header gradient: a translucent white track.
-/// - [chunky] (14 px) for a hero number's bar (Profile's level): a sunken
-///   track and a raised, glossy fill.
+/// - [glossy]: a sunken track and a raised fill lit from the top with a
+///   gloss along it, at any size (the leaderboard rows, 8 px).
+/// - [chunky] (14 px, always glossy) for a hero number's bar (Profile's
+///   level, the dashboard hero's XP).
 ///
 /// The fill is the progress green unless [color] says otherwise (a badge's
 /// rarity, the top three's gold, white on a coloured card).
@@ -28,6 +30,7 @@ class GameProgressBar extends StatelessWidget {
     this.semanticsLabel,
     this.animate = true,
     this.chunky = false,
+    this.glossy = false,
   });
 
   final double value;
@@ -40,6 +43,7 @@ class GameProgressBar extends StatelessWidget {
   /// would otherwise fill again each time they come into view).
   final bool animate;
   final bool chunky;
+  final bool glossy;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,7 @@ class GameProgressBar extends StatelessWidget {
     final height = chunky ? 14.0 : (slim ? 5.0 : 8.0);
     final track = onDark ? Colors.white.withValues(alpha: 0.2) : colors.progressTrack;
     final fill = color ?? AppColors.brandGreenBright;
+    final raised = chunky || glossy;
 
     return Semantics(
       label: semanticsLabel,
@@ -57,10 +62,10 @@ class GameProgressBar extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: Container(
-            // A chunky track is sunken: darker along its top edge.
+            // A glossy track is sunken: darker along its top edge.
             decoration: BoxDecoration(
               color: track,
-              gradient: chunky
+              gradient: raised
                   ? LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -78,7 +83,7 @@ class GameProgressBar extends StatelessWidget {
                 child: FractionallySizedBox(
                   widthFactor: shown,
                   heightFactor: 1,
-                  child: chunky
+                  child: raised
                       ? DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
@@ -92,8 +97,8 @@ class GameProgressBar extends StatelessWidget {
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: Container(
-                              height: 4,
-                              margin: const EdgeInsets.fromLTRB(5, 2, 5, 0),
+                              height: (height * 0.28).clamp(2.0, 4.0),
+                              margin: EdgeInsets.fromLTRB(height * 0.36, height * 0.14, height * 0.36, 0),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.4),
                                 borderRadius: BorderRadius.circular(999),

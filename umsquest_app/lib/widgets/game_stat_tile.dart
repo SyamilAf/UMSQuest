@@ -165,11 +165,14 @@ class GameStatTile extends StatelessWidget {
 /// A round 3D coin: [gem] lit from the top left, a white ring, a darker
 /// edge under it and a gloss on its top, with a white icon ([gold]: treasure
 /// gold with a treasure-ink icon). [gem] is deepened until the white icon
-/// keeps 3:1. Decoration: hidden from screen readers.
+/// keeps 3:1. [text] instead of an icon puts a number on the coin (a
+/// leaderboard place). Decoration: hidden from screen readers.
 class GameCoin extends StatelessWidget {
-  const GameCoin({super.key, required this.icon, required this.gem, this.gold = false, this.size = 38});
+  const GameCoin({super.key, this.icon, this.text, required this.gem, this.gold = false, this.size = 38})
+      : assert(icon != null || text != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final String? text;
   final Color gem;
   final bool gold;
   final double size;
@@ -211,12 +214,32 @@ class GameCoin extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(
-              icon,
-              size: size * 0.53,
-              color: gold ? AppColors.treasureInk : Colors.white,
-              shadows: gold ? null : [Shadow(color: Colors.black.withValues(alpha: 0.25), offset: const Offset(0, 1))],
-            ),
+            if (text case final text?)
+              Padding(
+                padding: EdgeInsets.all(size * 0.12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      color: gold ? AppColors.treasureInk : Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: size * 0.42,
+                      height: 1,
+                      shadows: gold ? null : [Shadow(color: Colors.black.withValues(alpha: 0.3), offset: const Offset(0, 1))],
+                    ),
+                  ),
+                ),
+              )
+            else
+              Icon(
+                icon,
+                size: size * 0.53,
+                color: gold ? AppColors.treasureInk : Colors.white,
+                shadows: gold ? null : [Shadow(color: Colors.black.withValues(alpha: 0.25), offset: const Offset(0, 1))],
+              ),
           ],
         ),
       ),

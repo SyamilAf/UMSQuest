@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/game_motion.dart';
 import 'event_bits.dart' show formatCount;
 import 'framed_avatar.dart';
 import 'game_button.dart';
 import 'game_card.dart';
+import 'game_pressable.dart';
 import 'game_progress_bar.dart';
+import 'game_stat_tile.dart' show GameCoin;
 
-/// One player from #4 down (DESIGN.md, "Leaderboard rows"; Level 2): the
-/// rank badge, their avatar, their name and score, "Lv.N · title", and a
-/// thin bar towards their next title. Squashes when pressed (with a
-/// selection haptic) and opens the player popup.
+/// One player from #4 down (DESIGN.md, "Leaderboard rows"; Level 2): a
+/// raised card (the nav tiles' look) standing on an edge in the theme
+/// colour that drops when pressed, with the squash and a selection haptic;
+/// it opens the player popup. On it the place on a slate 3D coin, their
+/// avatar, their name and score, "Lv.N · title", and a glossy bar towards
+/// their next title.
 ///
 /// The player's own row ([isMe]) is picked out in treasure gold: a gold
-/// edge and glow and a gold rank badge, and "You · name". No crown: that is
-/// for #1 only, who stands on the podium.
+/// rim, edge and glow, a gold wash, a gold place coin, and "You · name".
+/// No crown: that is for #1 only, who stands on the podium.
 class LeaderboardRow extends StatelessWidget {
   const LeaderboardRow({
     super.key,
@@ -61,119 +66,98 @@ class LeaderboardRow extends StatelessWidget {
     final progress = titleProgress;
     final unitWord = unit == 'pts' ? 'points' : unit;
 
-    return GameCard(
-      onTap: onTap,
-      accent: isMe ? AppColors.treasureGold : null,
-      borderColor: isMe ? AppColors.treasureGoldDeep : null,
-      radius: 18,
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-      semanticLabel: 'Rank $rank, ${isMe ? 'you' : name}, level $level $title, ${formatCount(score)} $unitWord.'
-          '${progress != null && nextTitle != null ? ' ${(progress * 100).round()}% of the way to $nextTitle.' : ''} Open profile',
-      child: Row(
-        children: [
-          _RankBadge(rank: rank, mine: isMe),
-          const SizedBox(width: 10),
-          FramedAvatar(
-            frameId: frameId,
-            photoBase64: photoBase64,
-            initial: initial,
-            backgroundColor: avatarColor,
-            radius: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  shownName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14),
-                ),
-                Text(
-                  'Lv.$level · $title',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 12),
-                ),
-                const SizedBox(height: 4),
-                // The bar towards the next title, with the score beside it,
-                // so the name and title get the card's full width.
-                Row(
-                  children: [
-                    Expanded(
-                      child: progress == null
-                          ? const SizedBox.shrink()
-                          : GameProgressBar(
-                              value: progress,
-                              slim: true,
-                              animate: false,
-                              color: isMe ? AppColors.treasureGoldDeep : null,
-                            ),
+    final semantics =
+        'Rank $rank, ${isMe ? 'you' : name}, level $level $title, ${formatCount(score)} $unitWord.'
+        '${progress != null && nextTitle != null ? ' ${(progress * 100).round()}% of the way to $nextTitle.' : ''} Open profile';
+    final content = Row(
+      children: [
+        GameCoin(text: '$rank', gem: colors.rankGem, gold: isMe, size: 34),
+        const SizedBox(width: 10),
+        FramedAvatar(frameId: frameId, photoBase64: photoBase64, initial: initial, backgroundColor: avatarColor, radius: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                shownName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 14.5),
+              ),
+              Text(
+                'Lv.$level · $title',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              // The bar towards the next title, with the score beside it,
+              // so the name and title get the card's full width.
+              Row(
+                children: [
+                  Expanded(
+                    child: progress == null
+                        ? const SizedBox.shrink()
+                        : GameProgressBar(value: progress, glossy: true, animate: false, color: isMe ? AppColors.treasureGoldDeep : null),
+                  ),
+                  const SizedBox(width: 10),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: formatCount(score),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                        ),
+                        TextSpan(
+                          text: ' $unit',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: formatCount(score), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
-                        TextSpan(text: ' $unit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
-                      ]),
-                      maxLines: 1,
-                      style: TextStyle(color: colors.pointsText),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The place number in a small medallion: the subtle card colour, or
-/// treasure gold on the player's own row.
-class _RankBadge extends StatelessWidget {
-  const _RankBadge({required this.rank, required this.mine});
-
-  final int rank;
-  final bool mine;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: mine ? null : colors.cardBackgroundSubtle,
-        gradient: mine
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.treasureGoldLight, AppColors.treasureGold],
-              )
-            : null,
-        border: Border.all(color: mine ? AppColors.treasureGoldDeep : colors.cardBorder),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          '$rank',
-          maxLines: 1,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            color: mine ? AppColors.treasureInk : colors.textSecondary,
-            fontWeight: FontWeight.w900,
-            fontSize: 13,
+                    maxLines: 1,
+                    style: TextStyle(color: colors.pointsText),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-      ),
+      ],
     );
+
+    // The theme colour's edge (the nav tiles'), or treasure gold on the
+    // player's own row.
+    final rim = isMe ? AppColors.treasureGoldDeep : Color.lerp(colors.cardBorder, AppColors.brandGreen, colors.isDark ? 0.35 : 0.3)!;
+    final edge = isMe ? Color.lerp(AppColors.treasureGoldDeep, Colors.black, colors.isDark ? 0.2 : 0.05)! : rim;
+    final top = isMe ? Color.lerp(colors.cardBackground, AppColors.treasureGoldLight, colors.isDark ? 0.14 : 0.4)! : colors.cardGloss.first;
+    Widget face(BuildContext context, bool pressed) => AnimatedContainer(
+      duration: GameMotion.of(context, GameMotion.press),
+      curve: GameMotion.arrive,
+      // It sinks onto its edge while pressed; its height never changes.
+      margin: EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
+      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: rim, width: isMe ? 1.5 : 1.2),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, colors.cardBackground]),
+        boxShadow: [
+          BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 4)),
+          if (isMe)
+            BoxShadow(
+              color: AppColors.treasureGold.withValues(alpha: colors.isDark ? 0.22 : 0.3),
+              offset: const Offset(0, 6),
+              blurRadius: 14,
+            ),
+          BoxShadow(color: colors.shadow, offset: const Offset(0, 6), blurRadius: 12),
+        ],
+      ),
+      child: content,
+    );
+
+    final onTap = this.onTap;
+    if (onTap == null) return Semantics(container: true, label: semantics, excludeSemantics: true, child: face(context, false));
+    return GamePressable(onTap: onTap, semanticLabel: semantics, builder: face);
   }
 }
 

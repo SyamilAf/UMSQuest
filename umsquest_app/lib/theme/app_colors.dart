@@ -174,6 +174,10 @@ class AppColors {
   Color get studentGem => const Color(0xFF6D28D9);
   Color get successGem => const Color(0xFF16A34A);
 
+  /// Slate: other players' place coins on the leaderboard rows (4.8:1
+  /// under white), calm so the player's own gold coin stands out.
+  Color get rankGem => const Color(0xFF64748B);
+
   /// Achievement: treasure gold, for counts of things won (badges in the
   /// player popup). 6.5:1 light, 9.8:1 dark.
   Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);
