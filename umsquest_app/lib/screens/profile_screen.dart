@@ -18,7 +18,9 @@ import '../widgets/badge_artwork.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_header.dart';
-import '../widgets/stat_chip.dart';
+import '../widgets/count_up_text.dart';
+import '../widgets/event_bits.dart' show formatCount;
+import '../widgets/game_nav_tile.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/player_identity.dart';
 import 'badge_history_screen.dart';
@@ -173,19 +175,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               bio: profile?.bio,
                             ),
                             const SizedBox(height: 14),
-                            OutlinedButton(
+                            GameButton.onHeader(
+                              label: 'Edit Profile',
+                              icon: Icons.edit_rounded,
                               onPressed: () async {
                                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditProfileScreen()));
                                 _load();
                               },
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: Colors.white54),
-                                minimumSize: const Size(48, 40),
-                                tapTargetSize: MaterialTapTargetSize.padded,
-                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                              ),
-                              child: const Text('Edit Profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
                             ),
                           ],
                       ),
@@ -200,86 +196,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 14),
                         ],
                         GameCard(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
                           child: _isLoading
                               ? const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 16),
                                   child: Center(child: CircularProgressIndicator()),
                                 )
-                              : Column(
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(child: StatChip(icon: Icons.star, value: '${_stats.totalPoints}', label: 'Points', tone: StatTone.points)),
-                                        Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${_stats.questsCompletedCount}', label: 'Quests')),
-                                        Expanded(child: StatChip(icon: Icons.military_tech, value: '${_stats.badgesEarnedCount}', label: 'Badges')),
-                                        Expanded(child: StatChip(icon: Icons.local_fire_department, value: '${_stats.currentStreak}', label: 'Streak')),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 14),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Flexible(child: Text('Level ${_stats.level}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary))),
-                                        const SizedBox(width: 8),
-                                        Text('${_stats.xpIntoCurrentLevel} / ${_stats.xpTargetForCurrentLevel} XP to Level ${_stats.level + 1}', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    GameProgressBar(value: xpPercent / 100, semanticsLabel: 'XP to the next level'),
-                                  ],
-                                ),
+                              : _ProfileStats(stats: _stats, xpPercent: xpPercent),
                         ),
                         const SizedBox(height: 14),
-                        _ProfileNavRow(
-                          colors: colors,
-                          icon: Icons.track_changes,
-                          iconBackground: colors.successBackground,
-                          iconColor: AppColors.brandGreen,
+                        GameNavTile(
+                          icon: Icons.track_changes_rounded,
+                          tone: AppColors.brandGreen,
                           title: 'Quest History',
-                          subtitle: '${_stats.questsCompletedCount} quests completed',
+                          subtitle: '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed',
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestHistoryScreen())),
                         ),
-                        const SizedBox(height: 14),
-                        // The whole card opens the badge history.
-                        GameCard(
-                          accent: AppColors.brandGold,
-                          padding: const EdgeInsets.all(14),
+                        const SizedBox(height: 12),
+                        // The whole tile opens the badge history.
+                        GameNavTile(
+                          icon: Icons.military_tech_rounded,
+                          tone: AppColors.brandGold,
+                          title: 'My Badges',
+                          subtitle: '${_stats.badgesEarnedCount} ${_stats.badgesEarnedCount == 1 ? 'badge' : 'badges'} earned',
                           semanticLabel: 'My Badges, ${_stats.badgesEarnedCount} badges earned. View all.',
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('View All', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                              Icon(Icons.chevron_right_rounded, size: 20, color: colors.accentText),
+                            ],
+                          ),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const BadgeHistoryScreen()),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
-                                    child: const Icon(Icons.military_tech, color: AppColors.brandGold, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text('My Badges', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                                        Text('${_stats.badgesEarnedCount} badges earned', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text('View All', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 12.5)),
-                                  Icon(Icons.chevron_right, size: 18, color: colors.accentText),
-                                ],
-                              ),
-                              if (_myBadges.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                // Up to six badges, as many as fit on one line
-                                // (five on 320 px phones).
-                                LayoutBuilder(
+                          below: _myBadges.isEmpty
+                              ? null
+                              // Up to six badges, as many as fit on one line
+                              // (five on 320 px phones).
+                              : LayoutBuilder(
                                   builder: (context, constraints) => Row(
                                     children: _myBadges.take(((constraints.maxWidth + 8) / 50).floor().clamp(1, 6)).map((badge) {
                                       return Padding(
@@ -289,9 +244,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     }).toList(),
                                   ),
                                 ),
-                              ],
-                            ],
-                          ),
                         ),
                         // A "Student Hub" row comes back here once the
                         // student features it opens exist.
@@ -356,51 +308,141 @@ class _SaveProgressCard extends StatelessWidget {
   }
 }
 
-class _ProfileNavRow extends StatelessWidget {
-  const _ProfileNavRow({
-    required this.colors,
-    required this.icon,
-    required this.iconBackground,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+/// The player's numbers (Level 2 card): points, quests, badges and streak,
+/// each with its icon on a circle in its own colour, counting up once, split
+/// by hairlines; then the level on a gold medallion with the XP still to go
+/// and the bar.
+class _ProfileStats extends StatelessWidget {
+  const _ProfileStats({required this.stats, required this.xpPercent});
 
-  final AppColors colors;
-  final IconData icon;
-  final Color iconBackground;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
+  final UserStats stats;
+  final int xpPercent;
 
   @override
   Widget build(BuildContext context) {
-    // A row that opens a screen: Level 3 (calm), a flat row.
-    return GameCard.calm(
-      onTap: onTap,
-      semanticLabel: '$title. $subtitle',
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: iconColor, size: 20),
+    final colors = AppColors.of(context);
+    Widget divider() => Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: colors.divider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _ProfileStat(icon: Icons.star_rounded, value: stats.totalPoints, label: 'Points', ink: colors.pointsText, wash: colors.pointsBackground)),
+              divider(),
+              Expanded(child: _ProfileStat(icon: Icons.flag_rounded, value: stats.questsCompletedCount, label: 'Quests', ink: colors.accentText, wash: colors.successBackground)),
+              divider(),
+              Expanded(
+                child: _ProfileStat(
+                  icon: Icons.military_tech_rounded,
+                  value: stats.badgesEarnedCount,
+                  label: 'Badges',
+                  ink: colors.achievementText,
+                  wash: colors.achievementBackground,
+                ),
+              ),
+              divider(),
+              Expanded(
+                child: _ProfileStat(
+                  icon: Icons.local_fire_department_rounded,
+                  value: stats.currentStreak,
+                  label: 'Streak',
+                  ink: colors.warningText,
+                  wash: colors.warningBackground,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                Text(subtitle, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-              ],
+        ),
+        const SizedBox(height: 14),
+        Container(height: 1, color: colors.divider),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.treasureGoldLight, AppColors.treasureGoldDeep],
+                ),
+                boxShadow: [BoxShadow(color: AppColors.treasureGoldDeep.withValues(alpha: 0.35), offset: const Offset(0, 2), blurRadius: 6)],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: FittedBox(
+                  child: Text(
+                    '${stats.level}',
+                    style: const TextStyle(color: AppColors.treasureInk, fontWeight: FontWeight.w900, fontSize: 14, height: 1),
+                  ),
+                ),
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right, color: colors.iconMuted),
-        ],
+            const SizedBox(width: 8),
+            Text('Level ${stats.level}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP to Level ${stats.level + 1}',
+                textAlign: TextAlign.end,
+                style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        GameProgressBar(value: xpPercent / 100, semanticsLabel: 'XP to the next level'),
+      ],
+    );
+  }
+}
+
+class _ProfileStat extends StatelessWidget {
+  const _ProfileStat({required this.icon, required this.value, required this.label, required this.ink, required this.wash});
+
+  final IconData icon;
+  final int value;
+  final String label;
+  final Color ink;
+  final Color wash;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      label: '$label: ${formatCount(value)}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: wash),
+              child: Icon(icon, size: 19, color: ink),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: CountUpText(
+                value,
+                format: formatCount,
+                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 18, height: 1.15),
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 11.5)),
+            ),
+          ],
+        ),
       ),
     );
   }

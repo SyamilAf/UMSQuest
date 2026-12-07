@@ -31,6 +31,7 @@ import '../widgets/game_button.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_artwork.dart';
+import '../widgets/game_nav_tile.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_ribbon.dart';
 import '../widgets/game_sparkle.dart';
@@ -1516,7 +1517,7 @@ class _DetailPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              _PanelIcon(icon: icon),
+              GameIconTile(icon: icon, tone: AppColors.brandGreen, size: 36),
               const SizedBox(width: 10),
               Expanded(
                 child: Semantics(
@@ -1533,31 +1534,6 @@ class _DetailPanel extends StatelessWidget {
           const SizedBox(height: 12),
           child,
         ],
-      ),
-    );
-  }
-}
-
-/// A section's icon on a raised tile in the App Theme's colour, deepened
-/// where needed so the white icon keeps 3:1.
-class _PanelIcon extends StatelessWidget {
-  const _PanelIcon({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3);
-    return ExcludeSemantics(
-      child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.only(bottom: 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fill, Colors.white, 0.2)!, fill]),
-          boxShadow: [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: const Offset(0, 3))],
-        ),
-        child: Icon(icon, color: Colors.white, size: 20),
       ),
     );
   }

@@ -5,7 +5,7 @@ import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'game_sparkle.dart';
 
-enum _GameButtonKind { primary, secondary, compact, gold, hero }
+enum _GameButtonKind { primary, secondary, compact, gold, hero, onHeader }
 
 /// The game's one button (DESIGN.md, "Buttons"). Every in-game action uses
 /// it, so pressing anything feels the same everywhere.
@@ -115,6 +115,25 @@ class GameButton extends StatefulWidget {
         iconOnly = false,
         iconAfter = false;
 
+  /// A pill for the header gradient ("Edit Profile"): the App Theme's
+  /// colour, deepened until white reads at 4.5:1, raised on its edge under a
+  /// light gloss and a white rim, so it stands off the darker header. The
+  /// gold button's size; not gold, because gold means achievement.
+  const GameButton.onHeader({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+  })  : _kind = _GameButtonKind.onHeader,
+        trailingIcon = null,
+        sparkle = false,
+        iconAfter = false,
+        completed = false,
+        shine = false,
+        subdued = false,
+        iconOnly = false;
+
   final String label;
   final VoidCallback? onPressed;
 
@@ -160,8 +179,12 @@ class _GameButtonState extends State<GameButton> {
     final style = _resolveStyle(colors);
     final gold = widget._kind == _GameButtonKind.gold;
     final hero = widget._kind == _GameButtonKind.hero;
-    final compact = widget._kind == _GameButtonKind.compact || gold;
+    final onHeader = widget._kind == _GameButtonKind.onHeader;
+    // The gold button and the header pill share a size.
+    final pill = gold || onHeader;
+    final compact = widget._kind == _GameButtonKind.compact || pill;
     final glowing = hero && _enabled;
+    final glossy = glowing || (onHeader && _enabled);
 
     // The edge: 4 px (compact 3 px, hero 5 px) at rest, 1 px while pressed.
     // The face moves down by the difference, so the button's own height
@@ -184,11 +207,11 @@ class _GameButtonState extends State<GameButton> {
                 icon: widget.completed ? Icons.check_circle : widget.icon,
                 color: style.label,
                 compact: compact,
-                big: gold,
+                big: pill,
                 hero: hero,
                 trailing: hero && !widget.completed ? widget.trailingIcon : null,
                 iconAfter: widget.iconAfter,
-                weight: widget._kind == _GameButtonKind.primary || gold || hero ? FontWeight.w900 : FontWeight.w800,
+                weight: widget._kind == _GameButtonKind.primary || pill || hero ? FontWeight.w900 : FontWeight.w800,
               );
 
     final face = AnimatedContainer(
@@ -208,17 +231,18 @@ class _GameButtonState extends State<GameButton> {
           if (glowing) BoxShadow(color: AppColors.treasureGold.withValues(alpha: 0.5), offset: Offset(0, depth + 6), blurRadius: _down ? 12 : 24),
           if (style.hasEdge && !compact)
             BoxShadow(color: style.edge.withValues(alpha: 0.22), offset: Offset(0, depth + 6), blurRadius: 14),
-          if (gold) BoxShadow(color: style.edge.withValues(alpha: 0.35), offset: Offset(0, depth + 5), blurRadius: 14),
+          if (pill) BoxShadow(color: style.edge.withValues(alpha: 0.35), offset: Offset(0, depth + 5), blurRadius: 14),
         ],
       ),
-      // The hero's gloss: light on the top of the face.
-      foregroundDecoration: glowing
+      // The gloss of the hero and the header pill: light on the top of the
+      // face.
+      foregroundDecoration: glossy
           ? BoxDecoration(
               borderRadius: radius,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.white.withValues(alpha: 0.42), Colors.white.withValues(alpha: 0)],
+                colors: [Colors.white.withValues(alpha: onHeader ? 0.24 : 0.42), Colors.white.withValues(alpha: 0)],
                 stops: const [0, 0.5],
               ),
             )
@@ -232,7 +256,7 @@ class _GameButtonState extends State<GameButton> {
           child: Padding(
             padding: hero
                 ? const EdgeInsets.symmetric(horizontal: 20, vertical: 15)
-                : gold
+                : pill
                 ? EdgeInsets.symmetric(horizontal: widget.iconOnly ? 12 : 18, vertical: 10)
                 : compact
                     ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
@@ -328,6 +352,20 @@ class _GameButtonState extends State<GameButton> {
           ),
           label: AppColors.treasureInk,
           edge: Color.lerp(AppColors.treasureGoldDeep, AppColors.treasureInk, 0.25)!,
+          hasEdge: true,
+        );
+      case _GameButtonKind.onHeader:
+        final face = AppColors.readableOn(brand, Colors.white);
+        return _GameButtonStyle(
+          fill: face,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(face, Colors.white, 0.14)!, face],
+          ),
+          label: Colors.white,
+          edge: Color.lerp(face, Colors.black, 0.45)!,
+          border: Colors.white.withValues(alpha: 0.6),
           hasEdge: true,
         );
       case _GameButtonKind.secondary:
