@@ -32,6 +32,7 @@ import '../widgets/game_entrance.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/game_sparkle.dart';
 import '../widgets/game_header.dart';
+import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_stat_tile.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/game_tabs.dart';
@@ -655,6 +656,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
           ),
           const SizedBox(height: 16),
           GameCard(
+            edge: AppColors.treasureGoldDeep,
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
@@ -697,7 +699,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          GameProgressBar(value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount, semanticsLabel: 'Badges collected'),
+          GameProgressBar(value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount, chunky: true, semanticsLabel: 'Badges collected'),
           const SizedBox(height: 16),
           SizedBox(
             // 36 at normal text size; taller when the text is larger, so
@@ -790,14 +792,23 @@ class _PointsHero extends StatelessWidget {
             style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
           ),
           const SizedBox(height: 2),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 6,
+          const SizedBox(height: 4),
+          Row(
             children: [
-              CountUpText(available, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, height: 1.1)),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('to spend', style: TextStyle(color: white70, fontWeight: FontWeight.w800, fontSize: 13)),
+              GameCoin(icon: Icons.star_rounded, gem: AppColors.of(context).pointsGem, size: 40),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 6,
+                  children: [
+                    CountUpText(available, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, height: 1.1)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('to spend', style: TextStyle(color: white70, fontWeight: FontWeight.w800, fontSize: 13)),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -805,8 +816,8 @@ class _PointsHero extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.card_giftcard, size: 16, color: AppColors.treasureGold),
-                const SizedBox(width: 6),
+                GameCoin(icon: Icons.card_giftcard_rounded, gem: AppColors.of(context).actionRewards, size: 24),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     claimable == 1 ? '1 reward ready to claim' : '$claimable rewards ready to claim',
@@ -837,6 +848,7 @@ class _PointsHero extends StatelessWidget {
             GameProgressBar(
               value: available / goal.pointsCost,
               onDark: true,
+              chunky: true,
               color: AppColors.treasureGold,
               semanticsLabel: 'Points toward ${goal.name}',
             ),
@@ -866,20 +878,20 @@ class _TitleHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          const Text(
+            'YOUR TITLE',
+            style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
+          ),
+          const SizedBox(height: 6),
+          Row(
             children: [
-              Icon(Icons.workspace_premium, size: 16, color: AppColors.treasureGold),
-              SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  'YOUR TITLE',
-                  style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
-                ),
+              const GameCoin(icon: Icons.workspace_premium_rounded, gem: AppColors.treasureGold, gold: true, size: 40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(current, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24, height: 1.15)),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(current, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24, height: 1.15)),
           const SizedBox(height: 12),
           if (next != null) ...[
             Row(
@@ -899,6 +911,7 @@ class _TitleHero extends StatelessWidget {
             GameProgressBar(
               value: totalPoints / next.pointsThreshold,
               onDark: true,
+              chunky: true,
               color: AppColors.treasureGold,
               semanticsLabel: 'Points toward ${next.name}',
             ),
@@ -925,6 +938,7 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GameCard(
       accent: accent,
+      edge: accent ?? AppColors.brandGreen,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,7 +960,7 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(caption, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          GameProgressBar(value: progress),
+          GameProgressBar(value: progress, chunky: true),
         ],
       ),
     );
@@ -984,8 +998,12 @@ class _RewardCard extends StatelessWidget {
     final pointsNeeded = (reward.pointsCost - currentPoints).clamp(0, reward.pointsCost);
 
     // Claimable rewards glow in their own colour; the rest sit quietly.
+    final ready = isAffordable && !isClaimed && !lockedForGuest;
     return GameCard(
-      accent: isAffordable && !isClaimed && !lockedForGuest ? style.background : null,
+      accent: ready ? style.background : null,
+      // Ready rewards stand on an edge in their own colour; the rest on the
+      // theme colour's.
+      edge: ready ? style.background : AppColors.brandGreen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1012,29 +1030,26 @@ class _RewardCard extends StatelessWidget {
                       ],
                     ),
                     Text(reward.typeLabel, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    // The cost, under the name so the name keeps the width.
+                    GameCoinPill(
+                      icon: Icons.star_rounded,
+                      label: '${formatCount(reward.pointsCost)} pts',
+                      gem: colors.pointsGem,
+                      ink: colors.pointsText,
+                      wash: colors.pointsBackground,
+                      coinSize: 20,
+                    ),
                   ],
                 ),
               ),
-              Text('${reward.pointsCost} pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w800, fontSize: 13)),
             ],
           ),
           const SizedBox(height: 10),
           Text(reward.description, style: TextStyle(fontSize: 13, height: 1.4, color: colors.textPrimary)),
           const SizedBox(height: 14),
           if (isClaimed)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(14)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle, color: colors.successText, size: 18),
-                  const SizedBox(width: 6),
-                  Text('Claimed', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800)),
-                ],
-              ),
-            )
+            _StatusBar(icon: Icons.check_rounded, label: 'Claimed', gem: colors.successGem, ink: colors.successText, wash: colors.successBackground)
           else if (lockedForGuest)
             GameButton.secondary(
               label: 'Save your progress to unlock',
@@ -1054,15 +1069,14 @@ class _RewardCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            GameProgressBar(value: progress),
+            GameProgressBar(value: progress, chunky: true),
             const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(color: colors.progressTrack, borderRadius: BorderRadius.circular(14)),
-              child: Center(
-                child: Text('Need $pointsNeeded more points', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 13)),
-              ),
+            _StatusBar(
+              icon: Icons.lock_rounded,
+              label: 'Need ${formatCount(pointsNeeded)} more points',
+              gem: colors.rankGem,
+              ink: colors.textPrimary,
+              wash: colors.progressTrack,
             ),
           ],
         ],
@@ -1112,16 +1126,29 @@ class _RewardThumb extends StatelessWidget {
     } else {
       child = Icon(locked ? Icons.lock : style.icon, color: locked ? colors.iconMuted : Colors.white, size: size * 0.42);
     }
+    // Raised like the coins: lit from the top, on a darker edge.
+    final base = bytes != null ? colors.cardBackgroundSubtle : (locked ? colors.progressTrack : style.background);
+    final lit = bytes == null && !locked;
     return Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      padding: bytes != null && isFrame ? const EdgeInsets.all(3) : EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 3),
       decoration: BoxDecoration(
-        color: bytes != null ? colors.cardBackgroundSubtle : (locked ? colors.progressTrack : style.background),
         borderRadius: BorderRadius.circular(14),
+        boxShadow: [BoxShadow(color: Color.lerp(base, Colors.black, lit ? 0.4 : (colors.isDark ? 0.35 : 0.12))!, offset: const Offset(0, 3))],
       ),
-      child: child,
+      child: Container(
+        width: size,
+        height: size,
+        clipBehavior: Clip.antiAlias,
+        padding: bytes != null && isFrame ? const EdgeInsets.all(3) : EdgeInsets.zero,
+        decoration: BoxDecoration(
+          color: base,
+          gradient: lit
+              ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(base, Colors.white, 0.22)!, base])
+              : null,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: child,
+      ),
     );
   }
 }
@@ -1182,6 +1209,7 @@ class _MyRewardTile extends StatelessWidget {
     // What's in use glows in the theme colour ("In use" / "Wearing now").
     return GameCard(
       accent: isEquipped ? AppColors.brandGreen : null,
+      edge: AppColors.brandGreen,
       padding: const EdgeInsets.all(12),
       radius: 18,
       child: Row(
@@ -1356,6 +1384,7 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
       reducedOutline: true,
       child: GameCard(
         accent: AppColors.treasureGoldDeep,
+        edge: AppColors.treasureGoldDeep,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1392,6 +1421,49 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
             }),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A reward card's state under it ("Claimed", "Need 50 more points"): a
+/// full-width raised bar, lit from the top on an edge in its ink, with a
+/// small coin. Still: the card's button is the action.
+class _StatusBar extends StatelessWidget {
+  const _StatusBar({required this.icon, required this.label, required this.gem, required this.ink, required this.wash});
+
+  final IconData icon;
+  final String label;
+  final Color gem;
+  final Color ink;
+  final Color wash;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Color.lerp(wash, ink, 0.25)!, width: 1.2),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.05 : 0.6)!, wash],
+        ),
+        boxShadow: [BoxShadow(color: Color.lerp(wash, ink, 0.35)!, offset: const Offset(0, 3))],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GameCoin(icon: icon, gem: gem, size: 24),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 13)),
+          ),
+        ],
       ),
     );
   }

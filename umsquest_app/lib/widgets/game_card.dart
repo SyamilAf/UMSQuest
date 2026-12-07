@@ -36,6 +36,7 @@ class GameCard extends StatelessWidget {
     this.radius = 22,
     this.semanticLabel,
     this.borderColor,
+    this.edge,
   })  : hero = false,
         calm = false,
         color = null,
@@ -57,6 +58,7 @@ class GameCard extends StatelessWidget {
         accent = null,
         color = null,
         borderColor = null,
+        edge = null,
         radius = 26;
 
   /// [color] and [borderColor] default to the card colour and the Dew Line
@@ -74,6 +76,7 @@ class GameCard extends StatelessWidget {
         calm = true,
         accent = null,
         played = null,
+        edge = null,
         entrance = false;
 
   final Widget child;
@@ -91,6 +94,12 @@ class GameCard extends StatelessWidget {
   /// The card's edge: the Dew Line by default. A game card given a colour
   /// draws it 1.5px wide (the player's own leaderboard row in gold).
   final Color? borderColor;
+
+  /// A Level 2 card that stands on an edge (the nav tiles' and stat tiles'
+  /// 3D look): a 4px edge in this colour mixed into the card border, and a
+  /// rim of the same, which drops to 1px as the card sinks 3px when
+  /// pressed. Null: the plain glossy card.
+  final Color? edge;
   final Set<Object>? played;
 
   /// The hero's arrival (fade and rise). Off for a hero that animates its
@@ -200,14 +209,23 @@ class GameCard extends StatelessWidget {
     }
 
     final accent = this.accent;
+    final edgeTone = edge;
+    final rim = edgeTone == null ? null : Color.lerp(colors.cardBorder, edgeTone, colors.isDark ? 0.35 : 0.3)!;
     return AnimatedContainer(
       duration: duration,
       curve: GameMotion.arrive,
+      // A card on an edge sinks onto it while pressed; its height never
+      // changes.
+      margin: rim == null ? null : EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
       decoration: BoxDecoration(
         borderRadius: shape,
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors.cardGloss),
-        border: Border.all(color: borderColor ?? colors.cardBorder, width: borderColor == null ? 1 : 1.5),
+        border: Border.all(
+          color: borderColor ?? rim ?? colors.cardBorder,
+          width: borderColor != null ? 1.5 : (rim != null ? 1.2 : 1),
+        ),
         boxShadow: [
+          if (rim != null) BoxShadow(color: borderColor ?? rim, offset: Offset(0, pressed ? 1 : 4)),
           if (accent != null)
             colors.glowOf(accent, pressed: pressed)
           else

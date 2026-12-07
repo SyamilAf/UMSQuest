@@ -927,6 +927,7 @@ class _StudentFeaturesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GameCard(
       accent: colors.studentText,
+      edge: colors.studentGem,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -965,7 +966,7 @@ class _StudentFeaturesCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GameProgressBar(value: percent / 100, color: colors.studentText),
+                child: GameProgressBar(value: percent / 100, color: colors.studentGem, chunky: true),
               ),
               const SizedBox(width: 10),
               Text('$points pts', style: TextStyle(color: colors.studentText, fontWeight: FontWeight.w800, fontSize: 13)),
@@ -995,6 +996,7 @@ class _DailyChallengeCard extends StatelessWidget {
 
     return GameCard(
       accent: accent,
+      edge: goalReached ? colors.successGem : colors.streakGem,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1030,7 +1032,7 @@ class _DailyChallengeCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GameProgressBar(value: progress, color: accent),
+                child: GameProgressBar(value: progress, color: goalReached ? colors.successGem : colors.streakGem, chunky: true),
               ),
               const SizedBox(width: 10),
               Text('$completedToday/$_dailyGoal', style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 13)),
