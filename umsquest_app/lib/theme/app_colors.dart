@@ -99,12 +99,13 @@ class AppColors {
 
   // --- Glossy game style (DESIGN.md, "Gloss, glow and scrim") -------------
 
-  /// Quick-action tiles: each action keeps its own colour for its icon and
-  /// glow (3:1 or better on the tile). Quests uses the theme colour.
-  Color get actionExplore => isDark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
-  Color get actionQuests => accentText;
-  Color get actionRewards => isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
-  Color get actionRanks => isDark ? const Color(0xFF7DB3FF) : const Color(0xFF2563EB);
+  /// Quick-action tiles: each action's coin colour, under a white icon
+  /// (3:1 or better), the same in both modes so the coins stay rich on a
+  /// dark tile. Quests uses the theme colour.
+  Color get actionExplore => streakGem;
+  Color get actionQuests => brandGreen;
+  Color get actionRewards => const Color(0xFFD97706);
+  Color get actionRanks => pointsGem;
 
   /// The thin highlight along a game card's top edge, as if lit from above.
   Color get cardHighlight => Colors.white.withValues(alpha: isDark ? 0.07 : 0.9);

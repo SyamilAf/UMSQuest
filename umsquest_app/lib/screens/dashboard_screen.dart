@@ -30,14 +30,16 @@ import '../widgets/next_quest_panel.dart';
 import '../theme/game_motion.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/guest_save_sheet.dart';
-import '../widgets/stat_chip.dart';
+import '../widgets/game_stat_tile.dart';
 import '../widgets/game_progress_bar.dart';
 import '../widgets/player_identity.dart';
 import '../map/open_campus_map.dart';
+import 'badge_history_screen.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'quest_detail_screen.dart';
+import 'quest_history_screen.dart';
 import 'quests_screen.dart';
 import 'rewards_screen.dart';
 
@@ -437,6 +439,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onRankTap: () => _handleNavTap('Ranks'),
                   nextQuest: _nextQuest,
                   onOpenQuest: _openQuest,
+                  onOpenStat: (screen) async {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+                    _loadUserStats();
+                  },
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 20, AppLayout.pagePadding(context), 8),
@@ -693,16 +699,32 @@ class _DashboardHeader extends StatelessWidget {
           Row(
             children: [
               if (streak > 0) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                  decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(999)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.local_fire_department, size: 15, color: colors.warningText),
-                      const SizedBox(width: 4),
-                      Text('$streak', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w800, fontSize: 13)),
-                    ],
+                // The streak on a raised pill with its flame coin (the
+                // stat tiles' look, small).
+                Semantics(
+                  label: 'Streak $streak',
+                  excludeSemantics: true,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 3),
+                    padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Color.lerp(colors.warningBackground, colors.warningText, 0.3)!, width: 1.2),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color.lerp(colors.warningBackground, Colors.white, colors.isDark ? 0.05 : 0.6)!, colors.warningBackground],
+                      ),
+                      boxShadow: [BoxShadow(color: Color.lerp(colors.warningBackground, colors.warningText, 0.45)!, offset: const Offset(0, 3))],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GameCoin(icon: Icons.local_fire_department_rounded, gem: colors.streakGem, size: 26),
+                        const SizedBox(width: 6),
+                        Text('$streak', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 15)),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -773,6 +795,7 @@ class _LevelCard extends StatelessWidget {
     required this.onRankTap,
     required this.nextQuest,
     required this.onOpenQuest,
+    required this.onOpenStat,
   });
 
   final bool isStudent;
@@ -791,9 +814,13 @@ class _LevelCard extends StatelessWidget {
   final CampusQuest? nextQuest;
   final ValueChanged<CampusQuest> onOpenQuest;
 
+  /// Opens where a stat grows (Rewards, Quest History, My Badges).
+  final ValueChanged<Widget> onOpenStat;
+
   @override
   Widget build(BuildContext context) {
     final quest = nextQuest;
+    final colors = AppColors.of(context);
     // The dashboard's one hero (GameCard.hero): the player's progress and
     // the next thing to do. The same in light and dark mode; it follows the
     // App Theme reward.
@@ -817,12 +844,50 @@ class _LevelCard extends StatelessWidget {
               xpForLevel: stats.xpTargetForCurrentLevel,
             ),
             const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(child: StatChip(icon: Icons.star, value: '${stats.totalPoints}', label: 'Points', onDark: true)),
-                Expanded(child: StatChip(icon: Icons.flag_rounded, value: '${stats.questsCompletedCount}', label: 'Quests', onDark: true)),
-                Expanded(child: StatChip(icon: Icons.military_tech, value: '${stats.badgesEarnedCount}', label: 'Badges', onDark: true)),
-              ],
+            // The same raised coin tiles as Profile's stats, glassy on the
+            // gradient; they share the tallest one's height.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: GameStatTile(
+                      onDark: true,
+                      icon: Icons.star_rounded,
+                      label: 'Points',
+                      value: stats.totalPoints,
+                      gem: colors.pointsGem,
+                      semanticLabel: 'Points ${stats.totalPoints}. Open Rewards',
+                      onTap: () => onOpenStat(const RewardsScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GameStatTile(
+                      onDark: true,
+                      icon: Icons.flag_rounded,
+                      label: 'Quests',
+                      value: stats.questsCompletedCount,
+                      gem: AppColors.brandGreen,
+                      semanticLabel: 'Quests ${stats.questsCompletedCount}. Open Quest History',
+                      onTap: () => onOpenStat(const QuestHistoryScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GameStatTile(
+                      onDark: true,
+                      icon: Icons.military_tech_rounded,
+                      label: 'Badges',
+                      value: stats.badgesEarnedCount,
+                      gem: AppColors.treasureGold,
+                      gold: true,
+                      semanticLabel: 'Badges ${stats.badgesEarnedCount}. Open My Badges',
+                      onTap: () => onOpenStat(const BadgeHistoryScreen()),
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (quest != null) ...[
               const SizedBox(height: 18),
@@ -849,7 +914,7 @@ class _QuickActions extends StatelessWidget {
       // tiles and labels shrink a little rather than overflow.
       children: [
         for (var i = 0; i < actions.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
             child: ActionTile(
               icon: actions[i].icon,

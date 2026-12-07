@@ -12,18 +12,16 @@ import '../services/badges_service.dart';
 import '../services/leaderboard_service.dart';
 import '../services/quest_progress_service.dart';
 import '../theme/app_colors.dart';
-import '../theme/game_motion.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_header.dart';
-import '../widgets/count_up_text.dart';
 import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_nav_tile.dart';
-import '../widgets/game_pressable.dart';
 import '../widgets/game_progress_bar.dart';
+import '../widgets/game_stat_tile.dart';
 import '../widgets/parchment_card.dart';
 import '../widgets/player_identity.dart';
 import '../widgets/profile_banner.dart';
@@ -346,33 +344,33 @@ class _ProfileStats extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: _StatTile(
+              child: GameStatTile(
                 icon: Icons.star_rounded,
                 value: stats.totalPoints,
                 label: 'Points',
                 gem: colors.pointsGem,
                 ink: colors.pointsText,
                 wash: colors.pointsBackground,
-                opens: 'Open Rewards',
+                semanticLabel: 'Points ${formatCount(stats.totalPoints)}. Open Rewards',
                 onTap: () => open(const RewardsScreen(navTab: 'Profile')),
               ),
             ),
             gap,
             Expanded(
-              child: _StatTile(
+              child: GameStatTile(
                 icon: Icons.flag_rounded,
                 value: stats.questsCompletedCount,
                 label: 'Quests',
                 gem: AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3),
                 ink: AppColors.readableOn(AppColors.brandGreen, questWash),
                 wash: questWash,
-                opens: 'Open Quest History',
+                semanticLabel: 'Quests ${formatCount(stats.questsCompletedCount)}. Open Quest History',
                 onTap: () => open(const QuestHistoryScreen()),
               ),
             ),
             gap,
             Expanded(
-              child: _StatTile(
+              child: GameStatTile(
                 icon: Icons.military_tech_rounded,
                 value: stats.badgesEarnedCount,
                 label: 'Badges',
@@ -380,20 +378,20 @@ class _ProfileStats extends StatelessWidget {
                 gold: true,
                 ink: colors.achievementText,
                 wash: colors.achievementBackground,
-                opens: 'Open My Badges',
+                semanticLabel: 'Badges ${formatCount(stats.badgesEarnedCount)}. Open My Badges',
                 onTap: () => open(const BadgeHistoryScreen()),
               ),
             ),
             gap,
             Expanded(
-              child: _StatTile(
+              child: GameStatTile(
                 icon: Icons.local_fire_department_rounded,
                 value: stats.currentStreak,
                 label: 'Streak',
                 gem: colors.streakGem,
                 ink: colors.warningText,
                 wash: colors.warningBackground,
-                opens: 'Play a quest',
+                semanticLabel: 'Streak ${formatCount(stats.currentStreak)}. Play a quest',
                 onTap: () => open(const QuestsScreen()),
               ),
             ),
@@ -426,141 +424,6 @@ class _ProfileStats extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// One raised stat tile: a wash of its colour lit from the top, a rim and an
-/// edge in its ink that drop when pressed, a coin, the number and the label.
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.gem,
-    required this.ink,
-    required this.wash,
-    required this.opens,
-    required this.onTap,
-    this.gold = false,
-  });
-
-  final IconData icon;
-  final int value;
-  final String label;
-  final Color gem;
-  final Color ink;
-  final Color wash;
-  final String opens;
-  final VoidCallback onTap;
-  final bool gold;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final rim = Color.lerp(wash, ink, colors.isDark ? 0.35 : 0.3)!;
-    final edge = Color.lerp(wash, ink, colors.isDark ? 0.5 : 0.45)!;
-    return GamePressable(
-      onTap: onTap,
-      semanticLabel: '$label ${formatCount(value)}. $opens',
-      builder: (context, pressed) => AnimatedContainer(
-        duration: GameMotion.of(context, GameMotion.press),
-        curve: GameMotion.arrive,
-        // It sinks onto its edge while pressed; its height never changes.
-        margin: EdgeInsets.only(top: pressed ? 3 : 0, bottom: pressed ? 0 : 3),
-        padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: rim, width: 1.2),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.lerp(wash, Colors.white, colors.isDark ? 0.05 : 0.6)!, wash],
-          ),
-          boxShadow: [BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 4))],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _StatCoin(icon: icon, gem: gem, gold: gold),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: CountUpText(
-                value,
-                format: formatCount,
-                style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 20, height: 1.1, letterSpacing: -0.3),
-              ),
-            ),
-            const SizedBox(height: 1),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 11.5),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A round 3D coin: [gem] lit from the top left, a white ring, a darker
-/// edge under it and a gloss on its top; a white icon (treasure ink on gold).
-class _StatCoin extends StatelessWidget {
-  const _StatCoin({required this.icon, required this.gem, this.gold = false});
-
-  final IconData icon;
-  final Color gem;
-  final bool gold;
-
-  static const size = 38.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final edge = gold ? AppColors.treasureGoldDeep : Color.lerp(gem, Colors.black, 0.4)!;
-    return Container(
-      width: size,
-      height: size,
-      margin: const EdgeInsets.only(bottom: 3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 2),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gold
-              ? const [AppColors.treasureGoldLight, AppColors.treasureGold, AppColors.treasureGoldDeep]
-              : [Color.lerp(gem, Colors.white, 0.3)!, gem, Color.lerp(gem, Colors.black, 0.15)!],
-        ),
-        boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // The gloss on its top.
-          Positioned(
-            top: 3,
-            child: Container(
-              width: size * 0.5,
-              height: size * 0.22,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
-          Icon(
-            icon,
-            size: 20,
-            color: gold ? AppColors.treasureInk : Colors.white,
-            shadows: gold ? null : [Shadow(color: Colors.black.withValues(alpha: 0.25), offset: const Offset(0, 1))],
-          ),
-        ],
-      ),
     );
   }
 }

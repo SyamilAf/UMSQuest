@@ -218,7 +218,7 @@ class PlayerIdentity extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          GameProgressBar(value: xpInto / xpFor, onDark: true, semanticsLabel: 'XP to level ${level + 1}'),
+          GameProgressBar(value: xpInto / xpFor, onDark: true, chunky: true, semanticsLabel: 'XP to level ${level + 1}'),
         ],
       ],
     );

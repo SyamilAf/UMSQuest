@@ -16,8 +16,8 @@ enum StatTone { neutral, xp, points, time, achievement }
 /// - Plain (default): sits straight on a card (Profile).
 /// - [boxed]: in its own tile, tinted with its tone (quest detail's XP,
 ///   points and time) or a bordered card tile (Rewards, player cards).
-/// - [onDark]: on the header gradient (the dashboard's level card), white
-///   with a treasure-gold icon.
+/// - [onDark]: on the header gradient, white with a treasure-gold icon.
+///   (Profile's and the dashboard hero's headline stats are GameStatTiles.)
 ///
 /// Value and label stay on one line and shrink a little rather than wrap,
 /// so a row still fits a 320 px phone at text scale 1.3. A plain whole
