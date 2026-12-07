@@ -5,7 +5,7 @@ import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'game_sparkle.dart';
 
-enum _GameButtonKind { primary, secondary, compact, gold }
+enum _GameButtonKind { primary, secondary, compact, gold, hero }
 
 /// The game's one button (DESIGN.md, "Buttons"). Every in-game action uses
 /// it, so pressing anything feels the same everywhere.
@@ -39,6 +39,7 @@ class GameButton extends StatefulWidget {
     this.loading = false,
     this.completed = false,
   })  : _kind = _GameButtonKind.primary,
+        trailingIcon = null,
         sparkle = false,
         iconAfter = false,
         subdued = false,
@@ -52,6 +53,7 @@ class GameButton extends StatefulWidget {
     this.icon,
     this.loading = false,
   })  : _kind = _GameButtonKind.secondary,
+        trailingIcon = null,
         sparkle = false,
         iconAfter = false,
         completed = false,
@@ -69,6 +71,7 @@ class GameButton extends StatefulWidget {
     this.loading = false,
     this.subdued = false,
   })  : _kind = _GameButtonKind.compact,
+        trailingIcon = null,
         sparkle = false,
         iconAfter = false,
         completed = false,
@@ -87,12 +90,36 @@ class GameButton extends StatefulWidget {
     this.sparkle = true,
     this.iconAfter = false,
   })  : _kind = _GameButtonKind.gold,
+        trailingIcon = null,
         loading = false,
         completed = false,
         subdued = false;
 
+  /// The screen's one big call to action (DESIGN.md, "Hero button"): the
+  /// gold button at full width and 3D, a deep gold edge under a glossy face
+  /// with a warm glow, an icon on each side, a sparkle at each end and one
+  /// shine when [shine]. Loading, completed and disabled look like the
+  /// primary button's, without the glow.
+  const GameButton.hero({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon = Icons.explore_rounded,
+    this.trailingIcon = Icons.chevron_right_rounded,
+    this.loading = false,
+    this.completed = false,
+    this.shine = false,
+    this.sparkle = true,
+  })  : _kind = _GameButtonKind.hero,
+        subdued = false,
+        iconOnly = false,
+        iconAfter = false;
+
   final String label;
   final VoidCallback? onPressed;
+
+  /// The hero button's icon after the label (a chevron).
+  final IconData? trailingIcon;
   final IconData? icon;
   final bool loading;
   final bool completed;
@@ -132,14 +159,16 @@ class _GameButtonState extends State<GameButton> {
     final colors = AppColors.of(context);
     final style = _resolveStyle(colors);
     final gold = widget._kind == _GameButtonKind.gold;
+    final hero = widget._kind == _GameButtonKind.hero;
     final compact = widget._kind == _GameButtonKind.compact || gold;
+    final glowing = hero && _enabled;
 
-    // The edge: 4 px (compact 3 px) at rest, 1 px while pressed. The face
-    // moves down by the difference, so the button's own height never
-    // changes and nothing around it jumps.
-    final restDepth = style.hasEdge ? (compact ? 3.0 : 4.0) : 0.0;
+    // The edge: 4 px (compact 3 px, hero 5 px) at rest, 1 px while pressed.
+    // The face moves down by the difference, so the button's own height
+    // never changes and nothing around it jumps.
+    final restDepth = style.hasEdge ? (compact ? 3.0 : (hero ? 5.0 : 4.0)) : 0.0;
     final depth = style.hasEdge && _down ? 1.0 : restDepth;
-    final radius = BorderRadius.circular(compact ? 999 : 16);
+    final radius = BorderRadius.circular(compact || hero ? 999 : 16);
     final duration = GameMotion.of(context, GameMotion.press);
 
     Widget content = widget.loading
@@ -156,8 +185,10 @@ class _GameButtonState extends State<GameButton> {
                 color: style.label,
                 compact: compact,
                 big: gold,
+                hero: hero,
+                trailing: hero && !widget.completed ? widget.trailingIcon : null,
                 iconAfter: widget.iconAfter,
-                weight: widget._kind == _GameButtonKind.primary || gold ? FontWeight.w900 : FontWeight.w800,
+                weight: widget._kind == _GameButtonKind.primary || gold || hero ? FontWeight.w900 : FontWeight.w800,
               );
 
     final face = AnimatedContainer(
@@ -168,14 +199,30 @@ class _GameButtonState extends State<GameButton> {
         borderRadius: radius,
         color: style.gradient == null ? style.fill : null,
         gradient: style.gradient,
-        border: style.border == null ? null : Border.all(color: style.border!, width: 1.5),
+        border: glowing
+            ? Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.5)
+            : (style.border == null ? null : Border.all(color: style.border!, width: 1.5)),
         boxShadow: [
           if (style.hasEdge) BoxShadow(color: style.edge, offset: Offset(0, depth), blurRadius: 0),
+          // The hero's warm glow, tightening while pressed.
+          if (glowing) BoxShadow(color: AppColors.treasureGold.withValues(alpha: 0.5), offset: Offset(0, depth + 6), blurRadius: _down ? 12 : 24),
           if (style.hasEdge && !compact)
             BoxShadow(color: style.edge.withValues(alpha: 0.22), offset: Offset(0, depth + 6), blurRadius: 14),
           if (gold) BoxShadow(color: style.edge.withValues(alpha: 0.35), offset: Offset(0, depth + 5), blurRadius: 14),
         ],
       ),
+      // The hero's gloss: light on the top of the face.
+      foregroundDecoration: glowing
+          ? BoxDecoration(
+              borderRadius: radius,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white.withValues(alpha: 0.42), Colors.white.withValues(alpha: 0)],
+                stops: const [0, 0.5],
+              ),
+            )
+          : null,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -183,7 +230,9 @@ class _GameButtonState extends State<GameButton> {
           onTap: _enabled ? _handleTap : null,
           onHighlightChanged: _enabled ? _handleHighlight : null,
           child: Padding(
-            padding: gold
+            padding: hero
+                ? const EdgeInsets.symmetric(horizontal: 20, vertical: 15)
+                : gold
                 ? EdgeInsets.symmetric(horizontal: widget.iconOnly ? 12 : 18, vertical: 10)
                 : compact
                     ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
@@ -205,6 +254,19 @@ class _GameButtonState extends State<GameButton> {
         ],
       );
     }
+    if (hero && _enabled) {
+      if (widget.shine) shownFace = GameShine(borderRadius: radius, child: shownFace);
+      if (widget.sparkle) {
+        shownFace = Stack(
+          clipBehavior: Clip.none,
+          children: [
+            shownFace,
+            const Positioned(top: -6, right: 18, child: GameSparkle(size: 13)),
+            Positioned(bottom: -2, left: 14, child: GameSparkle(size: 9, color: Colors.white.withValues(alpha: 0.9))),
+          ],
+        );
+      }
+    }
 
     final semanticLabel = widget.loading ? '${widget.label}, loading' : widget.label;
     // Every kind keeps room for the edge below it, so a secondary button
@@ -214,7 +276,7 @@ class _GameButtonState extends State<GameButton> {
       enabled: _enabled,
       label: semanticLabel,
       excludeSemantics: true,
-      child: Padding(padding: EdgeInsets.only(bottom: compact ? 3 : 4), child: shownFace),
+      child: Padding(padding: EdgeInsets.only(bottom: compact ? 3 : (hero ? 5 : 4)), child: shownFace),
     );
 
     if (compact) {
@@ -256,6 +318,18 @@ class _GameButtonState extends State<GameButton> {
           edge: AppColors.treasureGoldDeep,
           hasEdge: true,
         );
+      case _GameButtonKind.hero:
+        return _GameButtonStyle(
+          fill: AppColors.treasureGold,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.treasureGoldLight, AppColors.treasureGold, Color.lerp(AppColors.treasureGold, AppColors.treasureGoldDeep, 0.45)!],
+          ),
+          label: AppColors.treasureInk,
+          edge: Color.lerp(AppColors.treasureGoldDeep, AppColors.treasureInk, 0.25)!,
+          hasEdge: true,
+        );
       case _GameButtonKind.secondary:
         return _GameButtonStyle(fill: colors.cardBackground, label: colors.accentText, border: colors.accentText);
       case _GameButtonKind.compact when widget.subdued:
@@ -294,9 +368,23 @@ class _GameButtonStyle {
 }
 
 class _Label extends StatelessWidget {
-  const _Label({required this.label, required this.icon, required this.color, required this.compact, required this.weight, this.big = false, this.iconAfter = false});
+  const _Label({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.compact,
+    required this.weight,
+    this.big = false,
+    this.iconAfter = false,
+    this.hero = false,
+    this.trailing,
+  });
 
   final bool iconAfter;
+
+  /// The hero button's larger label, with [trailing] after it.
+  final bool hero;
+  final IconData? trailing;
 
   final String label;
   final IconData? icon;
@@ -318,12 +406,24 @@ class _Label extends StatelessWidget {
       style: TextStyle(
         color: color,
         fontWeight: weight,
-        fontSize: big ? 14.5 : (compact ? 12.5 : 15),
-        letterSpacing: compact ? 0 : 0.3,
+        fontSize: hero ? 17 : (big ? 14.5 : (compact ? 12.5 : 15)),
+        letterSpacing: hero ? 0.2 : (compact ? 0 : 0.3),
         height: 1.2,
       ),
     );
     final shown = compact ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+    if (hero) {
+      // Icon, label, chevron: the label centred, the chevron at the end.
+      return Row(
+        children: [
+          if (icon != null) Icon(icon, size: 24, color: color) else const SizedBox(width: 24),
+          const SizedBox(width: 10),
+          Expanded(child: text),
+          const SizedBox(width: 10),
+          if (trailing != null) Icon(trailing, size: 24, color: color) else const SizedBox(width: 24),
+        ],
+      );
+    }
     if (icon == null) return shown;
     final glyph = Icon(icon, size: big ? 18 : (compact ? 15 : 19), color: color);
     final gap = SizedBox(width: compact ? 5 : 8);

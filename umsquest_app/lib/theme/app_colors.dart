@@ -167,6 +167,17 @@ class AppColors {
   Color get achievementText => isDark ? treasureGold : const Color(0xFF7A4F00);
   Color get achievementBackground => isDark ? const Color(0xFF352B12) : const Color(0xFFFFF4D1);
 
+  /// Parchment: the warm panels of a game board (the quest details'
+  /// sections, on the theme gradient). Text keeps the card's colours:
+  /// textPrimary, textSecondary and the game tokens all read at 4.5:1 or
+  /// more on the panel.
+  Color get panelWarm => isDark ? const Color(0xFF1E2E28) : const Color(0xFFFFFBF0);
+  Color get panelWarmBorder => isDark ? const Color(0xFF46452E) : const Color(0xFFEADBB0);
+
+  /// A row inside a parchment panel (a rule, a checkpoint). Its text is
+  /// textPrimary or a game token: textSecondary is only 4.4:1 here.
+  Color get panelWarmInset => isDark ? const Color(0xFF273A33) : const Color(0xFFFBF5E6);
+
   /// Time and duration: violet.
   Color get timeText => isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
   Color get timeBackground => isDark ? const Color(0xFF2A2346) : const Color(0xFFEDE9FE);

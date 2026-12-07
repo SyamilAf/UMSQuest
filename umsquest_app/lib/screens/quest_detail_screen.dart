@@ -28,12 +28,13 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_button.dart';
-import '../widgets/stat_chip.dart';
 import '../widgets/reward_moment.dart';
 import '../widgets/badge_artwork.dart';
 import '../widgets/campus_artwork.dart';
-import '../widgets/game_card.dart';
 import '../widgets/game_pressable.dart';
+import '../widgets/game_ribbon.dart';
+import '../widgets/game_sparkle.dart';
+import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/campus_theme.dart';
 import '../widgets/preparing_photo.dart';
 import '../map/open_campus_map.dart';
@@ -783,7 +784,6 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final quest = _quest;
-    final style = campusThemeStyle(quest.theme);
     final isCompleted = quest.state == 'completed';
     final blocked = _blockedReason();
     final hasEverCompleted = (_progress?.completionCount ?? 0) > 0;
@@ -813,380 +813,312 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       buttonLabel = 'Start Challenge';
     }
 
+    final pad = AppLayout.pagePadding(context, regular: 20);
+    // The Start button is the screen's hero: gold, glowing, raised. Only
+    // while it can be pressed; done and blocked states stay flat.
+    final heroAction = rewardLocked || (!isCompleted && blocked == null);
+    final board = _boardColors(colors);
+    final doneCheckpoints = quest.completedCheckpointCount.clamp(0, requiredCount).toInt();
+
     return Scaffold(
-      backgroundColor: colors.scaffoldBackground,
+      backgroundColor: board.last,
       body: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // The game board: the theme gradient with its contour lines,
+            // with the parchment panels laid on it.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: board),
+              ),
+              child: Stack(
                 children: [
-                  _QuestHeader(colors: colors, quest: quest, style: style, cover: _cover ?? quest.coverThumbBytes),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 18, AppLayout.pagePadding(context, regular: 20), 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Positioned.fill(
+                    child: CampusContours(seed: CampusArtwork.seedOf(quest.id) + 1, color: Colors.white.withValues(alpha: 0.05)),
+                  ),
+                  Column(
+                    children: [
+                      Expanded(
+                        child: Stack(
                           children: [
-                            Expanded(
-                              child: StatChip(icon: Icons.bolt, label: 'XP Reward', value: '+${quest.xpReward} XP', tone: StatTone.xp, boxed: true),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: StatChip(icon: Icons.star, label: 'Points', value: '+${quest.points}', tone: StatTone.points, boxed: true),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: StatChip(icon: Icons.access_time, label: 'Est. Time', value: '${quest.estimatedMinutes} min', tone: StatTone.time, boxed: true),
-                            ),
-                          ],
-                        ),
-
-                        if (quest.description.isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          Text('About this Quest', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-                          const SizedBox(height: 10),
-                          _TextCard(colors: colors, text: quest.description),
-                        ],
-
-                        if (quest.instructions.trim().isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          Text('How to Complete', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-                          const SizedBox(height: 10),
-                          _TextCard(colors: colors, text: quest.instructions.trim()),
-                        ],
-
-                        if (quest.mode == 'photo' && quest.photoRequirements.trim().isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: colors.warningBackground,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(Icons.photo_camera_outlined, size: 20, color: colors.warningText),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Your photo should show',
-                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.warningText),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        quest.photoRequirements.trim(),
-                                        style: TextStyle(fontSize: 13.5, height: 1.4, color: colors.textPrimary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 20),
-                        Text('Quest Rules', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-                        const SizedBox(height: 10),
-                        GameCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          child: Column(
-                            children: _ruleRows()
-                                .map((row) => Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      child: Row(
-                                        children: [
-                                          Icon(row.icon, size: 18, color: colors.accentText),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              row.text,
-                                              style: TextStyle(fontSize: 13.5, color: colors.textPrimary, fontWeight: FontWeight.w600),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ))
-                                .toList(),
-                          ),
-                        ),
-
-                        if (_questBadges.isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          ..._questBadges.map((badge) {
-                            final earned = _earnedBadgeIds.contains(badge.id);
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: GameCard(
-                                onTap: () => showBadgeDetailSheet(
-                                  context,
-                                  badge: badge,
-                                  earned: earned,
-                                  requirement: 'Complete "${quest.name}"',
-                                ),
-                                accent: earned ? rarityColor(badge.rarity) : null,
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
+                            Positioned.fill(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    BadgeArtwork(badge: badge, earned: earned, size: 50),
-                                    const SizedBox(width: 12),
-                                    Expanded(
+                                    _QuestHeader(quest: quest, cover: _cover ?? quest.coverThumbBytes),
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(pad, 6, pad, 12),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
                                         children: [
-                                          Text(badge.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              color: earned ? colors.successText : colors.textSecondary,
-                                              fontWeight: earned ? FontWeight.w800 : FontWeight.w500,
+                                          _RewardBand(quest: quest),
+
+                                          if (quest.description.isNotEmpty) ...[
+                                            const SizedBox(height: 16),
+                                            _DetailPanel(icon: Icons.menu_book_rounded, title: 'About this Quest', child: _PanelText(quest.description)),
+                                          ],
+
+                                          if (quest.instructions.trim().isNotEmpty) ...[
+                                            const SizedBox(height: 14),
+                                            _DetailPanel(icon: Icons.checklist_rounded, title: 'How to Complete', child: _PanelText(quest.instructions.trim())),
+                                          ],
+
+                                          if (quest.mode == 'photo' && quest.photoRequirements.trim().isNotEmpty) ...[
+                                            const SizedBox(height: 14),
+                                            _DetailPanel(
+                                              icon: Icons.photo_camera_rounded,
+                                              title: 'Your Photo Should Show',
+                                              child: _PanelText(quest.photoRequirements.trim()),
+                                            ),
+                                          ],
+
+                                          const SizedBox(height: 14),
+                                          _DetailPanel(
+                                            icon: Icons.shield_rounded,
+                                            title: 'Quest Rules',
+                                            child: Column(
+                                              children: [
+                                                for (final (i, row) in _ruleRows().indexed) ...[
+                                                  if (i > 0) const SizedBox(height: 8),
+                                                  _RulePill(icon: row.icon, text: row.text),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+
+                                          if (_questBadges.isNotEmpty) ...[
+                                            const SizedBox(height: 14),
+                                            _DetailPanel(
+                                              icon: Icons.military_tech_rounded,
+                                              title: _questBadges.length == 1 ? 'Quest Badge' : 'Quest Badges',
+                                              child: Column(
+                                                children: [
+                                                  for (final (i, badge) in _questBadges.indexed) ...[
+                                                    if (i > 0) const SizedBox(height: 10),
+                                                    Builder(
+                                                      builder: (context) {
+                                                        final earned = _earnedBadgeIds.contains(badge.id);
+                                                        return _PanelRow(
+                                                          onTap: () => showBadgeDetailSheet(
+                                                            context,
+                                                            badge: badge,
+                                                            earned: earned,
+                                                            requirement: 'Complete "${quest.name}"',
+                                                          ),
+                                                          leading: BadgeArtwork(badge: badge, earned: earned, size: 46),
+                                                          title: badge.name,
+                                                          subtitle: earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
+                                                          subtitleColor: earned ? colors.successText : null,
+                                                          trailing: Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+                                                        );
+                                                      },
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ] else if (quest.badgeName != null) ...[
+                                            const SizedBox(height: 14),
+                                            _DetailPanel(
+                                              icon: Icons.military_tech_rounded,
+                                              title: 'Quest Badge',
+                                              child: _PanelRow(
+                                                leading: Container(
+                                                  width: 46,
+                                                  height: 46,
+                                                  decoration: BoxDecoration(color: colors.warningBackground, borderRadius: BorderRadius.circular(14)),
+                                                  child: Icon(hasEverCompleted ? Icons.military_tech : Icons.lock_rounded, color: colors.warningText, size: 24),
+                                                ),
+                                                title: quest.badgeName!,
+                                                subtitle: hasEverCompleted ? 'Unlocked' : 'Complete this quest to unlock',
+                                                subtitleColor: hasEverCompleted ? colors.successText : null,
+                                              ),
+                                            ),
+                                          ],
+
+                                          const SizedBox(height: 14),
+                                          _DetailPanel(
+                                            icon: Icons.sports_esports_rounded,
+                                            title: 'Quest Mode',
+                                            child: _ModePills(colors: colors, activeMode: quest.mode),
+                                          ),
+
+                                          if (isExplore) ...[
+                                            const SizedBox(height: 14),
+                                            _DetailPanel(
+                                              icon: Icons.flag_rounded,
+                                              title: allRequired ? 'Visit All Checkpoints' : 'Visit Any $requiredCount of ${quest.checkpoints.length}',
+                                              trailing: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: colors.successBackground,
+                                                  borderRadius: BorderRadius.circular(999),
+                                                  border: Border.all(color: colors.successBorder),
+                                                ),
+                                                child: Text(
+                                                  '$doneCheckpoints/$requiredCount',
+                                                  semanticsLabel: '$doneCheckpoints of $requiredCount done',
+                                                  style: TextStyle(color: colors.successText, fontWeight: FontWeight.w900, fontSize: 12.5),
+                                                ),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Text(
+                                                    quest.orderedCheckpoints
+                                                        ? 'Visit them in order. Tap the next checkpoint when you\'re there to check in.'
+                                                        : 'Tap a checkpoint when you\'re physically there to check in.',
+                                                    style: TextStyle(fontSize: 12.5, height: 1.35, color: colors.textSecondary, fontWeight: FontWeight.w600),
+                                                  ),
+                                                  if (timeStatus != null) ...[
+                                                    const SizedBox(height: 8),
+                                                    Row(
+                                                      children: [
+                                                        Icon(timeStatus.icon, size: 15, color: colors.warningText),
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: Text(
+                                                            timeStatus.text,
+                                                            style: TextStyle(fontSize: 12.5, color: colors.warningText, fontWeight: FontWeight.w800),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                  for (final (index, checkpoint) in quest.checkpoints.indexed) ...[
+                                                    const SizedBox(height: 10),
+                                                    Builder(
+                                                      builder: (context) {
+                                                        final isCheckingInThis = _checkingInCheckpointId == checkpoint.id;
+                                                        final waitingTurn =
+                                                            nextCheckpointId != null && !checkpoint.isCompleted && checkpoint.id != nextCheckpointId;
+                                                        final canTap =
+                                                            !checkpoint.isCompleted &&
+                                                            !waitingTurn &&
+                                                            !isCompleted &&
+                                                            blocked == null &&
+                                                            _checkingInCheckpointId == null;
+                                                        return _PanelRow(
+                                                          onTap: canTap ? () => _checkInCheckpoint(checkpoint) : null,
+                                                          done: checkpoint.isCompleted,
+                                                          leading: isCheckingInThis
+                                                              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                                                              : Icon(
+                                                                  checkpoint.isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                                                  color: checkpoint.isCompleted ? colors.successText : colors.textSecondary,
+                                                                  size: 22,
+                                                                ),
+                                                          title: quest.orderedCheckpoints ? '${index + 1}. ${checkpoint.name}' : checkpoint.name,
+                                                          titleColor: checkpoint.isCompleted ? colors.successText : (waitingTurn ? colors.textSecondary : null),
+                                                          trailing: checkpoint.isCompleted || isCheckingInThis
+                                                              ? null
+                                                              : Icon(
+                                                                  waitingTurn ? Icons.lock_outline_rounded : Icons.location_searching_rounded,
+                                                                  size: 18,
+                                                                  color: colors.textSecondary,
+                                                                ),
+                                                        );
+                                                      },
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 10),
+                                          Center(
+                                            child: TextButton.icon(
+                                              onPressed: _reportProblem,
+                                              icon: Icon(Icons.flag_outlined, size: 18, color: Colors.white.withValues(alpha: 0.88)),
+                                              label: Text(
+                                                'Report a problem with this quest',
+                                                style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 13),
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                    Icon(Icons.chevron_right, color: colors.iconMuted),
                                   ],
                                 ),
                               ),
-                            );
-                          }),
-                        ] else if (quest.badgeName != null) ...[
-                          const SizedBox(height: 20),
-                          GameCard(
-                            accent: colors.warningText,
-                            child: Row(
-                              children: [
-                                Stack(
-                                  children: [
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: colors.warningBackground,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Icon(Icons.military_tech, color: colors.warningText, size: 24),
-                                    ),
-                                    if (!hasEverCompleted)
-                                      Positioned(
-                                        right: -2,
-                                        bottom: -2,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
-                                          decoration: BoxDecoration(color: colors.cardBackground, shape: BoxShape.circle),
-                                          child: Icon(Icons.lock, size: 13, color: colors.textSecondary),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(quest.badgeName!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        hasEverCompleted ? 'Unlocked' : 'Complete this quest to unlock',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: hasEverCompleted ? colors.successText : colors.textSecondary,
-                                          fontWeight: hasEverCompleted ? FontWeight.w800 : FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
                             ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 20),
-                        Text('Quest Mode', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-                        const SizedBox(height: 10),
-                        _ModePills(colors: colors, activeMode: quest.mode),
-
-                        if (isExplore) ...[
-                          const SizedBox(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  allRequired ? 'Visit All Checkpoints' : 'Visit Any $requiredCount of ${quest.checkpoints.length}',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${quest.completedCheckpointCount.clamp(0, requiredCount).toInt()}/$requiredCount done',
-                                style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 13),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            quest.orderedCheckpoints
-                                ? 'Visit them in order. Tap the next checkpoint when you\'re there to check in.'
-                                : 'Tap a checkpoint when you\'re physically there to check in.',
-                            style: TextStyle(fontSize: 12, color: colors.textSecondary, fontStyle: FontStyle.italic),
-                          ),
-                          if (timeStatus != null) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Icon(timeStatus.icon, size: 15, color: colors.warningText),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    timeStatus.text,
-                                    style: TextStyle(fontSize: 12.5, color: colors.warningText, fontWeight: FontWeight.w700),
+                            // The panels fade out above the Start button
+                            // instead of stopping at a hard edge.
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: 20,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [board.last.withValues(alpha: 0), Color.lerp(board.first, board.last, 0.9)!],
+                                    ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ],
-                          const SizedBox(height: 10),
-                          ...quest.checkpoints.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            final checkpoint = entry.value;
-                            final isCheckingInThis = _checkingInCheckpointId == checkpoint.id;
-                            final waitingTurn = nextCheckpointId != null && !checkpoint.isCompleted && checkpoint.id != nextCheckpointId;
-                            final canTap = !checkpoint.isCompleted &&
-                                !waitingTurn &&
-                                !isCompleted &&
-                                blocked == null &&
-                                _checkingInCheckpointId == null;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: GamePressable(
-                                onTap: canTap ? () => _checkInCheckpoint(checkpoint) : null,
-                                builder: (context, pressed) => Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    color: checkpoint.isCompleted ? colors.successBackground : colors.cardBackground,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: checkpoint.isCompleted ? colors.successBorder : colors.cardBorder,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      if (isCheckingInThis)
-                                        const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        )
-                                      else
-                                        Icon(
-                                          checkpoint.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-                                          color: checkpoint.isCompleted ? AppColors.brandGreenBright : colors.iconMuted,
-                                          size: 20,
-                                        ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          quest.orderedCheckpoints ? '${index + 1}. ${checkpoint.name}' : checkpoint.name,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13.5,
-                                            color: checkpoint.isCompleted
-                                                ? colors.successText
-                                                : (waitingTurn ? colors.textSecondary : colors.textPrimary),
-                                          ),
-                                        ),
-                                      ),
-                                      if (!checkpoint.isCompleted && !isCheckingInThis)
-                                        Icon(
-                                          waitingTurn ? Icons.lock_outline : Icons.location_searching,
-                                          size: 16,
-                                          color: colors.iconMuted,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
-                        const SizedBox(height: 18),
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: _reportProblem,
-                            icon: Icon(Icons.flag_outlined, size: 18, color: colors.textSecondary),
-                            label: Text(
-                              'Report a problem with this quest',
-                              style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 13),
-                            ),
-                          ),
                         ),
-                      ],
-                    ),
+                      ),
+
+                      // GPS and photo quests complete via the button. Exploration
+                      // quests complete by tapping checkpoints above, so a status
+                      // line replaces the button for those.
+                      SafeArea(
+                        top: false,
+                        bottom: false,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(pad, 8, pad, 14),
+                          child: isExplore && !rewardLocked
+                              ? Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                                  decoration: BoxDecoration(
+                                    color: isCompleted ? colors.successBackground : colors.panelWarm,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(color: isCompleted ? colors.successBorder : colors.panelWarmBorder),
+                                  ),
+                                  child: Text(
+                                    blocked ?? 'Check in at the checkpoints above to finish this quest.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontWeight: FontWeight.w800, color: isCompleted ? colors.successText : colors.textSecondary),
+                                  ),
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (blocked != null && !isCompleted && !quest.isScheduled()) ...[
+                                      Text(
+                                        blocked,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w700),
+                                      ),
+                                      const SizedBox(height: 8),
+                                    ],
+                                    if (heroAction)
+                                      GameButton.hero(
+                                        label: buttonLabel,
+                                        icon: rewardLocked ? Icons.lock_open_rounded : (quest.isQuiz ? Icons.quiz_rounded : Icons.explore_rounded),
+                                        onPressed: rewardLocked ? _openRewards : (_isCompleting ? null : _startChallenge),
+                                        loading: _isCompleting,
+                                        shine: true,
+                                      )
+                                    else
+                                      GameButton(label: buttonLabel, onPressed: null, completed: isCompleted),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ),
-          ),
-
-          // GPS and photo quests complete via the button. Exploration quests
-          // complete by tapping checkpoints above, so a status line replaces
-          // the button for those.
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context, regular: 20), 12, AppLayout.pagePadding(context, regular: 20), 12),
-              child: isExplore && !rewardLocked
-                  ? Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: isCompleted ? colors.successBackground : colors.cardBackgroundSubtle,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Center(
-                        child: Text(
-                          blocked ?? 'Check in at the checkpoints above to finish this quest.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: isCompleted ? colors.successText : colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (blocked != null && !isCompleted && !quest.isScheduled()) ...[
-                          Text(
-                            blocked,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12.5, color: colors.textSecondary, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        GameButton(
-                          label: buttonLabel,
-                          onPressed: rewardLocked ? _openRewards : (blocked != null || _isCompleting ? null : _startChallenge),
-                          loading: _isCompleting,
-                          completed: isCompleted && !rewardLocked,
-                        ),
-                      ],
-                    ),
             ),
           ),
 
@@ -1194,6 +1126,15 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// The board's gradient: the App Theme's header colours, a little deeper
+  /// in dark mode so the parchment panels stay the brightest thing.
+  static List<Color> _boardColors(AppColors colors) {
+    final start = AppColors.headerGradientStart;
+    final end = AppColors.headerGradientEnd;
+    if (!colors.isDark) return [start, end];
+    return [Color.lerp(start, Colors.black, 0.3)!, Color.lerp(end, Colors.black, 0.3)!];
   }
 }
 
@@ -1203,144 +1144,539 @@ class _RuleRow {
   final String text;
 }
 
-class _TextCard extends StatelessWidget {
-  const _TextCard({required this.colors, required this.text});
-  final AppColors colors;
-  final String text;
+/// The top of the quest (DESIGN.md, "Quest details"): the admin's cover
+/// photo (or the theme artwork) with the "Quest Details" ribbon and a close
+/// button, then the location, the quest's name and its pills. The picture
+/// fades out at the bottom into the board, so the reward band below sits
+/// on one surface with it.
+class _QuestHeader extends StatelessWidget {
+  const _QuestHeader({required this.quest, this.cover});
+  final CampusQuest quest;
+  final Uint8List? cover;
+
+  static const _titleShadows = [
+    Shadow(color: Color(0x73000000), offset: Offset(0, 2), blurRadius: 8),
+    Shadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 1),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: GameCard(child: Text(text, style: TextStyle(fontSize: 14, height: 1.4, color: colors.textPrimary))),
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.black, Colors.black, Colors.transparent],
+              stops: [0, 0.72, 1],
+            ).createShader(bounds),
+            child: CampusArtwork(theme: quest.theme, seed: CampusArtwork.seedOf(quest.id), photo: cover, iconSize: 140, scrim: true),
+          ),
+        ),
+        // Not positioned, so it sets the header's height: the top row, room
+        // for the picture to show, then the location, title and pills. It
+        // grows with large text and under a notch.
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 48),
+                  const Expanded(
+                    child: Center(child: GameRibbon(label: 'Quest Details', onPhoto: true)),
+                  ),
+                  _CloseButton(onTap: () => Navigator.of(context).pop()),
+                ],
+              ),
+              const SizedBox(height: 96),
+              if (quest.locationName.isNotEmpty) ...[
+                _GlassPill(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.location_on_rounded, size: 15, color: Colors.white),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          quest.locationName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                quest.name,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  height: 1.12,
+                  letterSpacing: -0.4,
+                  shadows: _titleShadows,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _RaisedPill(
+                    fill: difficultyBackground(quest.difficulty),
+                    ink: difficultyForeground(quest.difficulty),
+                    icon: Icons.local_fire_department_rounded,
+                    label: difficultyLabel(quest.difficulty),
+                  ),
+                  _GlassPill(
+                    child: Text(
+                      frequencyLabel(quest.frequency),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                    ),
+                  ),
+                  if (quest.isStudentOnly) const _RaisedPill(fill: AppColors.studentFill, ink: Colors.white, icon: Icons.school_rounded, label: 'Student'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _QuestHeader extends StatelessWidget {
-  const _QuestHeader({required this.colors, required this.quest, required this.style, this.cover});
-  final AppColors colors;
-  final CampusQuest quest;
-  final CampusThemeStyle style;
-  final Uint8List? cover;
+/// The round close button on the header's photo: 40 px drawn, 48 px to
+/// tap.
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final photo = cover;
-    // At least 230 px tall, as designed. It grows only when it must (under
-    // a notch, or when large text makes the chips and title taller), so the
-    // title never runs up under the back button.
-    final topInset = MediaQuery.paddingOf(context).top;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 230),
-      child: Stack(
-        alignment: Alignment.bottomLeft,
-        children: [
-          // The cover photo, or the theme gradient with its contour
-          // pattern and icon, under a scrim so the white title reads.
-          Positioned.fill(
-            child: CampusArtwork(
-              theme: quest.theme,
-              seed: CampusArtwork.seedOf(quest.id),
-              photo: photo,
-              iconSize: 140,
-              scrim: true,
+    return Semantics(
+      button: true,
+      label: 'Close',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 26,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: 0.42),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
+              ),
+              child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
             ),
           ),
-          Positioned(
-            left: 16,
-            top: 16,
-            child: SafeArea(
-              child: FloatingActionButton(
-                heroTag: 'umsquest_quest_detail_back',
-                mini: true,
-                backgroundColor: colors.cardBackground,
-                foregroundColor: AppColors.brandGreen,
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Icon(Icons.arrow_back),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dark see-through pill on the photo (the location, how often the
+/// quest repeats). No blur: a tint and a light rim.
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// A solid pill that stands off the photo (difficulty, Student): its own
+/// colours with a light top and a soft drop.
+class _RaisedPill extends StatelessWidget {
+  const _RaisedPill({required this.fill, required this.ink, required this.icon, required this.label});
+  final Color fill;
+  final Color ink;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fill, Colors.white, 0.25)!, fill]),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 5)],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: ink),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// XP, points and time on one gold-rimmed parchment band (DESIGN.md,
+/// "Quest details"): what the quest is worth, the first thing under its
+/// name. Two still sparkles on the rim (the hero's sparkle budget).
+class _RewardBand extends StatelessWidget {
+  const _RewardBand({required this.quest});
+  final CampusQuest quest;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final divider = Container(
+      width: 1.5,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.treasureGoldDeep.withValues(alpha: 0),
+            AppColors.treasureGoldDeep.withValues(alpha: 0.7),
+            AppColors.treasureGoldDeep.withValues(alpha: 0),
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: 'Rewards: ${quest.xpReward} XP and ${formatCount(quest.points)} points. About ${quest.estimatedMinutes} minutes.',
+      excludeSemantics: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.treasureGoldLight, AppColors.treasureGold, AppColors.treasureGoldDeep, AppColors.treasureGold],
+                stops: [0, 0.35, 0.7, 1],
+              ),
+              boxShadow: const [BoxShadow(color: Color(0x4D000000), offset: Offset(0, 8), blurRadius: 18)],
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(19.5), color: colors.panelWarm, gradient: _parchment(colors)),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _RewardStat(
+                        icon: Icons.bolt_rounded,
+                        value: '+${formatCount(quest.xpReward)} XP',
+                        label: 'XP Reward',
+                        ink: colors.xpText,
+                        wash: colors.xpBackground,
+                      ),
+                    ),
+                    divider,
+                    Expanded(
+                      child: _RewardStat(
+                        icon: Icons.star_rounded,
+                        value: '+${formatCount(quest.points)}',
+                        label: 'Points',
+                        ink: colors.pointsText,
+                        wash: colors.pointsBackground,
+                      ),
+                    ),
+                    divider,
+                    Expanded(
+                      child: _RewardStat(
+                        icon: Icons.schedule_rounded,
+                        value: '${quest.estimatedMinutes} min',
+                        label: 'Est. Time',
+                        ink: colors.timeText,
+                        wash: colors.timeBackground,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          // Not positioned, so it sets the header's height: room for the
-          // back button (16 + 40 + 12) above, then the chips and title.
-          SizedBox(
-            width: double.infinity,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20, topInset + 16 + 40 + 12, 20, 18),
+          const Positioned(top: -7, left: 16, child: GameSparkle(size: 15)),
+          const Positioned(bottom: -5, right: 22, child: GameSparkle(size: 10)),
+        ],
+      ),
+    );
+  }
+}
+
+class _RewardStat extends StatelessWidget {
+  const _RewardStat({required this.icon, required this.value, required this.label, required this.ink, required this.wash});
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color ink;
+  final Color wash;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: wash),
+            child: Icon(icon, size: 19, color: ink),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: -0.2),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 11.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The parchment's light top: a little brighter where the light falls.
+LinearGradient _parchment(AppColors colors) => LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color.lerp(colors.panelWarm, Colors.white, colors.isDark ? 0.04 : 0.7)!, colors.panelWarm],
+  stops: const [0, 0.4],
+);
+
+/// One section of the quest on the board (DESIGN.md, "Quest details"): a
+/// parchment panel with a raised icon tile and its heading.
+class _DetailPanel extends StatelessWidget {
+  const _DetailPanel({required this.icon, required this.title, required this.child, this.trailing});
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      decoration: BoxDecoration(
+        color: colors.panelWarm,
+        gradient: _parchment(colors),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.panelWarmBorder, width: 1.2),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 6), blurRadius: 16)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _PanelIcon(icon: icon),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: -0.2, height: 1.2),
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// A section's icon on a raised tile in the App Theme's colour, deepened
+/// where needed so the white icon keeps 3:1.
+class _PanelIcon extends StatelessWidget {
+  const _PanelIcon({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3);
+    return ExcludeSemantics(
+      child: Container(
+        width: 36,
+        height: 36,
+        margin: const EdgeInsets.only(bottom: 3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fill, Colors.white, 0.2)!, fill]),
+          boxShadow: [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: const Offset(0, 3))],
+        ),
+        child: Icon(icon, color: Colors.white, size: 20),
+      ),
+    );
+  }
+}
+
+class _PanelText extends StatelessWidget {
+  const _PanelText(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Text(text, style: TextStyle(fontSize: 14.5, height: 1.45, color: colors.textPrimary));
+  }
+}
+
+/// One of the quest's rules as a pill inside the Rules panel.
+class _RulePill extends StatelessWidget {
+  const _RulePill({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final ink = AppColors.readableOn(AppColors.brandGreen, colors.panelWarmInset, minContrast: 3);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.panelWarmInset,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.panelWarmBorder.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
+            ),
+            child: Icon(icon, size: 16, color: ink),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 13.5, height: 1.3, color: colors.textPrimary, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row in a panel the player can act on (a badge, a checkpoint): a
+/// raised parchment tile that squashes when pressed, or a green one once
+/// [done].
+class _PanelRow extends StatelessWidget {
+  const _PanelRow({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.titleColor,
+    this.subtitleColor,
+    this.trailing,
+    this.onTap,
+    this.done = false,
+  });
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Color? titleColor;
+  final Color? subtitleColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final edge = done ? colors.successBorder : colors.panelWarmBorder;
+    return GamePressable(
+      onTap: onTap,
+      builder: (context, pressed) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: done ? colors.successBackground : colors.panelWarm,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: edge, width: 1.2),
+          boxShadow: [BoxShadow(color: edge, offset: Offset(0, pressed ? 1 : 3))],
+        ),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: difficultyBackground(quest.difficulty),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.local_fire_department, size: 13, color: difficultyForeground(quest.difficulty)),
-                            const SizedBox(width: 4),
-                            Text(
-                              difficultyLabel(quest.difficulty),
-                              style: TextStyle(color: difficultyForeground(quest.difficulty), fontWeight: FontWeight.w800, fontSize: 11.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(999)),
-                        child: Text(
-                          frequencyLabel(quest.frequency),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
-                        ),
-                      ),
-                      if (quest.isStudentOnly)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(color: AppColors.studentFill, borderRadius: BorderRadius.circular(999)),
-                          child: const Text(
-                            'Student',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
                   Text(
-                    quest.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2),
+                    title,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: titleColor ?? colors.textPrimary),
                   ),
-                  if (quest.locationName.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on, size: 14, color: Colors.white.withValues(alpha: 0.85)),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            quest.locationName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: subtitleColor ?? colors.textSecondary),
                     ),
                   ],
                 ],
               ),
             ),
-          ),
-        ],
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ],
+        ),
       ),
     );
   }
@@ -1375,18 +1711,14 @@ class _ModePills extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final pills = [
-          for (final mode in _modes) _ModePill(colors: colors, mode: mode, active: activeMode == mode),
-        ];
+        final pills = [for (final mode in _modes) _ModePill(colors: colors, mode: mode, active: activeMode == mode)];
         if ((constraints.maxWidth - 3 * 8) / 4 >= pillNeeds) {
-          return Row(
-            children: [pills[0], const SizedBox(width: 8), pills[1], const SizedBox(width: 8), pills[2], const SizedBox(width: 8), pills[3]],
-          );
+          return Row(children: [pills[0], const SizedBox(width: 8), pills[1], const SizedBox(width: 8), pills[2], const SizedBox(width: 8), pills[3]]);
         }
         return Column(
           children: [
             Row(children: [pills[0], const SizedBox(width: 8), pills[1]]),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(children: [pills[2], const SizedBox(width: 8), pills[3]]),
           ],
         );
@@ -1395,6 +1727,9 @@ class _ModePills extends StatelessWidget {
   }
 }
 
+/// A quest mode. This quest's own mode is lit: the App Theme's colour
+/// (deepened so white reads at 4.5:1), raised on its edge, with a soft
+/// green glow. The others are quiet outlines.
 class _ModePill extends StatelessWidget {
   const _ModePill({required this.colors, required this.mode, required this.active});
   final AppColors colors;
@@ -1405,29 +1740,41 @@ class _ModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white);
+    final ink = active ? Colors.white : colors.textSecondary;
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-        decoration: BoxDecoration(
-          color: active ? colors.successBackground : colors.cardBackground,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: active ? AppColors.brandGreen : colors.cardBorder, width: active ? 1.5 : 1),
-        ),
-        // Safety net only: _ModePills already uses two rows when one row
-        // would be too narrow.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(questModeIcon(mode), size: 15, color: active ? AppColors.brandGreen : colors.iconMuted),
-              const SizedBox(width: 5),
-              Text(
-                questModeLabel(mode),
-                maxLines: 1,
-                style: labelStyle.copyWith(color: active ? AppColors.brandGreen : colors.iconMuted),
-              ),
-            ],
+      child: Semantics(
+        selected: active,
+        label: active ? '${questModeLabel(mode)}, this quest\'s mode' : questModeLabel(mode),
+        excludeSemantics: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: active ? fill : colors.panelWarm,
+            gradient: active
+                ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fill, Colors.white, 0.16)!, fill])
+                : null,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: active ? Colors.white.withValues(alpha: 0.35) : colors.panelWarmBorder, width: 1.5),
+            boxShadow: active
+                ? [
+                    BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: const Offset(0, 3)),
+                    BoxShadow(color: AppColors.brandGreenBright.withValues(alpha: 0.45), offset: const Offset(0, 4), blurRadius: 12),
+                  ]
+                : null,
+          ),
+          // Safety net only: _ModePills already uses two rows when one row
+          // would be too narrow.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(questModeIcon(mode), size: 15, color: ink),
+                const SizedBox(width: 5),
+                Text(questModeLabel(mode), maxLines: 1, style: labelStyle.copyWith(color: ink)),
+              ],
+            ),
           ),
         ),
       ),

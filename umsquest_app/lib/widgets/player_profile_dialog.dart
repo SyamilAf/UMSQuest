@@ -12,6 +12,7 @@ import 'badge_artwork.dart';
 import 'campus_artwork.dart';
 import 'framed_avatar.dart';
 import 'game_button.dart';
+import 'game_ribbon.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
 import 'stat_chip.dart';
@@ -379,7 +380,7 @@ class _Header extends StatelessWidget {
                 Row(
                   children: [
                     const SizedBox(width: 48),
-                    const Expanded(child: Center(child: _Ribbon(label: 'Player Profile'))),
+                    const Expanded(child: Center(child: GameRibbon(label: 'Player Profile'))),
                     IconButton(
                       onPressed: onClose,
                       tooltip: 'Close',
@@ -457,74 +458,6 @@ class _Header extends StatelessWidget {
       ),
     );
   }
-}
-
-/// "Player Profile" on a ribbon with folded, notched ends.
-class _Ribbon extends StatelessWidget {
-  const _Ribbon({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _RibbonPainter(
-        band: Colors.black.withValues(alpha: 0.22),
-        tails: Colors.black.withValues(alpha: 0.32),
-        edge: Colors.white.withValues(alpha: 0.22),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 7),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.4),
-        ),
-      ),
-    );
-  }
-}
-
-class _RibbonPainter extends CustomPainter {
-  const _RibbonPainter({required this.band, required this.tails, required this.edge});
-
-  final Color band;
-  final Color tails;
-  final Color edge;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    const notch = 8.0;
-    const fold = 10.0;
-    // The tails, a little lower, behind the band's ends.
-    final tailPaint = Paint()..color = tails;
-    for (final left in [true, false]) {
-      final x0 = left ? 0.0 : w;
-      final dir = left ? 1.0 : -1.0;
-      final tail = Path()
-        ..moveTo(x0 + dir * (fold + 4), 4)
-        ..lineTo(x0 - dir * 2, 4)
-        ..lineTo(x0 + dir * (notch - 2), h / 2 + 4)
-        ..lineTo(x0 - dir * 2, h + 4)
-        ..lineTo(x0 + dir * (fold + 4), h + 4)
-        ..close();
-      canvas.drawPath(tail, tailPaint);
-    }
-    final bandRect = RRect.fromLTRBR(fold, 0, w - fold, h, const Radius.circular(4));
-    canvas.drawRRect(bandRect, Paint()..color = band);
-    canvas.drawRRect(
-      bandRect,
-      Paint()
-        ..color = edge
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RibbonPainter oldDelegate) => oldDelegate.band != band || oldDelegate.tails != tails || oldDelegate.edge != edge;
 }
 
 /// The avatar (The Real Avatar Rule) with its level shield. For the top
