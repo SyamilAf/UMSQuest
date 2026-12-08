@@ -1,15 +1,18 @@
 import {
+  arrayRemove,
+  collection,
   deleteDoc,
   deleteField,
   doc,
   getDoc,
+  getDocs,
   serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { BUILT_IN_LANDMARKS } from './locationsData';
+import { BUILT_IN_LANDMARKS, VISIT_MINUTES_DEFAULT } from './locationsData';
 import { deleteAllPhotos, saveGallery } from './locationPhotos';
 import { msForCreate, msForUpdate } from './translations';
 
@@ -46,6 +49,21 @@ function fieldsFrom(values) {
     openingHours: values.openingHours.trim(),
     tags: values.tags,
     type: 'landmark',
+    ...tourFieldsFrom(values),
+  };
+}
+
+// Campus Tours (see locationsData.js). The tour-stop fields are kept while
+// "Include in visitor tours" is off, so turning it back on restores them;
+// the app reads them only when touristHighlight is true.
+function tourFieldsFrom(values) {
+  const minutes = Math.round(Number(values.visitMinutes));
+  return {
+    touristHighlight: values.touristHighlight === true,
+    tourPriority: values.tourPriority,
+    visitMinutes: Number.isFinite(minutes) && minutes > 0 ? minutes : VISIT_MINUTES_DEFAULT,
+    isEntryPoint: values.isEntryPoint === true,
+    interests: values.interests,
   };
 }
 
@@ -111,15 +129,39 @@ export async function setLocationStatus(id, status, adminId) {
 }
 
 /**
- * Removes the location, its cover and its gallery. Quests keep their own
- * coordinates and players' completion records are untouched.
+ * Removes the location, its cover and its gallery, and takes it out of any
+ * curated tour. Quests keep their own coordinates and players' completion
+ * records are untouched.
  */
 export async function deleteLocation(id) {
   await deleteAllPhotos(id);
   const batch = writeBatch(db);
   batch.delete(doc(db, 'locations', id));
   batch.delete(doc(db, 'locationImages', id));
+  for (const t of await toursUsing(id)) {
+    const change = {};
+    if ((t.data().stopIds ?? []).includes(id)) change.stopIds = arrayRemove(id);
+    if (t.data().startLocationId === id) change.startLocationId = null;
+    if (t.data().endLocationId === id) change.endLocationId = null;
+    batch.update(t.ref, { ...change, updatedAt: serverTimestamp() });
+  }
   await batch.commit();
+}
+
+// The tours that use a location. If the tours rules aren't published yet the
+// read fails: the location is still deleted, and the tour form flags the
+// missing stop instead.
+async function toursUsing(id) {
+  try {
+    const snap = await getDocs(collection(db, 'tours'));
+    return snap.docs.filter((t) => {
+      const d = t.data();
+      return (Array.isArray(d.stopIds) && d.stopIds.includes(id)) || d.startLocationId === id || d.endLocationId === id;
+    });
+  } catch (err) {
+    console.warn('[tours using location]', err?.code);
+    return [];
+  }
 }
 
 /**

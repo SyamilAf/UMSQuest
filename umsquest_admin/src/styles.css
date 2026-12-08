@@ -698,6 +698,7 @@ a.btn { text-decoration: none; }
    ===================================================================== */
 .panel-head-title { display: flex; align-items: center; gap: 10px; }
 .chip-tag { background: #eef6f2; color: #2f6f55; }
+.chip-tour { background: #e0f4f7; color: #0e7490; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .page-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0; z-index: 80; }
 
@@ -804,6 +805,15 @@ a.btn { text-decoration: none; }
   padding: 4px 10px; font-size: 12px; font-weight: 500; color: #475467;
 }
 .preset:hover { border-color: #9fdcc1; color: #0f8a5b; }
+.preset.on { background: var(--mint-soft); border-color: var(--mint); color: #0f8a5b; }
+
+/* location form: Tours card */
+.tour-minutes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.tour-minutes-input { position: relative; width: 112px; flex: none; }
+.form-field .tour-minutes-input input { padding-right: 44px; font-variant-numeric: tabular-nums; }
+.tour-minutes-input span { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 500; color: #7a8599; pointer-events: none; }
+.tour-suggest { align-items: center; }
+.tour-suggest small { font-size: 12.5px; color: #7a8599; margin-right: 2px; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-toggle {
   border: 1.5px solid var(--line); background: #fff; border-radius: 999px;
@@ -2344,3 +2354,44 @@ a.status-chip:hover { background: rgba(255, 255, 255, 0.22); }
   border-radius: 16px; background: #fdf3e7; font-size: 26px;
 }
 .modal.title-modal { width: min(480px, 100%); }
+
+/* Campus Tours */
+.tour-page-note { margin: -8px 4px 0; max-width: 78ch; font-size: 14px; line-height: 1.55; color: #5b6578; }
+.tour-page-note .link-btn { font-size: inherit; }
+a.chip-tour { text-decoration: none; }
+a.chip-tour:hover { text-decoration: underline; }
+.tour-order-note {
+  margin: -4px 0 0; display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; background: #e0f4f7; color: #0e5f75; font-size: 13.5px; font-weight: 600;
+}
+.tour-pin {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border-radius: 50%;
+  border: 2.5px solid #94a3b8; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  font: 700 10px/1 'Inter', sans-serif; color: #fff; cursor: pointer; transition: transform 0.12s;
+}
+.tour-pin:hover:not(:disabled) { transform: scale(1.2); }
+.tour-pin:focus-visible { outline: 2px solid var(--navy-950); outline-offset: 2px; }
+.tour-pin:disabled { cursor: not-allowed; opacity: 0.6; }
+.tour-pin.on { width: 20px; height: 20px; border: 2.5px solid #fff; background: var(--mint); }
+.tour-pin.on.problem { background: #d97706; }
+.tour-pin.ends { min-width: 24px; width: auto; height: 24px; padding: 0 5px; border-radius: 999px; border: 2.5px solid #fff; background: var(--navy-950); }
+.tour-pin.ends.on { border-color: var(--mint); }
+.tour-pin.legend { cursor: default; margin-right: 6px; box-shadow: none; }
+.tour-pin.legend.on { border-color: #fff; box-shadow: 0 0 0 1px #cfd8e3; }
+.tour-pin.legend:hover { transform: none; }
+.tour-legend { margin-top: -6px; }
+.quest-pick.problem { border-color: #fcd9a8; background: #fffaf2; }
+.quest-pick.problem.on { border-color: #f5b25c; }
+.pick-problem, .path-num small.pick-problem { color: #92400e; }
+.loc-thumb.missing { width: 40px; height: 40px; font-size: 16px; font-weight: 700; color: #98a2b3; }
+.tour-row { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) 64px 52px auto; }
+.tour-name-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tour-name-cell .loc-thumb { border-radius: 12px; }
+.tour-row-chips { display: flex; gap: 6px; margin-top: 2px; }
+.tour-row.off .tour-name-cell .loc-thumb { opacity: 0.6; }
+@media (max-width: 900px) {
+  .tour-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tour-name-cell { grid-column: 1 / -1; }
+}
+.tour-pin.ends:disabled { opacity: 1; cursor: default; }
+.an-note.tour-an-note { margin: -4px 0 10px; }

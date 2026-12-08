@@ -4,6 +4,7 @@
 export const MODULES = [
   { key: 'users', label: 'Users', title: 'User Management', path: '/users', icon: '👥', tint: '#eef0ff' },
   { key: 'locations', label: 'Locations', title: 'Location Management', path: '/locations', icon: '📍', tint: '#e9f8f0' },
+  { key: 'tours', label: 'Campus Tours', title: 'Campus Tours', path: '/tours', icon: '🗺️', tint: '#e0f4f7' },
   { key: 'shortcuts', label: 'Campus Shortcuts', title: 'Campus Shortcuts', path: '/shortcuts', icon: '🚶', tint: '#e8f6fb' },
   { key: 'quests', label: 'Quests', title: 'Quest Management', path: '/quests', icon: '🎯', tint: '#fff6e5' },
   { key: 'rewards', label: 'Rewards', title: 'Reward Management', path: '/rewards', icon: '🎁', tint: '#ffeef0' },

@@ -17,6 +17,8 @@ import { msOf } from './translations';
 //   displayOrder  position in the app's badge grid (lowest first)
 //   criteriaCategory    quest category, for 'categoryCount'
 //   criteriaLocationId  location, for 'specificLocation'
+//   criteriaType 'toursCompleted': criteriaThreshold = finished campus tours
+//     (tourProgress records with status 'completed', curated or personal)
 //   hasImage + imageThumb (static PNG) + animated; the uploaded file, kept
 //     exactly as uploaded (animated GIF/WebP included), is in
 //     badgeImages/{id} { image, mime, animated, width, height }
@@ -56,6 +58,13 @@ export const CRITERIA_TYPES = [
   { key: 'streak', label: 'Day streak', icon: '🔥', value: 'Days in a row' },
   { key: 'timeOfDay', label: 'Time of day', icon: '🌙', hour: true },
   { key: 'badgeCount', label: 'Badges collected', icon: '🏅', value: 'Other badges to earn' },
+  {
+    key: 'toursCompleted',
+    label: 'Tours completed',
+    icon: '🗺️',
+    value: 'Tours to finish',
+    hint: 'Counts every campus tour a player finishes: a curated tour or their own personal tour (tourProgress with status “completed”).',
+  },
   { key: 'eventPrize', label: 'Leaderboard prize', icon: '🏆', award: true },
 ];
 const CRITERIA_BY_KEY = Object.fromEntries(CRITERIA_TYPES.map((c) => [c.key, c]));
@@ -118,6 +127,8 @@ export function requirementText(b, lookups = {}) {
       return 'Complete a quest at a special time';
     case 'badgeCount':
       return `Earn ${plural('other badge')}`;
+    case 'toursCompleted':
+      return `Finish ${plural('campus tour')}`;
     case 'eventPrize':
       return 'Finish at the top of a seasonal leaderboard';
     default:

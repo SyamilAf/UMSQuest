@@ -23,7 +23,11 @@ const PLAYER_COLLECTIONS = [
   'userBroadcastReads',
   'memoryPhotos',
   'memoryPhotoImages',
+  'tourProgress',
 ];
+// Collections added after launch: until their rules are published nobody can
+// have written to them, so a blocked read just means there's nothing to delete.
+const OPTIONAL_PLAYER_COLLECTIONS = new Set(['tourProgress']);
 const BATCH_SIZE = 200;
 
 /**
@@ -59,7 +63,13 @@ export async function deleteUserAccount(userId, { adminId, onProgress = () => {}
     { kind: 'delete', ref: doc(db, 'students', userId) },
   ];
   for (const name of PLAYER_COLLECTIONS) {
-    const snap = await getDocs(query(collection(db, name), where('userId', '==', userId)));
+    let snap;
+    try {
+      snap = await getDocs(query(collection(db, name), where('userId', '==', userId)));
+    } catch (err) {
+      if (OPTIONAL_PLAYER_COLLECTIONS.has(name) && err?.code === 'permission-denied') continue;
+      throw err;
+    }
     snap.forEach((d) => operations.push({ kind: 'delete', ref: d.ref }));
   }
   const feedback = await getDocs(query(collection(db, 'feedback'), where('userId', '==', userId)));

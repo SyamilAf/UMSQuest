@@ -48,6 +48,7 @@ const VALUE_LIMITS = {
   level: [1, 100],
   streak: [2, 365],
   points: [1, 1000000],
+  toursCompleted: [1, 100],
 };
 
 function validate(v, { publishing, hasArt, questIds, locationIds, badgeCount }) {
@@ -423,6 +424,7 @@ export default function BadgeFormPage() {
                 </label>
               )}
             </div>
+            {criteria.hint && <p className="form-hint">{criteria.hint}</p>}
 
             {criteria.quest && (
               <label className="form-field">

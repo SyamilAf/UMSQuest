@@ -4,8 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import LocationPreview from './LocationPreview';
 import PhotoViewer from './PhotoViewer';
-import { LocationStatusChip, QuestMiniList } from './LocationBits';
-import { categoryOf, imageSrc, useLocationImage } from '../data/locationsData';
+import { LocationStatusChip, QuestMiniList, TourChips } from './LocationBits';
+import { TOUR_INTEREST_LABEL, TOUR_PRIORITY_LABEL, categoryOf, imageSrc, useLocationImage } from '../data/locationsData';
 import { deleteLocation, setLocationStatus } from '../data/locationActions';
 import { fetchPhotoImage, useLocationPhotos } from '../data/locationPhotos';
 import { mapboxConfigured } from '../config/mapbox';
@@ -38,7 +38,7 @@ function CopyButton({ text }) {
   );
 }
 
-export default function LocationDetailDrawer({ locationId, location, loading, linkedQuests, allLocations, onClose, onToast }) {
+export default function LocationDetailDrawer({ locationId, location, loading, linkedQuests, allLocations, tours = [], onClose, onToast }) {
   const navigate = useNavigate();
   const { user: admin } = useAuth();
   const [confirm, setConfirm] = useState(null); // 'deactivate' | 'activate' | 'publish' | 'delete'
@@ -93,6 +93,7 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
   }
 
   const questsLink = `/quests?location=${encodeURIComponent(locationId)}`;
+  const inTours = tours.filter((t) => t.stopIds.includes(locationId) || t.startLocationId === locationId || t.endLocationId === locationId);
 
   return (
     <div className="drawer-layer" role="dialog" aria-modal="true" aria-label="Location details">
@@ -126,6 +127,7 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
                     {category.icon} {category.label}
                   </span>
                   <LocationStatusChip status={location.status} />
+                  <TourChips location={location} />
                 </div>
               </header>
 
@@ -242,6 +244,58 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
 
               <section className="drawer-section">
                 <div className="drawer-section-head">
+                  <h4>Visitor tours</h4>
+                </div>
+                <dl className="info-grid">
+                  <dt>Tour stop</dt>
+                  <dd>{location.touristHighlight ? `Yes · ${TOUR_PRIORITY_LABEL[location.tourPriority]}` : 'No'}</dd>
+                  {location.touristHighlight && (
+                    <>
+                      <dt>Visit time</dt>
+                      <dd>{location.visitMinutes ? `${location.visitMinutes} min` : '—'}</dd>
+                      <dt>Interests</dt>
+                      <dd>
+                        {location.interests.length ? (
+                          <span className="tag-list">
+                            {location.interests.map((k) => (
+                              <span key={k} className="chip chip-tag">
+                                {TOUR_INTEREST_LABEL[k]}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          'None chosen'
+                        )}
+                      </dd>
+                    </>
+                  )}
+                  <dt>Tour start</dt>
+                  <dd>{location.isEntryPoint ? 'Yes, tours can begin here' : 'No'}</dd>
+                  <dt>Curated tours</dt>
+                  <dd>
+                    {inTours.length ? (
+                      <span className="tag-list">
+                        {inTours.map((t) => (
+                          <Link key={t.id} to={`/tours/${t.id}/edit`} className="chip chip-tour" title={t.active ? 'Active' : 'Off'}>
+                            {t.name}
+                            {!t.active && ' (off)'}
+                          </Link>
+                        ))}
+                      </span>
+                    ) : (
+                      'None'
+                    )}
+                  </dd>
+                </dl>
+                {!location.touristHighlight && !location.isEntryPoint && (
+                  <Link to={`/locations/${location.id}/edit`} className="link-btn">
+                    Add it to visitor tours in Edit →
+                  </Link>
+                )}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head">
                   <h4>Quests at this location</h4>
                   <span className="pill small">{linkedQuests.length}</span>
                 </div>
@@ -311,9 +365,10 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
         <ConfirmDialog
           title={`Delete ${location.name}?`}
           message={
-            linkedQuests.length
+            (linkedQuests.length
               ? `${linkedQuests.length === 1 ? '1 quest uses' : `${linkedQuests.length} quests use`} this location. Quests keep their own map position, so they'll keep working, but they won't be linked here any more. If the place is only closed for now, deactivate it instead. This can't be undone.`
               : 'The location and its photo will be permanently removed. If the place is only closed for now, deactivate it instead. This can’t be undone.'
+            ) + (inTours.length ? ` It's also taken out of ${inTours.length === 1 ? '1 curated tour' : `${inTours.length} curated tours`}.` : '')
           }
           confirmLabel="Delete location"
           tone="danger"

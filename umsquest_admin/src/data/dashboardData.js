@@ -70,6 +70,7 @@ export function useDashboardData() {
   const badges = useLiveQuery(() => collection(db, 'badges'), []);
   const locations = useLiveQuery(() => collection(db, 'locations'), []);
   const shortcuts = useLiveQuery(() => collection(db, 'campusPaths'), []);
+  const tours = useLiveQuery(() => collection(db, 'tours'), []);
   const broadcasts = useLiveQuery(() => collection(db, 'broadcastNotifications'), []);
   const newFeedback = useNewFeedback();
 
@@ -222,6 +223,8 @@ export function useDashboardData() {
       locations: locations.loading ? null : locations.docs.length,
       // Hidden (null) until the campusPaths rules are published.
       shortcuts: shortcuts.loading || shortcuts.error ? null : shortcuts.docs.length,
+      // Hidden (null) until the tours rules are published.
+      tours: tours.loading || tours.error ? null : tours.docs.length,
       quests: quests.loading ? null : quests.docs.length,
       rewards: rewards.loading ? null : rewards.docs.length,
       badges: badges.loading ? null : badges.docs.length,

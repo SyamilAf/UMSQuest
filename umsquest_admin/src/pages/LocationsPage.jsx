@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import LocationDetailDrawer from '../components/LocationDetailDrawer';
-import { LocationStatusChip, LocationThumb, QuestCountChip } from '../components/LocationBits';
+import { LocationStatusChip, LocationThumb, QuestCountChip, TourChips } from '../components/LocationBits';
 import { BmMissingChip } from '../components/LangBits';
 import { BM_FILTERS, bmMissing } from '../data/translations';
 import { importBuiltInLandmarks, missingBuiltIns } from '../data/locationActions';
@@ -13,6 +13,7 @@ import {
   useLocations,
   useQuests,
 } from '../data/locationsData';
+import { useTours } from '../data/toursData';
 
 const PAGE_SIZE = 25;
 const fmt = (n) => n.toLocaleString('en-MY');
@@ -23,6 +24,15 @@ const STATUS_FILTERS = [
   { value: 'draft', label: 'Draft' },
   { value: 'inactive', label: 'Inactive' },
 ];
+
+const TOUR_FILTERS = [
+  { value: 'all', label: 'Tours: any', test: () => true },
+  { value: 'stops', label: 'Tour stops', test: (l) => l.touristHighlight },
+  { value: 'must_see', label: 'Must see', test: (l) => l.touristHighlight && l.tourPriority === 'must_see' },
+  { value: 'start', label: 'Tour starts', test: (l) => l.isEntryPoint },
+  { value: 'none', label: 'Not in tours', test: (l) => !l.touristHighlight && !l.isEntryPoint },
+];
+const TOUR_TEST = Object.fromEntries(TOUR_FILTERS.map((o) => [o.value, o.test]));
 
 export default function LocationsPage() {
   const { locationId } = useParams();
@@ -36,6 +46,12 @@ export default function LocationsPage() {
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
   const [bmFilter, setBmFilter] = useState('all');
+  // ?tour=stops etc. opens the list already filtered (linked from Campus Tours).
+  const [tourFilter, setTourFilter] = useState(() => {
+    const v = new URLSearchParams(routerLocation.search).get('tour');
+    return TOUR_TEST[v] ? v : 'all';
+  });
+  const { tours } = useTours();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
@@ -73,6 +89,7 @@ export default function LocationsPage() {
       if (status !== 'all' && l.status !== status) return false;
       if (category !== 'all' && l.category !== category) return false;
       if (bmFilter === 'missing' && !bmMissing(l)) return false;
+      if (!TOUR_TEST[tourFilter](l)) return false;
       if (!term) return true;
       return (
         l.name.toLowerCase().includes(term) ||
@@ -80,11 +97,15 @@ export default function LocationsPage() {
         l.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [locations, search, status, category, bmFilter]);
+  }, [locations, search, status, category, bmFilter, tourFilter]);
 
   const missing = loading ? [] : missingBuiltIns(locations);
   const selected = locationId ? locations.find((l) => l.id === locationId) : null;
-  const filtersActive = search || status !== 'all' || category !== 'all' || bmFilter !== 'all';
+  const filtersActive = search || status !== 'all' || category !== 'all' || bmFilter !== 'all' || tourFilter !== 'all';
+  const tourCounts = useMemo(
+    () => Object.fromEntries(TOUR_FILTERS.map((o) => [o.value, locations.filter(o.test).length])),
+    [locations],
+  );
   const bmMissingCount = useMemo(() => locations.filter((l) => bmMissing(l)).length, [locations]);
   const resetPaging = (setter) => (value) => {
     setter(value);
@@ -197,6 +218,13 @@ export default function LocationsPage() {
                 </option>
               ))}
             </select>
+            <select className="select" value={tourFilter} onChange={(e) => resetPaging(setTourFilter)(e.target.value)} aria-label="Tours">
+              {TOUR_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'all' ? o.label : `${o.label} (${fmt(tourCounts[o.value])})`}
+                </option>
+              ))}
+            </select>
             <select className="select" value={bmFilter} onChange={(e) => resetPaging(setBmFilter)(e.target.value)} aria-label="Bahasa Melayu">
               {BM_FILTERS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -232,6 +260,7 @@ export default function LocationsPage() {
                       {l.description && <span className="loc-row-desc">{l.description}</span>}
                       <span className="loc-row-tags">
                         <LocationStatusChip status={l.status} />
+                        <TourChips location={l} />
                         {!quests.loading && <QuestCountChip count={questsByLocation[l.id]?.length ?? 0} />}
                         {bmMissing(l) && <BmMissingChip />}
                       </span>
@@ -256,6 +285,7 @@ export default function LocationsPage() {
           location={selected}
           loading={loading}
           linkedQuests={selected ? questsByLocation[selected.id] ?? [] : []}
+          tours={tours}
           allLocations={locations}
           onClose={() => navigate('/locations')}
           onToast={setToast}

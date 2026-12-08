@@ -94,6 +94,9 @@ service cloud.firestore {
     match /rewardAssets/{id}           { allow read: if signedIn(); allow write: if isAdmin(); }
     match /broadcastNotifications/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /broadcastImages/{id}        { allow read: if signedIn(); allow write: if isAdmin(); }
+    // Campus Tours: curated, themed sets of tour stops (the app orders them).
+    match /tours/{id}                  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /tourImages/{id}             { allow read: if signedIn(); allow write: if isAdmin(); }
 
     // Campus Shortcuts: walking paths admins draw where Mapbox's map data is
     // missing them. Everyone signed in (guests too) reads them for walking
@@ -118,6 +121,14 @@ service cloud.firestore {
     }
 
     match /questProgress/{id} {
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if isAdmin();
+    }
+    // Campus Tours: one record per tour a player starts (a curated tour's id,
+    // or "custom" for a personal tour), written by the app. Guests included.
+    match /tourProgress/{id} {
       allow read: if ownsExisting() || isAdmin();
       allow create: if ownsIncoming();
       allow update: if ownsExisting() && ownsIncoming();

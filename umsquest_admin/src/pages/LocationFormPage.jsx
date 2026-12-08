@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import GalleryEditor from '../components/GalleryEditor';
 import { BmRef, LangSwitch } from '../components/LangBits';
 import LocationPreview from '../components/LocationPreview';
+import LocationTourCard, { visitMinutesError } from '../components/LocationTourCard';
 import { LocationStatusChip } from '../components/LocationBits';
 import { saveLocation } from '../data/locationActions';
 import { GALLERY_MAX, useLocationPhotos } from '../data/locationPhotos';
@@ -11,6 +12,8 @@ import {
   CAMPUS_CENTER,
   LOCATION_CATEGORIES,
   SUGGESTED_TAGS,
+  DEFAULT_TOUR_PRIORITY,
+  VISIT_MINUTES_DEFAULT,
   distanceMeters,
   imageSrc,
   questsForLocation,
@@ -40,6 +43,12 @@ const EMPTY = {
   tags: [],
   ms: EMPTY_MS, // Bahasa Melayu text fields
   msTags: {}, // English tag -> the Malay typed for it (suggested tags have built-in Malay)
+  // Campus Tours (see locationsData.js)
+  touristHighlight: false,
+  tourPriority: DEFAULT_TOUR_PRIORITY,
+  visitMinutes: String(VISIT_MINUTES_DEFAULT),
+  isEntryPoint: false,
+  interests: [],
 };
 
 const toNumber = (v) => (v === '' || v == null ? NaN : Number(v));
@@ -55,6 +64,8 @@ function validate(values) {
   const lng = toNumber(values.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) errors.coordinates = 'Click the map to place the location.';
   else if (lat < -90 || lat > 90 || lng < -180 || lng > 180) errors.coordinates = 'These coordinates are not valid.';
+  const minutes = visitMinutesError(values);
+  if (minutes) errors.visitMinutes = minutes;
   return errors;
 }
 
@@ -117,6 +128,11 @@ export default function LocationFormPage() {
       tags: existing.tags,
       ms: { ...EMPTY_MS, ...Object.fromEntries(Object.keys(EMPTY_MS).map((k) => [k, text(existing.ms[k])])) },
       msTags: tagMapFrom(existing.tags, existing.ms.tags),
+      touristHighlight: existing.touristHighlight,
+      tourPriority: existing.tourPriority,
+      visitMinutes: String(existing.visitMinutes ?? VISIT_MINUTES_DEFAULT),
+      isEntryPoint: existing.isEntryPoint,
+      interests: existing.interests,
     });
     setInitialised(true);
   }, [existing, initialised]);
@@ -599,6 +615,8 @@ export default function LocationFormPage() {
             {cover && <p className="form-hint">Optimised to {kb(cover.full)} KB for the app.</p>}
             {coverError && <small className="field-error">{coverError}</small>}
           </section>
+
+          <LocationTourCard values={values} set={set} error={errors.visitMinutes} bm={bm} />
 
         </div>
       </div>

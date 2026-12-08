@@ -5,6 +5,18 @@ export function LocationStatusChip({ status }) {
   return <span className={`chip ${cls}`}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
+/** "Tour" (or "Tour · Must see") on a tour stop, "Tour start" on an entry point. */
+export function TourChips({ location }) {
+  return (
+    <>
+      {location.touristHighlight && (
+        <span className="chip chip-tour">{location.tourPriority === 'must_see' ? 'Tour · Must see' : 'Tour'}</span>
+      )}
+      {location.isEntryPoint && <span className="chip chip-muted">Tour start</span>}
+    </>
+  );
+}
+
 export function QuestCountChip({ count }) {
   return <span className="chip chip-muted">{count === 1 ? '1 quest' : `${count} quests`}</span>;
 }

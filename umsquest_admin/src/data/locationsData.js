@@ -11,6 +11,7 @@ import { msOf } from './translations';
 //   latitude, longitude, address, openingHours, tags[],
 //   status: 'draft' | 'active' | 'inactive', isActive (= status === 'active'),
 //   coverThumb (small base64 JPEG), hasCoverImage, galleryCount, type: 'landmark',
+//   touristHighlight, tourPriority, visitMinutes, isEntryPoint, interests[] (Campus Tours, below),
 //   createdAt/By, updatedAt/By
 // Full-size photo: locationImages/{id}.image (base64 JPEG), loaded on demand.
 // `description` stays the short text, because the current app already shows it.
@@ -45,6 +46,52 @@ export const SUGGESTED_TAGS = [
 ];
 
 export const STATUS_LABEL = { active: 'Active', draft: 'Draft', inactive: 'Inactive' };
+
+// ---------------------------------------------------------------------------
+// Campus Tours (on locations/{id}). The app builds each visitor's tour from
+// their GPS position, time budget and interests; admins only choose which
+// places are tour-worthy. The app decides the order.
+//   touristHighlight: bool        include this place in visitor tours
+//   tourPriority: 'must_see' | 'recommended' | 'optional'
+//   visitMinutes: number          typical time spent there
+//   isEntryPoint: bool            a good place to start (independent of touristHighlight)
+//   interests: string[]           codes from TOUR_INTERESTS
+// Missing fields = not in tours. The labels are fixed codes with built-in
+// Malay (like categories), so nothing goes in translations.ms for them.
+// ---------------------------------------------------------------------------
+
+export const TOUR_PRIORITIES = [
+  { key: 'must_see', label: 'Must see', ms: 'Wajib dilawati', hint: 'Every tour that has time for it includes this place.' },
+  { key: 'recommended', label: 'Recommended', ms: 'Disyorkan', hint: 'Included when it fits the visitor’s time and interests.' },
+  { key: 'optional', label: 'Optional', ms: 'Pilihan', hint: 'Only added when there’s time left over.' },
+];
+export const TOUR_PRIORITY_LABEL = Object.fromEntries(TOUR_PRIORITIES.map((p) => [p.key, p.label]));
+export const DEFAULT_TOUR_PRIORITY = 'recommended';
+
+export const TOUR_INTERESTS = [
+  { key: 'nature', label: 'Nature', ms: 'Alam Semula Jadi' },
+  { key: 'heritage', label: 'Heritage & Culture', ms: 'Warisan & Budaya' },
+  { key: 'architecture', label: 'Architecture', ms: 'Seni Bina' },
+  { key: 'food', label: 'Food', ms: 'Makanan' },
+  { key: 'views', label: 'Views & Photos', ms: 'Pemandangan' },
+  { key: 'learning', label: 'Learning', ms: 'Pembelajaran' },
+];
+const INTEREST_KEYS = TOUR_INTERESTS.map((i) => i.key);
+export const TOUR_INTEREST_LABEL = Object.fromEntries(TOUR_INTERESTS.map((i) => [i.key, i.label]));
+
+export const VISIT_MINUTES_DEFAULT = 15;
+export const VISIT_MINUTES_MAX = 180;
+export const VISIT_MINUTES_PRESETS = [10, 15, 20, 30];
+
+// Interests that a location's category or tags already suggest.
+const INTEREST_FROM_CATEGORY = { nature: 'nature', cultural: 'heritage', museum: 'learning', dining: 'food' };
+const INTEREST_FROM_TAG = { EcoCampus: 'nature', Historic: 'heritage', 'Iconic View': 'views', 'Photo Spot': 'views' };
+
+/** Interest codes suggested by the category and tags, in list order. */
+export function suggestedInterests(category, tags = []) {
+  const found = new Set([INTEREST_FROM_CATEGORY[category], ...tags.map((t) => INTEREST_FROM_TAG[t])]);
+  return INTEREST_KEYS.filter((k) => found.has(k));
+}
 
 // UMS campus centre (between the Chancellery and the Clock Tower).
 export const CAMPUS_CENTER = { latitude: 6.0353, longitude: 116.1199 };
@@ -115,6 +162,11 @@ export function normalizeLocation(d) {
     address: d.address ?? '',
     openingHours: d.openingHours ?? '',
     tags: Array.isArray(d.tags) ? d.tags : [],
+    touristHighlight: d.touristHighlight === true,
+    tourPriority: TOUR_PRIORITY_LABEL[d.tourPriority] ? d.tourPriority : DEFAULT_TOUR_PRIORITY,
+    visitMinutes: typeof d.visitMinutes === 'number' && d.visitMinutes > 0 ? d.visitMinutes : null,
+    isEntryPoint: d.isEntryPoint === true,
+    interests: Array.isArray(d.interests) ? INTEREST_KEYS.filter((k) => d.interests.includes(k)) : [],
     status,
     coverThumb: d.coverThumb ?? null,
     hasCoverImage: d.hasCoverImage === true,

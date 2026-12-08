@@ -6,6 +6,8 @@ import { FEEDBACK_TYPES, feedbackTypeOf, useFeedbackLive } from '../data/feedbac
 import { categoryOf, useLocations } from '../data/locationsData';
 import { typeOf, useQuestsLive } from '../data/questsData';
 import { useUsers } from '../data/usersData';
+import { useTours } from '../data/toursData';
+import { computeTourAnalytics, formatDistance, useTourProgressRecords } from '../data/tourAnalyticsData';
 import { csvDateTime, downloadCsv, fileDate, toCsv } from '../utils/csv';
 
 const fmt = (n) => (n ?? 0).toLocaleString('en-MY');
@@ -21,7 +23,9 @@ const REPORTS = [
   { key: 'quests', label: 'Quest performance', blurb: 'One row per quest' },
   { key: 'locations', label: 'Location popularity', blurb: 'One row per location, ranked by verified visits' },
   { key: 'feedback', label: 'Feedback', blurb: 'Every feedback item sent in the period' },
+  { key: 'tours', label: 'Campus tours', blurb: 'One row per tour started in the period' },
 ];
+const TOUR_STATUS_LABEL = { in_progress: 'In progress', completed: 'Completed', abandoned: 'Stopped' };
 
 function Kpi({ label, value, sub }) {
   return (
@@ -92,6 +96,7 @@ export default function InsightsAnalytics() {
   const [questSort, setQuestSort] = useState('completions');
   const [showAllQuests, setShowAllQuests] = useState(false);
   const [showAllLocations, setShowAllLocations] = useState(false);
+  const [showAllStops, setShowAllStops] = useState(false);
   const [report, setReport] = useState('summary');
   const [toast, setToast] = useState('');
 
@@ -100,6 +105,8 @@ export default function InsightsAnalytics() {
   const { quests, loading: questsLoading } = useQuestsLive();
   const { locations, loading: locationsLoading } = useLocations();
   const { feedback, loading: feedbackLoading } = useFeedbackLive();
+  const tourRecords = useTourProgressRecords();
+  const { tours } = useTours();
 
   const range = rangeFor(preset, from, to);
   const loading = progress.loading || usersLoading || questsLoading || locationsLoading || feedbackLoading;
@@ -112,6 +119,18 @@ export default function InsightsAnalytics() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [range?.start.getTime(), range?.end.getTime(), users, progress.records, progress.loading, quests, locations, feedback],
   );
+
+  // Tour figures load on their own: until the tourProgress rules are published
+  // they're unavailable, and the rest of the page still works.
+  const t = useMemo(
+    () =>
+      range && !tourRecords.loading && !tourRecords.error
+        ? computeTourAnalytics({ range, records: tourRecords.records, tours, locations })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [range?.start.getTime(), range?.end.getTime(), tourRecords.records, tourRecords.loading, tourRecords.error, tours, locations],
+  );
+  const visitedStops = useMemo(() => (t ? t.stopRows.filter((r) => r.visits > 0) : []), [t]);
 
   const questRows = useMemo(() => {
     if (!a) return [];
@@ -203,6 +222,36 @@ export default function InsightsAnalytics() {
           { label: 'Quests at this location', value: (r) => r.quests },
         ];
         break;
+      case 'tours': {
+        if (!t) {
+          flash(tourRecords.blocked ? 'Tour records can’t be read yet. Publish the latest Firestore rules first.' : 'Tour records are still loading.');
+          return;
+        }
+        const tourName = new Map(t.tourRows.map((r) => [r.id, r.name]));
+        const placeName = new Map(locations.map((l) => [l.id, l.name]));
+        const names = (list) => list.map((id) => placeName.get(id) ?? 'Deleted location').join('; ');
+        rows = [...t.startedRecords].sort((x, y) => x.startedAt - y.startedAt);
+        columns = [
+          { label: 'Started', value: (r) => csvDateTime(new Date(r.startedAt)) },
+          { label: 'Completed', value: (r) => (r.completedAt ? csvDateTime(new Date(r.completedAt)) : '') },
+          { label: 'Status', value: (r) => TOUR_STATUS_LABEL[r.status] ?? r.status },
+          { label: 'Tour', value: (r) => tourName.get(r.tourId) ?? r.tourId },
+          { label: 'Player', value: (r) => usersById.get(r.userId)?.displayName ?? '' },
+          {
+            label: 'Account type',
+            value: (r) => {
+              const u = usersById.get(r.userId);
+              return !u ? '' : u.isGuest ? 'Guest' : u.userType === 'student' ? 'Student' : 'External';
+            },
+          },
+          { label: 'Planned stops', value: (r) => r.plannedStopIds.length },
+          { label: 'Visited stops', value: (r) => r.visitedStopIds.length },
+          { label: 'Skipped stops', value: (r) => r.skippedStopIds.length },
+          { label: 'Visited', value: (r) => names(r.visitedStopIds) },
+          { label: 'Distance (m)', value: (r) => (r.distanceMeters == null ? '' : Math.round(r.distanceMeters)) },
+        ];
+        break;
+      }
       case 'feedback':
         rows = f.items;
         columns = [
@@ -244,6 +293,14 @@ export default function InsightsAnalytics() {
           ['Completion rate, exploration and quiz quests (%)', q.rate ?? ''],
           ['Locations visited', a.locationRows.filter((l) => l.visits > 0).length],
           ['Verified location visits', a.locationRows.reduce((s, l) => s + l.visits, 0)],
+          ...(t
+            ? [
+                ['Tours started', t.started],
+                ['Tours completed', t.completed],
+                ['Tour completion rate (%)', t.rate ?? ''],
+                ['Distance covered on completed tours (m)', Math.round(t.distance)],
+              ]
+            : []),
           ['Feedback received', f.total],
           ['Average rating', f.avg == null ? '' : f.avg.toFixed(2)],
           ['Feedback resolved (%)', f.resolvedPct ?? ''],
@@ -294,7 +351,15 @@ export default function InsightsAnalytics() {
             </div>
           )}
           <span className="an-range-text">{range ? rangeLabel(range) : 'Choose a valid date range'}</span>
-          <button type="button" className="btn btn-ghost an-refresh" onClick={progress.refresh} disabled={progress.loading}>
+          <button
+            type="button"
+            className="btn btn-ghost an-refresh"
+            onClick={() => {
+              progress.refresh();
+              tourRecords.refresh();
+            }}
+            disabled={progress.loading}
+          >
             <span aria-hidden className={progress.loading ? 'lb-spin' : ''}>
               ↻
             </span>
@@ -530,6 +595,85 @@ export default function InsightsAnalytics() {
               <button type="button" className="show-more" onClick={() => setShowAllLocations((v) => !v)}>
                 {showAllLocations ? 'Show fewer' : `Show all ${fmt(a.locationRows.length)} locations`}
               </button>
+            )}
+          </section>
+
+          {/* ---------------- Campus tours ---------------- */}
+          <section className="panel">
+            <div className="panel-head">
+              <h3>🗺️ Campus tours</h3>
+              {t && <span className="pill">{fmt(t.started)} started</span>}
+            </div>
+            {tourRecords.blocked ? (
+              <p className="empty">Tour records can’t be read yet. Publish the latest Firestore rules (tourProgress) to see tour figures.</p>
+            ) : tourRecords.error ? (
+              <p className="empty">Could not load tour records ({tourRecords.error.code}).</p>
+            ) : !t ? (
+              <p className="empty">Loading tour records…</p>
+            ) : (
+              <>
+                <div className="an-kpis">
+                  <Kpi label="Tours started" value={fmt(t.started)} sub={`${fmt(t.starters)} ${t.starters === 1 ? 'player' : 'players'}, guests included`} />
+                  <Kpi label="Tours completed" value={fmt(t.completed)} sub={`${fmt(t.completers)} ${t.completers === 1 ? 'player' : 'players'}`} />
+                  <Kpi label="Completion rate" value={t.rate == null ? '—' : `${t.rate}%`} sub="Of the tours started in this period, finished so far" />
+                  <Kpi label="Distance covered" value={formatDistance(t.distance)} sub="On tours completed in this period" />
+                </div>
+                <div className="an-grid two">
+                  <div>
+                    <h4 className="ins-sub">By tour</h4>
+                    <RankBars
+                      rows={t.tourRows}
+                      value={(r) => r.started}
+                      empty="No tours started in this period."
+                      render={(r) => (
+                        <>
+                          <span aria-hidden>{r.personal ? '🧍' : '🗺️'}</span>
+                          {r.curated ? (
+                            <Link to={`/tours/${r.id}/edit`} className="an-name">
+                              {r.name}
+                            </Link>
+                          ) : (
+                            <span className="an-name">{r.name}</span>
+                          )}
+                          <span className="an-num">
+                            {fmt(r.started)} started <small>· {fmt(r.completed)} completed</small>
+                          </span>
+                        </>
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <h4 className="ins-sub">Most visited tour stops</h4>
+                    <p className="tile-note an-note tour-an-note">Stops visited on tours started in this period, curated and personal.</p>
+                    <RankBars
+                      rows={showAllStops ? visitedStops : visitedStops.slice(0, 10)}
+                      value={(r) => r.visits}
+                      max={Math.max(1, ...visitedStops.map((r) => r.visits))}
+                      empty="No tour stops visited in this period."
+                      render={(r, i) => (
+                        <>
+                          <span className={`rank ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</span>
+                          {r.exists ? (
+                            <Link to={`/locations/${r.id}`} className="an-name">
+                              {categoryOf(r.category).icon} {r.name}
+                            </Link>
+                          ) : (
+                            <span className="an-name">{r.name}</span>
+                          )}
+                          <span className="an-num">
+                            {fmt(r.visits)} {r.visits === 1 ? 'visit' : 'visits'} <small>· {fmt(r.visitors)} {r.visitors === 1 ? 'visitor' : 'visitors'}</small>
+                          </span>
+                        </>
+                      )}
+                    />
+                    {visitedStops.length > 10 && (
+                      <button type="button" className="show-more" onClick={() => setShowAllStops((v) => !v)}>
+                        {showAllStops ? 'Show fewer' : `Show all ${fmt(visitedStops.length)} stops`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </>
             )}
           </section>
 
