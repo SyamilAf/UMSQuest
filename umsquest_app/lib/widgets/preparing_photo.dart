@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../models/localized_text.dart';
 
 /// Runs [task], which resizes and saves a photo.
 ///
@@ -56,7 +57,7 @@ class _PreparingPhotoCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Text(
-                'Preparing photo…',
+                tr('Preparing photo…', 'Menyediakan foto…'),
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
               ),
             ],

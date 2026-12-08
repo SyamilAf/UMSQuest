@@ -20,10 +20,12 @@ import '../map/web_wake_lock.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../models/user_profile.dart';
+import '../models/localized_text.dart';
 import '../services/auth_service.dart';
 import '../services/campus_paths_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
+import '../services/language_service.dart';
 import '../services/locations_service.dart';
 import '../services/navigation_rules.dart';
 import '../services/route_options.dart';
@@ -155,6 +157,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   bool _styleReady = false;
   bool _everStyleLoaded = false;
   bool _styleIsDark = false;
+
+  /// The language the pin names were last drawn in.
+  String _pinLanguage = AppLanguage.code;
   Timer? _startTimeout;
   Size? _lastMapSize;
   bool _mapPointerEnabled = true;
@@ -377,6 +382,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         'logoPosition': 'bottom-left',
         // Kinder to phone GPUs.
         'antialias': false,
+        // No performance reports to Mapbox (Privacy Policy). The map-load
+        // events Mapbox bills by are always sent and can't be turned off.
+        'performanceMetricsCollection': false,
       });
       _map = map;
       // Debug builds only: lets browser tests look at the camera.
@@ -439,7 +447,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     try {
       _installLayers(map);
     } catch (error) {
-      setState(() => _contentLoadError = 'Could not set up the map. ${friendlyError(error)}');
+      setState(() => _contentLoadError = tr('Could not set up the map. ${friendlyError(error)}', 'Peta tidak dapat disediakan. ${friendlyError(error)}'));
       return;
     }
     _syncShortcutNetwork();
@@ -827,7 +835,6 @@ class _GlCampusMapState extends State<_GlCampusMap> {
           key: 'location:${location.id}',
           lat: location.latitude,
           lng: location.longitude,
-          name: location.name,
           style: style,
           image: await pinImage(location.categoryInfo.icon, style, rental ? PinBikeBadge.small : PinBikeBadge.none),
           bikeImage: rental ? await pinImage(location.categoryInfo.icon, style, PinBikeBadge.highlighted) : null,
@@ -842,14 +849,13 @@ class _GlCampusMapState extends State<_GlCampusMap> {
           key: 'quest:${quest.id}',
           lat: quest.latitude,
           lng: quest.longitude,
-          name: quest.name,
           style: style,
           image: await pinImage(questPinIcon(quest.mode), style),
           quest: quest,
         ));
       }
     } catch (error) {
-      if (mounted && run == _contentRun) setState(() => _contentLoadError = 'Could not draw the map pins. ${friendlyError(error)}');
+      if (mounted && run == _contentRun) setState(() => _contentLoadError = tr('Could not draw the map pins. ${friendlyError(error)}', 'Pin peta tidak dapat dilukis. ${friendlyError(error)}'));
       return;
     }
 
@@ -903,7 +909,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         ],
       });
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not show the map pins. ${friendlyError(error)}');
+      if (mounted) setState(() => _contentLoadError = tr('Could not show the map pins. ${friendlyError(error)}', 'Pin peta tidak dapat dipaparkan. ${friendlyError(error)}'));
     }
   }
 
@@ -952,7 +958,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     final location = target;
     if (location == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That location is no longer on the map.')),
+        SnackBar(content: Text(tr('That location is no longer on the map.', 'Lokasi itu tiada lagi pada peta.'))),
       );
       return;
     }
@@ -1040,8 +1046,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       if (!granted) {
         if (mounted) {
           setState(() {
-            _locationNotice = 'Location is blocked for this site. You can still explore the map; to see '
-                'where you are, allow location for this site in your browser settings.';
+            _locationNotice = tr('Location is blocked for this site. You can still explore the map; to see '
+                'where you are, allow location for this site in your browser settings.', 'Lokasi disekat untuk laman ini. Anda masih boleh meneroka peta; untuk melihat kedudukan anda, benarkan lokasi untuk laman ini dalam tetapan pelayar anda.');
           });
         }
         return;
@@ -1067,7 +1073,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         ),
       ).listen(_handlePosition, onError: (Object _) {});
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not enable your location. ${friendlyError(error)}');
+      if (mounted) setState(() => _locationNotice = tr('Could not enable your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat dihidupkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -1151,7 +1157,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       if (!granted) {
         if (mounted) {
           setState(() {
-            _locationNotice = 'Allow location for this site in your browser settings to recenter on your position.';
+            _locationNotice = tr('Allow location for this site in your browser settings to recenter on your position.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk kembali ke kedudukan anda.');
           });
         }
         return;
@@ -1170,7 +1176,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         'duration': 800,
       });
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not find your location. ${friendlyError(error)}');
+      if (mounted) setState(() => _locationNotice = tr('Could not find your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat ditemui. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -1254,7 +1260,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     }
     if (!mounted) return;
     if (position == null) {
-      setState(() => _locationNotice = 'Allow location for this site in your browser settings to get directions.');
+      setState(() => _locationNotice = tr('Allow location for this site in your browser settings to get directions.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk mendapatkan arah.'));
       return;
     }
 
@@ -1529,7 +1535,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'Allow location for this site in your browser settings to get directions.';
+        _locationNotice = tr('Allow location for this site in your browser settings to get directions.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk mendapatkan arah.');
       });
       return;
     }
@@ -1545,7 +1551,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'No ${mode.routeNoun} found to ${target.name}. Try walking instead.';
+        _locationNotice = tr('No ${mode.routeNoun} found to ${target.name}. Try walking instead.', 'Tiada ${mode.routeNoun} ditemui ke ${target.name}. Cuba berjalan kaki.');
       });
       return;
     }
@@ -1910,6 +1916,14 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final isDark = context.watch<ThemeService>().isDarkMode;
+    // A language change (Settings): put the pin names in the new language.
+    final language = context.watch<LanguageService>().code;
+    if (language != _pinLanguage) {
+      _pinLanguage = language;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncPins();
+      });
+    }
     if (_map != null && isDark != _styleIsDark) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && isDark != _styleIsDark) _switchStyle(isDark);
@@ -1952,7 +1966,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     final choice = _choice;
     final choosing = choice != null;
     final notice = _contentLoadError ??
-        (_contentSlow ? 'Still loading the campus places. Check your internet connection.' : _locationNotice);
+        (_contentSlow ? tr('Still loading the campus places. Check your internet connection.', 'Tempat kampus masih dimuatkan. Semak sambungan internet anda.') : _locationNotice);
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
@@ -2094,7 +2108,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               backgroundColor: colors.cardBackground,
                               foregroundColor: AppColors.brandGreen,
                               onPressed: _showRouteOverview,
-                              tooltip: 'See the whole route',
+                              tooltip: tr('See the whole route', 'Lihat seluruh laluan'),
                               child: const AppIcon(Icons.alt_route_rounded),
                             )
                           : FloatingActionButton(
@@ -2103,7 +2117,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                               backgroundColor: colors.cardBackground,
                               foregroundColor: AppColors.brandGreen,
                               onPressed: _toggle3D,
-                              tooltip: _is3D ? 'Switch to 2D map view' : 'Switch to 3D view',
+                              tooltip: _is3D ? tr('Switch to 2D map view', 'Tukar ke paparan peta 2D') : tr('Switch to 3D view', 'Tukar ke paparan 3D'),
                               child: AppIcon(_is3D ? Icons.map_outlined : Icons.view_in_ar),
                             ),
                     ),
@@ -2114,7 +2128,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                       backgroundColor: colors.cardBackground,
                       foregroundColor: AppColors.brandGreen,
                       onPressed: _isLocating ? null : _recenterOnUser,
-                      tooltip: navigating || _is3D ? 'Follow me' : 'My location',
+                      tooltip: navigating || _is3D ? tr('Follow me', 'Ikut saya') : tr('My location', 'Lokasi saya'),
                       child: _isLocating
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                           : AppIcon(navigating ? Icons.navigation_rounded : Icons.my_location),
@@ -2240,16 +2254,16 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     String title;
     String subtitle;
     if (_routing || route == null || progress == null) {
-      title = 'Head to ${nav.name}';
-      subtitle = 'Finding a ${_travelMode.routeNoun}...';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
+      subtitle = tr('Finding a ${_travelMode.routeNoun}...', 'Mencari ${_travelMode.routeNoun}...');
     } else if (_parkAndWalk) {
-      title = 'You’re close';
-      subtitle = 'Park, then walk';
+      title = tr('You’re close', 'Anda sudah dekat');
+      subtitle = tr('Park, then walk', 'Letak kenderaan, kemudian berjalan');
     } else if (_nearby) {
-      title = playable.isNotEmpty ? 'Quest Nearby!' : 'Almost there!';
-      subtitle = '${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away';
+      title = playable.isNotEmpty ? tr('Quest Nearby!', 'Misi Berdekatan!') : tr('Almost there!', 'Hampir sampai!');
+      subtitle = tr('${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away', '${formatDistance(direct ?? progress.remainingMeters)} lagi ke ${nav.name}');
     } else {
-      title = 'Head to ${nav.name}';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
       subtitle = '${formatDistance(progress.remainingMeters)} • ${formatTravelTime(progress.remainingMeters, route.metersPerSecond)}';
     }
 
@@ -2271,7 +2285,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       menuActions: [
         NavigationBannerAction(
           icon: Icons.open_in_new_rounded,
-          label: 'Open in Google Maps',
+          label: tr('Open in Google Maps', 'Buka dalam Google Maps'),
           // Straight from the menu tap, so the browser allows the new tab.
           onTap: () => openWalkingDirections(nav.lat, nav.lng),
         ),
@@ -2286,7 +2300,6 @@ class _GlPin {
     required this.key,
     required this.lat,
     required this.lng,
-    required this.name,
     required this.style,
     required this.image,
     this.bikeImage,
@@ -2298,7 +2311,10 @@ class _GlPin {
   final String key;
   final double lat;
   final double lng;
-  final String name;
+
+  /// The place's or quest's name, in the app's current language.
+  String get name => location?.name ?? quest?.name ?? '';
+
   final PinStyle style;
 
   /// The map image id of its pin art.
@@ -2326,7 +2342,7 @@ class _CompassButton extends StatelessWidget {
       mini: true,
       backgroundColor: colors.cardBackground,
       onPressed: onPressed,
-      tooltip: 'Face north',
+      tooltip: tr('Face north', 'Hadap utara'),
       child: Transform.rotate(
         angle: -bearing * math.pi / 180,
         child: const _CompassNeedle(),

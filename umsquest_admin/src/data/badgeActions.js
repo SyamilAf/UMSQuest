@@ -1,6 +1,7 @@
 import { deleteField, doc, getDoc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 import { STARTER_BADGES, criteriaOf } from './badgesData';
+import { copyTranslations, msForCreate, msForUpdate } from './translations';
 
 const REMOVE = Symbol('remove');
 
@@ -41,8 +42,9 @@ export function criteriaFields(v) {
 /**
  * Creates or updates a badge.
  * image: undefined = unchanged, null = remove, { image, mime, animated, width, height, thumb } = new
+ * ms: the Malay { name, description } (cleaned), or null for none
  */
-export async function saveBadge({ id, fields, status, image, adminId }) {
+export async function saveBadge({ id, fields, ms = null, status, image, adminId }) {
   const isNew = !id;
   const badgeId = id ?? (await uniqueBadgeId(fields.name));
   const ref = doc(db, 'badges', badgeId);
@@ -76,9 +78,12 @@ export async function saveBadge({ id, fields, status, image, adminId }) {
   const batch = writeBatch(db);
   if (isNew) {
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== REMOVE));
-    batch.set(ref, { icon: 'trophy', ...clean, createdAt: serverTimestamp(), createdBy: adminId });
+    batch.set(ref, { icon: 'trophy', ...clean, ...msForCreate(ms), createdAt: serverTimestamp(), createdBy: adminId });
   } else {
-    batch.update(ref, Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === REMOVE ? deleteField() : v])));
+    batch.update(ref, {
+      ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === REMOVE ? deleteField() : v])),
+      ...msForUpdate(ms),
+    });
   }
   if (image === null) batch.delete(doc(db, 'badgeImages', badgeId));
   await batch.commit();
@@ -111,9 +116,11 @@ export async function duplicateBadge(id, displayOrder, adminId) {
   const newId = await uniqueBadgeId(name);
   const art = await getDoc(doc(db, 'badgeImages', id));
   if (art.exists()) await setDoc(doc(db, 'badgeImages', newId), { ...art.data(), updatedAt: serverTimestamp() });
+  const translations = copyTranslations(source.translations, 50);
   await setDoc(doc(db, 'badges', newId), {
     ...source,
     name,
+    ...(translations ? { translations } : {}),
     status: 'draft',
     isActive: false,
     displayOrder,

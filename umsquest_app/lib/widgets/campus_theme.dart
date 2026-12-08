@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../utils/app_dates.dart';
+import '../models/localized_text.dart';
+
 /// Shared visual theme for quest/location photo banners -- one lookup used
 /// by the dashboard's Featured Locations, the quest cards, and the map's
 /// marker generation, so a given theme always looks the same everywhere.
@@ -47,24 +50,24 @@ Color difficultyForeground(String difficulty) {
 String difficultyLabel(String difficulty) {
   switch (difficulty) {
     case 'medium':
-      return 'Medium';
+      return tr('Medium', 'Sederhana');
     case 'hard':
-      return 'Hard';
+      return tr('Hard', 'Sukar');
     case 'easy':
     default:
-      return 'Easy';
+      return tr('Easy', 'Mudah');
   }
 }
 
 String frequencyLabel(String frequency) {
   switch (frequency) {
     case 'weekly':
-      return 'Weekly';
+      return tr('Weekly', 'Mingguan');
     case 'special':
-      return 'Special';
+      return tr('Special', 'Istimewa');
     case 'daily':
     default:
-      return 'Daily';
+      return tr('Daily', 'Harian');
   }
 }
 
@@ -99,29 +102,23 @@ String questModeLabel(String mode) {
     case 'gps':
       return 'GPS';
     case 'photo':
-      return 'Photo';
+      return tr('Photo', 'Foto');
     case 'quiz':
-      return 'Quiz';
+      return tr('Quiz', 'Kuiz');
     case 'explore':
     default:
-      return 'Explore';
+      return tr('Explore', 'Teroka');
   }
 }
 
-const _monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/// "9:05 AM"
-String formatQuestTime(DateTime time) {
-  final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute ${time.hour < 12 ? 'AM' : 'PM'}';
-}
+/// "9:05 AM" ("9:05 PG" in Malay)
+String formatQuestTime(DateTime time) => AppDates.clock(time.hour, time.minute);
 
 /// "20 Oct" (plus the year when it isn't this year), with the time unless
 /// it's midnight: "20 Oct, 9:00 AM".
 String formatQuestDate(DateTime time) {
   final now = DateTime.now();
-  final day = '${time.day} ${_monthShort[time.month - 1]}${time.year != now.year ? ' ${time.year}' : ''}';
+  final day = '${time.day} ${AppDates.monthShort(time.month)}${time.year != now.year ? ' ${time.year}' : ''}';
   if (time.hour == 0 && time.minute == 0) return day;
   return '$day, ${formatQuestTime(time)}';
 }
@@ -131,6 +128,6 @@ String formatQuestDate(DateTime time) {
 String dailyResetLabel([DateTime? now]) {
   final time = now ?? DateTime.now();
   final left = DateTime(time.year, time.month, time.day + 1).difference(time);
-  if (left.inHours >= 1) return 'New daily quests in ${left.inHours} h';
-  return 'New daily quests within the hour';
+  if (left.inHours >= 1) return tr('New daily quests in ${left.inHours} h', 'Misi harian baharu dalam ${left.inHours} jam');
+  return tr('New daily quests within the hour', 'Misi harian baharu dalam sejam lagi');
 }

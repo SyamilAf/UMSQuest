@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
+import '../models/localized_text.dart';
 
 import '../platform/directions_client_io.dart'
     if (dart.library.js_interop) '../platform/directions_client_web.dart';
@@ -126,21 +127,25 @@ typedef WalkingRoute = TravelRoute;
 /// parallel) and dropping the duplicates.
 enum WalkwayBias {
   /// Prefer footpaths and walkways.
-  footpaths('1', 'Footpath'),
+  footpaths('1', 'Footpath', 'Laluan pejalan kaki'),
 
   /// Mapbox's own choice.
-  standard('0', null),
+  standard('0', null, null),
 
   /// Prefer the roadside.
-  road('-1', 'Along the road');
+  road('-1', 'Along the road', 'Sepanjang jalan raya');
 
-  const WalkwayBias(this.value, this.label);
+  const WalkwayBias(this.value, this.labelEn, this.labelMs);
 
   /// The walkway_bias query value.
   final String value;
 
   /// What a route found only with this bias is called on its card.
-  final String? label;
+  final String? labelEn;
+  final String? labelMs;
+
+  /// That name in the app's language.
+  String? get label => labelEn == null ? null : tr(labelEn!, labelMs ?? labelEn!);
 }
 
 /// The part of a route that follows one admin-drawn campus shortcut

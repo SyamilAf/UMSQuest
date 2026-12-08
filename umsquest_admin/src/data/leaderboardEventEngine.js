@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { MAX_STORED_ROWS, nextPeriod, normalizeEvent, phaseOf } from './leaderboardEvents';
+import { cleanMs, msForCreate, msOf, text } from './translations';
 
 // Calculates seasonal leaderboard standings from players' completion records
 // (questProgress), so a score can never be sent in by the app. Without a paid
@@ -190,6 +191,9 @@ async function awardPrizes(event, rows) {
   const item = await getDoc(doc(db, isBadge ? 'badges' : 'rewards', itemId));
   if (!item.exists()) return [];
   const itemName = item.data().name ?? (isBadge ? 'badge' : 'reward');
+  // For players using the app in Bahasa Melayu (Malay names where there are some)
+  const itemNameMs = text(msOf(item.data()).name) || itemName;
+  const eventNameMs = text(event.ms?.name) || event.name;
 
   const results = [];
   const batch = writeBatch(db);
@@ -220,6 +224,12 @@ async function awardPrizes(event, rows) {
       category: isBadge ? 'badge_unlocked' : 'reward_claimed',
       title: 'Leaderboard prize',
       body: `You finished #${w.rank} in “${event.name}” and won the “${itemName}” ${isBadge ? 'badge' : 'reward'}!`,
+      translations: {
+        ms: {
+          title: 'Hadiah carta kedudukan',
+          body: `Anda menduduki tempat ke-${w.rank} dalam “${eventNameMs}” dan memenangi ${isBadge ? 'lencana' : 'ganjaran'} “${itemNameMs}”!`,
+        },
+      },
       ...(isBadge ? { actionTarget: 'badge_detail', actionId: itemId } : {}),
       isRead: false,
       createdAt: serverTimestamp(),
@@ -240,6 +250,7 @@ async function createNextSeason(event, adminId) {
   await setDoc(ref, {
     name: event.name,
     description: event.description,
+    ...msForCreate(cleanMs(event.ms)), // the Bahasa Melayu name and description carry over too
     icon: event.icon,
     type: event.type,
     eligibility: event.eligibility,

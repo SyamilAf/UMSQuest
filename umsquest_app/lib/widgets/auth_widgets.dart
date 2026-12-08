@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'app_layout.dart';
@@ -8,6 +9,9 @@ import 'campus_scene.dart';
 import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'app_icon.dart';
+import '../screens/legal_screen.dart';
+import '../services/app_status_service.dart' show LegalKind;
+import '../models/localized_text.dart';
 
 /// Shared visual building blocks for the auth screens, so
 /// login/register/verification/forgot-password all look consistent without
@@ -247,9 +251,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
   IconData? get _icon {
     final label = widget.label.toLowerCase();
     if (widget.obscureText) return Icons.lock_outline_rounded;
-    if (widget.keyboardType == TextInputType.emailAddress || label.contains('email')) return Icons.alternate_email_rounded;
-    if (label.contains('name')) return Icons.person_outline_rounded;
-    if (label.contains('id')) return Icons.badge_outlined;
+    // English or Malay labels ("E-mel", "Nama penuh", "No. Matrik").
+    if (widget.keyboardType == TextInputType.emailAddress || label.contains('email') || label.contains('e-mel')) {
+      return Icons.alternate_email_rounded;
+    }
+    if (label.contains('name') || label.contains('nama')) return Icons.person_outline_rounded;
+    if (label.contains('id') || label.contains('matrik')) return Icons.badge_outlined;
     return null;
   }
 
@@ -274,7 +281,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               prefixIcon: icon == null ? null : AppIcon(icon, size: 20, color: kTextMuted),
               suffixIcon: widget.obscureText
                   ? IconButton(
-                      tooltip: _hidden ? 'Show password' : 'Hide password',
+                      tooltip: _hidden ? tr('Show password', 'Tunjukkan kata laluan') : tr('Hide password', 'Sembunyikan kata laluan'),
                       icon: AppIcon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20, color: kTextMuted),
                       onPressed: () => setState(() => _hidden = !_hidden),
                     )
@@ -305,6 +312,7 @@ class AuthDropdown extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.hint,
+    this.itemLabel,
   });
 
   final String label;
@@ -312,6 +320,11 @@ class AuthDropdown extends StatelessWidget {
   final List<String> items;
   final ValueChanged<String?> onChanged;
   final String? hint;
+
+  /// The text shown for an item (the item itself when null).
+  final String Function(String item)? itemLabel;
+
+  String _shown(String item) => itemLabel?.call(item) ?? item;
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +344,7 @@ class AuthDropdown extends StatelessWidget {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
-                hint: Text(hint ?? 'Select', maxLines: 1, overflow: TextOverflow.ellipsis),
+                hint: Text(hint ?? tr('Select', 'Pilih'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 isExpanded: true,
                 // Long names (e.g. "Faculty of Business, Economics and
                 // Accountancy") take one line with "..." in the field, and
@@ -340,7 +353,7 @@ class AuthDropdown extends StatelessWidget {
                 selectedItemBuilder: (context) => items
                     .map((item) => Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(_shown(item), maxLines: 1, overflow: TextOverflow.ellipsis),
                         ))
                     .toList(),
                 items: items
@@ -348,7 +361,7 @@ class AuthDropdown extends StatelessWidget {
                           value: item,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(item),
+                            child: Text(_shown(item)),
                           ),
                         ))
                     .toList(),
@@ -466,7 +479,7 @@ class GoogleSignInButton extends StatelessWidget {
             ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
             : const AppIcon(Icons.account_circle_outlined, size: 20, color: kTextDark),
         label: Text(
-          loading ? 'Connecting to Google...' : 'Continue with Google',
+          loading ? tr('Connecting to Google...', 'Menyambung ke Google...') : tr('Continue with Google', 'Teruskan dengan Google'),
           style: const TextStyle(color: kTextDark, fontWeight: FontWeight.w800),
         ),
         style: OutlinedButton.styleFrom(
@@ -621,6 +634,55 @@ class SuccessText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Text(message, style: const TextStyle(color: kBrandGreen, fontSize: 13, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+/// "By continuing you agree to the Terms of Service and Privacy Policy",
+/// with both names opening the page in the app. Under the sign-up buttons
+/// and Play as Guest: the Terms say that creating an account or playing as
+/// a guest means agreeing to them.
+class LegalAgreementNote extends StatefulWidget {
+  const LegalAgreementNote({super.key});
+
+  @override
+  State<LegalAgreementNote> createState() => _LegalAgreementNoteState();
+}
+
+class _LegalAgreementNoteState extends State<LegalAgreementNote> {
+  late final TapGestureRecognizer _terms = TapGestureRecognizer()..onTap = () => _open(LegalKind.terms);
+  late final TapGestureRecognizer _privacy = TapGestureRecognizer()..onTap = () => _open(LegalKind.privacy);
+
+  void _open(LegalKind kind) {
+    GameHaptics.select();
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(kind: kind)));
+  }
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const link = TextStyle(color: kBrandGreen, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: kBrandGreen);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(color: kTextMuted, fontSize: 12.5, height: 1.5),
+          children: [
+            TextSpan(text: tr('By continuing you agree to the ', 'Dengan meneruskan, anda bersetuju dengan ')),
+            TextSpan(text: tr('Terms of Service', 'Terma Perkhidmatan'), style: link, recognizer: _terms),
+            TextSpan(text: tr(' and ', ' dan ')),
+            TextSpan(text: tr('Privacy Policy', 'Dasar Privasi'), style: link, recognizer: _privacy),
+            const TextSpan(text: '.'),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

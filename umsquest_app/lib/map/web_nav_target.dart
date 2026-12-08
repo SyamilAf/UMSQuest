@@ -7,6 +7,7 @@ import '../models/campus_quest.dart';
 import '../services/directions_service.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_marker.dart';
+import '../models/localized_text.dart';
 
 // Web maps only (CampusMapWebScreen and its flat fallback): where
 // navigation is heading, and the cards shown near and at the destination.
@@ -83,19 +84,19 @@ Widget buildWebNearbyCard(WebNavTarget nav, {required double? directMeters, requ
   final playable = nav.playableQuests;
   final String label;
   if (nav.quest != null) {
-    label = 'View Quest';
+    label = tr('View Quest', 'Lihat Misi');
   } else if (playable.length == 1) {
-    label = 'View Quest';
+    label = tr('View Quest', 'Lihat Misi');
   } else if (playable.isNotEmpty) {
-    label = 'View ${playable.length} Quests';
+    label = tr('View ${playable.length} Quests', 'Lihat ${playable.length} Misi');
   } else {
-    label = 'View Place';
+    label = tr('View Place', 'Lihat Tempat');
   }
   return NearbyPlaceCard(
     name: nav.name,
     category: nav.category,
     icon: nav.icon,
-    distance: '${formatDistance(directMeters ?? 0)} away',
+    distance: tr('${formatDistance(directMeters ?? 0)} away', '${formatDistance(directMeters ?? 0)} dari sini'),
     description: nav.description,
     thumb: nav.thumb,
     buttonLabel: label,
@@ -118,16 +119,16 @@ Widget buildWebDiscoveryOverlay(
   final xp = playable.fold<int>(0, (sum, q) => sum + q.xpReward);
   final allDone = nav.quests.isNotEmpty && nav.quests.every((q) => q.state == 'completed');
 
-  final opening = discovery.firstTime ? 'You’ve discovered a new place on campus!' : 'You’re at ${nav.name}.';
+  final opening = discovery.firstTime ? tr('You’ve discovered a new place on campus!', 'Anda telah menemui tempat baharu di kampus!') : tr('You’re at ${nav.name}.', 'Anda berada di ${nav.name}.');
   final String follow;
   if (playable.length == 1) {
-    follow = 'A quest is waiting here. Complete it to earn XP, badges and rewards.';
+    follow = tr('A quest is waiting here. Complete it to earn XP, badges and rewards.', 'Satu misi sedang menanti di sini. Selesaikannya untuk meraih XP, lencana dan ganjaran.');
   } else if (playable.isNotEmpty) {
-    follow = '${playable.length} quests are waiting here. Complete them to earn XP, badges and rewards.';
+    follow = tr('${playable.length} quests are waiting here. Complete them to earn XP, badges and rewards.', '${playable.length} misi sedang menanti di sini. Selesaikannya untuk meraih XP, lencana dan ganjaran.');
   } else if (allDone) {
-    follow = 'You’ve completed every quest here. Great exploring!';
+    follow = tr('You’ve completed every quest here. Great exploring!', 'Anda telah menyelesaikan semua misi di sini. Hebat, penjelajah!');
   } else {
-    follow = 'Keep exploring to unlock more quests, badges and rewards.';
+    follow = tr('Keep exploring to unlock more quests, badges and rewards.', 'Teruskan meneroka untuk membuka lebih banyak misi, lencana dan ganjaran.');
   }
 
   return DiscoveryOverlay(
@@ -136,12 +137,12 @@ Widget buildWebDiscoveryOverlay(
     thumb: nav.thumb,
     firstTime: discovery.firstTime,
     message: '$opening $follow',
-    rewardText: xp > 0 ? 'Up to +$xp XP here' : null,
+    rewardText: xp > 0 ? tr('Up to +$xp XP here', 'Sehingga +$xp XP di sini') : null,
     primaryLabel: bikeOnTo != null
-        ? 'Continue by bike to ${bikeOnTo.name}'
-        : (playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? 'View Quest' : 'View Quests')),
+        ? tr('Continue by bike to ${bikeOnTo.name}', 'Teruskan dengan basikal ke ${bikeOnTo.name}')
+        : (playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? tr('View Quest', 'Lihat Misi') : tr('View Quests', 'Lihat Misi'))),
     onPrimary: bikeOnTo != null ? onBikeOn : onPrimary,
-    continueLabel: bikeOnTo != null ? 'Not now' : 'Continue',
+    continueLabel: bikeOnTo != null ? tr('Not now', 'Bukan sekarang') : tr('Continue', 'Teruskan'),
     onContinue: onContinue,
   );
 }

@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'directions_service.dart';
+import '../models/localized_text.dart';
 
 // Campus shortcuts: walking paths that Mapbox's map data is missing (stairs,
 // footpaths, covered walkways), drawn by admins in the admin portal
@@ -73,7 +74,7 @@ class CampusShortcut {
     final name = data['name'];
     return CampusShortcut(
       id: id,
-      name: name is String && name.trim().isNotEmpty ? name.trim() : 'Shortcut',
+      name: name is String && name.trim().isNotEmpty ? name.trim() : tr('Shortcut', 'Jalan pintas'),
       type: ShortcutType.fromKey(data['type']),
       points: List.unmodifiable(points),
     );

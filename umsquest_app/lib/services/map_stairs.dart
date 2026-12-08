@@ -9,6 +9,7 @@ import '../platform/directions_client_io.dart'
 import 'campus_paths_service.dart';
 import 'directions_service.dart';
 import 'vector_tile_paths.dart';
+import '../models/localized_text.dart';
 
 /// Stairs in Mapbox's own map data, and walking routes through them.
 ///
@@ -114,11 +115,11 @@ class MapStairs {
       distanceMeters: toStairs.distanceMeters + meters + fromStairs.distanceMeters,
       durationSeconds: toStairs.durationSeconds + meters / ShortcutType.stairs.metersPerSecond + fromStairs.durationSeconds,
       isStraightLine: false,
-      via: 'Via stairs',
+      via: tr('Via stairs', 'Melalui tangga'),
       shortcutParts: [
         RouteShortcutPart(
           shortcutId: RouteShortcutPart.mapStairs,
-          name: 'Stairs',
+          name: tr('Stairs', 'Tangga'),
           typeKey: 'stairs',
           startIndex: start,
           endIndex: end,

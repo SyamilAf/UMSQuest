@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'map_card.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 // Overlays shared by the campus map on Android/iOS (Mapbox) and on the web.
 
@@ -53,7 +54,7 @@ class ExplorationProgressCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'UMS Exploration',
+            tr('UMS Exploration', 'Penjelajahan UMS'),
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: colors.textSecondary),
           ),
           const SizedBox(height: 5),
@@ -62,7 +63,7 @@ class ExplorationProgressCard extends StatelessWidget {
             children: [
               AppIcon(Icons.flag_rounded, size: 14, color: colors.accentText),
               const SizedBox(width: 4),
-              Text('$completed/$total Quests', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
+              Text(tr('$completed/$total Quests', '$completed/$total Misi'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary)),
             ],
           ),
           const SizedBox(height: 3),

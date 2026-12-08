@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GalleryEditor from '../components/GalleryEditor';
+import { BmRef, LangSwitch } from '../components/LangBits';
 import LocationPreview from '../components/LocationPreview';
 import { LocationStatusChip } from '../components/LocationBits';
 import { saveLocation } from '../data/locationActions';
@@ -18,11 +19,14 @@ import {
   useQuests,
 } from '../data/locationsData';
 import { compressCoverImage } from '../utils/image';
+import { cleanMs, tagMapFrom, tagMsFor, tagsMsFrom, text } from '../data/translations';
 
 const MapPicker = lazy(() => import('../components/MapPicker'));
 
 const SHORT_MAX = 160;
 const HOURS_PRESETS = ['Open 24 hours', 'Daily, 8:00 AM – 5:00 PM', 'Mon – Fri, 8:00 AM – 5:00 PM'];
+const HOURS_PRESETS_MS = ['Dibuka 24 jam', 'Setiap hari, 8:00 pagi – 5:00 petang', 'Isnin – Jumaat, 8:00 pagi – 5:00 petang'];
+const EMPTY_MS = { name: '', description: '', fullDescription: '', address: '', openingHours: '' };
 
 const EMPTY = {
   name: '',
@@ -34,6 +38,8 @@ const EMPTY = {
   address: '',
   openingHours: '',
   tags: [],
+  ms: EMPTY_MS, // Bahasa Melayu text fields
+  msTags: {}, // English tag -> the Malay typed for it (suggested tags have built-in Malay)
 };
 
 const toNumber = (v) => (v === '' || v == null ? NaN : Number(v));
@@ -79,6 +85,8 @@ export default function LocationFormPage() {
   const [galleryReady, setGalleryReady] = useState(isNew);
   const [galleryChanged, setGalleryChanged] = useState(false);
   const [savingText, setSavingText] = useState('');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
   const fileRef = useRef(null);
 
   // Load the existing gallery once (edit mode).
@@ -107,6 +115,8 @@ export default function LocationFormPage() {
       address: existing.address,
       openingHours: existing.openingHours,
       tags: existing.tags,
+      ms: { ...EMPTY_MS, ...Object.fromEntries(Object.keys(EMPTY_MS).map((k) => [k, text(existing.ms[k])])) },
+      msTags: tagMapFrom(existing.tags, existing.ms.tags),
     });
     setInitialised(true);
   }, [existing, initialised]);
@@ -129,6 +139,16 @@ export default function LocationFormPage() {
       setErrors((e) => ({ ...e, [field]: undefined, coordinates: undefined }));
     }
   };
+
+  const setMs = (field) => (value) => {
+    setValues((v) => ({ ...v, ms: { ...v.ms, [field]: value } }));
+    setDirty(true);
+  };
+  const setTagMs = (tag, value) => {
+    setValues((v) => ({ ...v, msTags: { ...v.msTags, [tag]: value } }));
+    setDirty(true);
+  };
+  const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(values.ms[f])).length;
 
   const point = useMemo(() => {
     const lat = toNumber(values.latitude);
@@ -194,7 +214,8 @@ export default function LocationFormPage() {
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
-      document.querySelector('.field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setLang('en'); // the errors are on the English fields
+      setTimeout(() => document.querySelector('.field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
       return;
     }
     setSaving(mode);
@@ -204,6 +225,7 @@ export default function LocationFormPage() {
       const id = await saveLocation({
         id: isNew ? undefined : locationId,
         values,
+        ms: cleanMs({ ...values.ms, tags: tagsMsFrom(values.tags, values.msTags) }),
         status: isNew && !status ? 'draft' : status,
         cover,
         gallery: galleryChanged ? { items: gallery, original: existingPhotos.photos } : undefined,
@@ -249,6 +271,7 @@ export default function LocationFormPage() {
   const showDraftPublish = isNew || status === 'draft';
   const previewLocation = {
     ...values,
+    ms: { ...values.ms, tags: tagsMsFrom(values.tags, values.msTags) },
     latitude: point?.latitude,
     longitude: point?.longitude,
     status: isNew ? 'draft' : status,
@@ -267,6 +290,7 @@ export default function LocationFormPage() {
           <h2>{isNew ? 'Add Location' : `Edit ${existing.name}`}</h2>
           {!isNew && <LocationStatusChip status={status} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       <div className="form-grid">
@@ -274,6 +298,13 @@ export default function LocationFormPage() {
           <section className="panel form-card">
             <h3 className="form-card-title">Details</h3>
 
+            {bm ? (
+              <label className="form-field">
+                <span>Name</span>
+                <BmRef text={values.name} />
+                <input value={values.ms.name} onChange={(e) => setMs('name')(e.target.value)} maxLength={80} placeholder="cth. Muzium Marin" />
+              </label>
+            ) : (
             <label className="form-field">
               <span>
                 Name <em>*</em>
@@ -284,6 +315,7 @@ export default function LocationFormPage() {
                 <small className="field-warn">Another location is already called “{duplicateName.name}”.</small>
               )}
             </label>
+            )}
 
             <label className="form-field">
               <span>
@@ -302,6 +334,37 @@ export default function LocationFormPage() {
               {errors.category && <small className="field-error">{errors.category}</small>}
             </label>
 
+            {bm ? (
+              <>
+                <label className="form-field">
+                  <span>
+                    Short description
+                    <i className="counter">
+                      {values.ms.description.trim().length}/{SHORT_MAX}
+                    </i>
+                  </span>
+                  <BmRef text={values.description} />
+                  <textarea
+                    rows={2}
+                    maxLength={SHORT_MAX}
+                    value={values.ms.description}
+                    onChange={(e) => setMs('description')(e.target.value)}
+                    placeholder="Satu atau dua ayat untuk kad peta"
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Full description</span>
+                  <BmRef text={values.fullDescription} empty="No full description in English" />
+                  <textarea
+                    rows={5}
+                    value={values.ms.fullDescription}
+                    onChange={(e) => setMs('fullDescription')(e.target.value)}
+                    placeholder="Sejarah, perkara menarik, tip untuk pelawat"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
             <label className="form-field">
               <span>
                 Short description <em>*</em>
@@ -327,7 +390,30 @@ export default function LocationFormPage() {
                 placeholder="History, what to see, tips for visitors"
               />
             </label>
+              </>
+            )}
 
+            {bm ? (
+              <div className="form-row">
+                <label className="form-field">
+                  <span>Address / campus area</span>
+                  <BmRef text={values.address} empty="No address in English" />
+                  <input value={values.ms.address} onChange={(e) => setMs('address')(e.target.value)} placeholder="Only if it differs, e.g. berhampiran Fakulti Sains" />
+                </label>
+                <label className="form-field">
+                  <span>Opening hours</span>
+                  <BmRef text={values.openingHours} empty="No opening hours in English" />
+                  <input value={values.ms.openingHours} onChange={(e) => setMs('openingHours')(e.target.value)} placeholder="cth. Setiap hari, 8:00 pagi – 5:00 petang" />
+                  <span className="preset-row">
+                    {HOURS_PRESETS_MS.map((p) => (
+                      <button key={p} type="button" className="preset" onClick={() => setMs('openingHours')(p)}>
+                        {p}
+                      </button>
+                    ))}
+                  </span>
+                </label>
+              </div>
+            ) : (
             <div className="form-row">
               <label className="form-field">
                 <span>Address / campus area</span>
@@ -345,7 +431,33 @@ export default function LocationFormPage() {
                 </span>
               </label>
             </div>
+            )}
 
+            {bm ? (
+              <div className="form-field">
+                <span>Tags</span>
+                {values.tags.length === 0 ? (
+                  <small className="form-hint inline">No tags chosen. Choose them on the English tab.</small>
+                ) : (
+                  <div className="bm-list">
+                    {values.tags.map((t) => (
+                      <div key={t} className="bm-option tag-ms">
+                        <span aria-hidden>🏷️</span>
+                        <BmRef text={t} />
+                        <input
+                          value={tagMsFor(t, values.msTags)}
+                          onChange={(e) => setTagMs(t, e.target.value)}
+                          maxLength={24}
+                          aria-label={`Malay for the tag ${t}`}
+                          placeholder="Tag dalam Bahasa Melayu"
+                        />
+                      </div>
+                    ))}
+                    <small className="form-hint inline">Suggested tags come with their Malay already. Your own tags need it typed.</small>
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="form-field">
               <span>Tags</span>
               <div className="tag-picker">
@@ -380,6 +492,7 @@ export default function LocationFormPage() {
                 </button>
               </div>
             </div>
+            )}
           </section>
 
           <section className="panel form-card">
@@ -391,7 +504,7 @@ export default function LocationFormPage() {
             </h3>
             <p className="form-hint top">More views of the place. Players see these after the cover photo.</p>
             {galleryReady ? (
-              <GalleryEditor items={gallery} onChange={changeGallery} disabled={!!saving} />
+              <GalleryEditor items={gallery} onChange={changeGallery} disabled={!!saving} lang={lang} />
             ) : (
               <p className="empty">Loading photos…</p>
             )}

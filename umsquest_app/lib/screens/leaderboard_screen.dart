@@ -33,6 +33,7 @@ import 'quests_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 const List<Color> _avatarPalette = AppColors.avatarPalette;
 
@@ -221,7 +222,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         _dataKey = key;
       });
     } catch (error) {
-      if (mounted && request == _request) setState(() => _error = 'Could not load the leaderboard. ${friendlyError(error)}');
+      if (mounted && request == _request) setState(() => _error = tr('Could not load the leaderboard. ${friendlyError(error)}', 'Carta kedudukan tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted && request == _request) setState(() => _isLoading = false);
     }
@@ -304,8 +305,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Leaderboard',
-            subtitle: roomy ? 'Complete quests. Climb the ranks.' : null,
+            title: tr('Leaderboard', 'Carta Kedudukan'),
+            subtitle: roomy ? tr('Complete quests. Climb the ranks.', 'Selesaikan misi. Naiki carta.') : null,
             leading: const _TrophyBadge(),
             bottom: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,9 +319,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 // external users have no student leaderboard.
                 GameTabs<_LeaderboardMode>(
                   tabs: [
-                    const GameTab(value: _LeaderboardMode.general, label: 'General', icon: Icons.public_rounded),
-                    if (isStudent) const GameTab(value: _LeaderboardMode.student, label: 'Student', icon: Icons.school_rounded),
-                    const GameTab(value: _LeaderboardMode.events, label: 'Events', icon: Icons.event_rounded),
+                    GameTab(value: _LeaderboardMode.general, label: tr('General', 'Umum'), icon: Icons.public_rounded),
+                    if (isStudent) GameTab(value: _LeaderboardMode.student, label: tr('Student', 'Pelajar'), icon: Icons.school_rounded),
+                    GameTab(value: _LeaderboardMode.events, label: tr('Events', 'Acara'), icon: Icons.event_rounded),
                   ],
                   selected: _mode,
                   onChanged: _selectMode,
@@ -331,10 +332,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 if (_mode == _LeaderboardMode.general) ...[
                   const SizedBox(height: 4),
                   GameChips<LeaderboardPeriod>(
-                    chips: const [
-                      GameTab(value: LeaderboardPeriod.weekly, label: 'Weekly'),
-                      GameTab(value: LeaderboardPeriod.monthly, label: 'Monthly'),
-                      GameTab(value: LeaderboardPeriod.allTime, label: 'All Time'),
+                    chips: [
+                      GameTab(value: LeaderboardPeriod.weekly, label: tr('Weekly', 'Mingguan')),
+                      GameTab(value: LeaderboardPeriod.monthly, label: tr('Monthly', 'Bulanan')),
+                      GameTab(value: LeaderboardPeriod.allTime, label: tr('All Time', 'Sepanjang Masa')),
                     ],
                     selected: _period,
                     onChanged: _selectPeriod,
@@ -363,28 +364,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   }
 
   String get _emptyMessage => _mode == _LeaderboardMode.student
-      ? 'No student points yet. Be the first on the podium!'
+      ? tr('No student points yet. Be the first on the podium!', 'Belum ada mata pelajar. Jadilah yang pertama di podium!')
       : switch (_period) {
-          LeaderboardPeriod.weekly => 'No points earned this week yet. Be the first on the podium!',
-          LeaderboardPeriod.monthly => 'No points earned this month yet. Be the first on the podium!',
-          LeaderboardPeriod.allTime => 'No one has scored yet. Be the first on the podium!',
+          LeaderboardPeriod.weekly => tr('No points earned this week yet. Be the first on the podium!', 'Belum ada mata diperoleh minggu ini. Jadilah yang pertama di podium!'),
+          LeaderboardPeriod.monthly => tr('No points earned this month yet. Be the first on the podium!', 'Belum ada mata diperoleh bulan ini. Jadilah yang pertama di podium!'),
+          LeaderboardPeriod.allTime => tr('No one has scored yet. Be the first on the podium!', 'Belum ada sesiapa yang mendapat mata. Jadilah yang pertama di podium!'),
         };
 
   String get _unrankedMessage => _mode == _LeaderboardMode.student
-      ? 'Complete a student quest to get ranked.'
+      ? tr('Complete a student quest to get ranked.', 'Selesaikan misi pelajar untuk mendapat kedudukan.')
       : switch (_period) {
-          LeaderboardPeriod.weekly => 'Complete a quest this week to get ranked.',
-          LeaderboardPeriod.monthly => 'Complete a quest this month to get ranked.',
-          LeaderboardPeriod.allTime => 'Complete a quest to get ranked.',
+          LeaderboardPeriod.weekly => tr('Complete a quest this week to get ranked.', 'Selesaikan misi minggu ini untuk mendapat kedudukan.'),
+          LeaderboardPeriod.monthly => tr('Complete a quest this month to get ranked.', 'Selesaikan misi bulan ini untuk mendapat kedudukan.'),
+          LeaderboardPeriod.allTime => tr('Complete a quest to get ranked.', 'Selesaikan misi untuk mendapat kedudukan.'),
         };
 
   /// The tab and period a rank belongs to, for the popup's rank chip.
   String get _rankLabel => _mode == _LeaderboardMode.student
-      ? 'Student'
+      ? tr('Student', 'Pelajar')
       : switch (_period) {
-          LeaderboardPeriod.weekly => 'This week',
-          LeaderboardPeriod.monthly => 'This month',
-          LeaderboardPeriod.allTime => 'All time',
+          LeaderboardPeriod.weekly => tr('This week', 'Minggu ini'),
+          LeaderboardPeriod.monthly => tr('This month', 'Bulan ini'),
+          LeaderboardPeriod.allTime => tr('All time', 'Sepanjang masa'),
         };
 
   /// The player popup. Tapping your own row opens your own popup (how
@@ -455,7 +456,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         initial: _initialsFor(entry.displayName),
         avatarColor: avatarColor(index),
         score: _scoreFor(entry),
-        level: entry.level,
+        level: entry.isPrivate ? null : entry.level,
         title: title.name,
         titleProgress: title.progress,
         nextTitle: title.next,
@@ -528,10 +529,10 @@ class _SeasonPill extends StatelessWidget {
     final left = end.difference(now);
     if (left.inHours < 24) {
       final hours = (left.inMinutes / 60).ceil().clamp(1, 24);
-      return 'Ends in $hours ${hours == 1 ? 'hour' : 'hours'}';
+      return tr('Ends in $hours ${hours == 1 ? 'hour' : 'hours'}', 'Berakhir dalam $hours jam');
     }
     final days = (left.inHours / 24).round();
-    return 'Ends in $days ${days == 1 ? 'day' : 'days'}';
+    return tr('Ends in $days ${days == 1 ? 'day' : 'days'}', 'Berakhir dalam $days hari');
   }
 
   @override
@@ -539,7 +540,7 @@ class _SeasonPill extends StatelessWidget {
     final ends = endsIn(event.endAt, DateTime.now());
     return Semantics(
       button: true,
-      label: '${event.title}, ${ends.toLowerCase()}. Open the event',
+      label: tr('${event.title}, ${ends.toLowerCase()}. Open the event', '${event.title}, ${ends.toLowerCase()}. Buka acara'),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

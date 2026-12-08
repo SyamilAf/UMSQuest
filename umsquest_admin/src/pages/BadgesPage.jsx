@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { BmMissingChip } from '../components/LangBits';
+import { BM_FILTERS, bmMissing } from '../data/translations';
 import BadgeDetailDrawer from '../components/BadgeDetailDrawer';
 import { BadgeArt, BadgeStatusChip, RarityChip } from '../components/BadgeBits';
 import { EligibilityChip } from '../components/QuestBits';
@@ -30,6 +32,7 @@ export default function BadgesPage() {
   const lookups = useBadgeLookups();
 
   const [search, setSearch] = useState('');
+  const [bmFilter, setBmFilter] = useState('all');
   const [filter, setFilter] = useState('all');
   const [category, setCategory] = useState('all');
   const [importing, setImporting] = useState(false);
@@ -58,6 +61,7 @@ export default function BadgesPage() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return badges.filter((b) => {
+      if (bmFilter === 'missing' && !bmMissing(b)) return false;
       if (['active', 'draft', 'inactive'].includes(filter) && b.status !== filter) return false;
       if (filter === 'general' && b.isStudentOnly) return false;
       if (filter === 'student' && !b.isStudentOnly) return false;
@@ -66,11 +70,12 @@ export default function BadgesPage() {
       if (!term) return true;
       return b.name.toLowerCase().includes(term) || b.description.toLowerCase().includes(term);
     });
-  }, [badges, search, filter, category]);
+  }, [badges, search, filter, category, bmFilter]);
 
   const starters = loading ? [] : missingStarterBadges(badges);
   const selected = badgeId ? badges.find((b) => b.id === badgeId) : null;
-  const filtersActive = search || filter !== 'all' || category !== 'all';
+  const filtersActive = search || filter !== 'all' || category !== 'all' || bmFilter !== 'all';
+  const bmMissingCount = useMemo(() => badges.filter((x) => bmMissing(x)).length, [badges]);
 
   async function handleImport() {
     setImporting(true);
@@ -169,6 +174,13 @@ export default function BadgesPage() {
                 </option>
               ))}
             </select>
+            <select className="select" value={bmFilter} onChange={(e) => setBmFilter(e.target.value)} aria-label="Bahasa Melayu">
+              {BM_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'missing' ? `${o.label} (${fmt(bmMissingCount)})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -200,6 +212,7 @@ export default function BadgesPage() {
                         <EligibilityChip studentOnly={b.isStudentOnly} />
                         {b.isSecret && <span className="chip chip-tag">🤫 Secret</span>}
                         {issue && <span className="chip chip-warn">Needs attention</span>}
+                        {bmMissing(b) && <BmMissingChip />}
                       </span>
                       <span className="quest-row-meta">
                         {earners.loading ? '' : `Earned by ${fmt(s.earned)} ${s.earned === 1 ? 'player' : 'players'}`}

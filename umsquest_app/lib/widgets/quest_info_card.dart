@@ -8,6 +8,7 @@ import 'map_card.dart';
 import 'quest_marker.dart';
 import 'reward_moment.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The info panel shown when a quest marker is tapped -- matches the
 /// brief's example format:
@@ -89,15 +90,15 @@ class QuestInfoCard extends StatelessWidget {
 
         const SizedBox(height: 20),
         if (onNavigate != null) ...[
-          GameButton.secondary(label: 'Navigate', icon: Icons.navigation_rounded, onPressed: onNavigate),
+          GameButton.secondary(label: tr('Navigate', 'Navigasi'), icon: Icons.navigation_rounded, onPressed: onNavigate),
           const SizedBox(height: 10),
         ],
         GameButton(
           label: isLocked
-              ? 'Locked'
+              ? tr('Locked', 'Dikunci')
               : isCompleted
-                  ? 'Completed'
-                  : 'View Challenge',
+                  ? tr('Completed', 'Selesai')
+                  : tr('View Challenge', 'Lihat Cabaran'),
           icon: isLocked ? Icons.lock_outline : null,
           onPressed: isLocked
               ? null

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { BmRef } from './LangBits';
 
 const MapPicker = lazy(() => import('./MapPicker'));
 
 let nextId = 0;
-export const newCheckpoint = () => ({ id: `cp_${Date.now().toString(36)}_${++nextId}`, name: '', locationId: '', latitude: '', longitude: '' });
+export const newCheckpoint = () => ({ id: `cp_${Date.now().toString(36)}_${++nextId}`, name: '', nameMs: '', locationId: '', latitude: '', longitude: '' });
 
 /** Map in a dialog, to place a custom checkpoint. */
 function MapPickDialog({ value, others, onPick, onClose }) {
@@ -42,11 +43,44 @@ function MapPickDialog({ value, others, onPick, onClose }) {
 /**
  * Exploration checkpoints. Each one is a location from Location Management
  * or a custom point on the map.
+ * lang 'ms': only the Malay names, with the English above each (the order,
+ * places and points are set on the English tab).
  */
-export default function CheckpointEditor({ checkpoints, onChange, locations, error }) {
+export default function CheckpointEditor({ checkpoints, onChange, locations, error, lang = 'en' }) {
   const [picking, setPicking] = useState(null); // index being placed on the map
 
   const update = (i, patch) => onChange(checkpoints.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+
+  if (lang === 'ms') {
+    return (
+      <div className="bm-list">
+        {checkpoints.map((c, i) => {
+          const loc = c.locationId ? locations.find((l) => l.id === c.locationId) : null;
+          const auto = loc?.ms?.name?.trim() ?? '';
+          return (
+            <div key={c.id} className="bm-item">
+              <span className="bm-item-head">
+                <span className="cp-num">{i + 1}</span>
+                {loc ? 'At a location' : 'Custom point'}
+              </span>
+              <BmRef text={c.name || loc?.name} empty="No name yet" />
+              <input
+                value={c.nameMs ?? ''}
+                onChange={(e) => update(i, { nameMs: e.target.value })}
+                maxLength={60}
+                aria-label={`Malay name for checkpoint ${i + 1}`}
+                placeholder={auto ? `${auto} (the location’s Malay name)` : 'Nama titik semak dalam Bahasa Melayu'}
+              />
+              {loc && !auto && !c.nameMs?.trim() && (
+                <small className="form-hint inline">Or give “{loc.name}” a Malay name in Location Management, and it’s used here.</small>
+              )}
+            </div>
+          );
+        })}
+        {checkpoints.length === 0 && <p className="form-hint">No checkpoints yet. Add them on the English tab.</p>}
+      </div>
+    );
+  }
   const move = (from, to) => {
     if (to < 0 || to >= checkpoints.length) return;
     const next = [...checkpoints];

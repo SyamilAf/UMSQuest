@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/leaderboard_entry.dart';
 import '../models/badge_summary.dart';
 import '../models/user_stats.dart';
+import 'badges_service.dart';
 import 'quest_progress_service.dart';
 import 'session_cache.dart';
 
@@ -86,10 +87,45 @@ class LeaderboardService {
   /// newest four with rarity, every id). An update, not a set: a player
   /// with no entry yet (or a guest, whom the rules keep off the
   /// leaderboard) gets nothing written, and their summary arrives with
-  /// their first stats sync.
+  /// their first stats sync. A private player's entry gets no badges
+  /// (LeaderboardEntry.isPrivate), so the entry is checked in the same
+  /// transaction.
   Future<void> publishBadgeSummary(String userId, BadgeSummary summary) async {
-    await _collection.doc(userId).update(summary.toEntryFields());
+    final ref = _collection.doc(userId);
+    await _db.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      if (!snapshot.exists) throw StateError('No leaderboard entry yet.');
+      if (snapshot.data()?['profileVisibility'] == 'private') return;
+      tx.update(ref, summary.toEntryFields());
+    });
     forgetEntries();
+  }
+
+  /// Puts a Profile Visibility change on the player's entry at once, so
+  /// going private removes the bio, level and badges from the shared
+  /// collection straight away (not at the next stats sync). Going public
+  /// puts them back: the bio here, the level from this session's stats
+  /// (or the next sync), the badges through BadgesService.
+  /// An update: a player with no entry gets nothing written.
+  Future<void> applyVisibility(String userId, {required String visibility, String? bio}) async {
+    final isPrivate = visibility == 'private';
+    final level = QuestProgressService.lastUserStats(userId)?.level;
+    await _collection.doc(userId).update({
+      'profileVisibility': visibility,
+      if (isPrivate) ...{
+        'bio': FieldValue.delete(),
+        'level': FieldValue.delete(),
+        for (final field in BadgeSummary.entryFieldNames) field: FieldValue.delete(),
+      } else ...{
+        'bio': ?bio,
+        'level': ?level,
+      },
+    });
+    // The next stats sync writes everything again (its last fingerprint
+    // is out of date now).
+    _lastSynced.remove(userId);
+    forgetEntries();
+    if (!isPrivate) await BadgesService().publishBadgeSummary(userId, force: true);
   }
 
   /// A player's score on the General leaderboard for [period]. Weekly and

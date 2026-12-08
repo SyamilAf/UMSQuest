@@ -6,6 +6,7 @@ import '../models/campus_location.dart' show decodeBase64Image;
 import '../models/campus_reward.dart';
 import '../models/user_reward.dart';
 import 'session_cache.dart';
+import '../models/localized_text.dart';
 
 /// The certificate design or frame PNG uploaded in the admin portal.
 class RewardAsset {
@@ -84,7 +85,7 @@ class RewardsService {
       try {
         await _userRewardsCollection.doc(UserReward.docId(c.userId, c.rewardId)).set({
           'pointsSpent': reward.pointsCost,
-          'rewardName': reward.name,
+          'rewardName': reward.nameEn,
           'rewardType': reward.rewardType,
         }, SetOptions(merge: true));
       } catch (_) {
@@ -101,23 +102,23 @@ class RewardsService {
 
     return _db.runTransaction((tx) async {
       final latestDoc = await tx.get(_rewardsCollection.doc(reward.id));
-      if (!latestDoc.exists) throw StateError('This reward is no longer available.');
+      if (!latestDoc.exists) throw StateError(tr('This reward is no longer available.', 'Ganjaran ini tidak lagi tersedia.'));
       final latest = CampusReward.fromFirestore(latestDoc.id, latestDoc.data()!);
-      if (!latest.isAvailable) throw StateError('This reward is no longer available.');
+      if (!latest.isAvailable) throw StateError(tr('This reward is no longer available.', 'Ganjaran ini tidak lagi tersedia.'));
       if (latest.pointsCost != reward.pointsCost) {
-        throw StateError('The cost of this reward changed to ${latest.pointsCost} points. Pull down to refresh.');
+        throw StateError(tr('The cost of this reward changed to ${latest.pointsCost} points. Pull down to refresh.', 'Harga ganjaran ini telah berubah kepada ${latest.pointsCost} mata. Tarik ke bawah untuk muat semula.'));
       }
-      if (availablePoints < latest.pointsCost) throw StateError('You don\'t have enough points for this reward yet.');
+      if (availablePoints < latest.pointsCost) throw StateError(tr('You don\'t have enough points for this reward yet.', 'Mata anda belum mencukupi untuk ganjaran ini.'));
 
       final existing = await tx.get(claimRef);
-      if (existing.exists) throw StateError('You\'ve already claimed this reward.');
+      if (existing.exists) throw StateError(tr('You\'ve already claimed this reward.', 'Anda sudah menuntut ganjaran ini.'));
 
       final claim = UserReward(
         userId: userId,
         rewardId: latest.id,
         claimedAt: DateTime.now(),
         pointsSpent: latest.pointsCost,
-        rewardName: latest.name,
+        rewardName: latest.nameEn,
         rewardType: latest.rewardType,
       );
       tx.set(claimRef, claim.toFirestoreMap());

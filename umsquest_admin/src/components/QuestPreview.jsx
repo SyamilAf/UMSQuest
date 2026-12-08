@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react';
 import { imageSrc } from '../data/locationsData';
 import { DIFFICULTIES, questCategoryOf, repeatLabel, typeOf } from '../data/questsData';
+import { localizeQuest, text } from '../data/translations';
+import { PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
 
 const dateLabel = (d) =>
   d ? d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
 /**
  * How a quest will look in the mobile app: its card in the Quests tab and
- * its details screen. quest: normalized quest (or form values in the same shape).
+ * its details screen. quest: normalized quest (or form values in the same shape),
+ * with its Bahasa Melayu in quest.ms (translations.ms shape) for the BM view.
  */
-export default function QuestPreview({ quest, coverSrc, locationName, onClose }) {
+export default function QuestPreview({ quest: base, coverSrc, locationName, onClose }) {
   const [view, setView] = useState('details');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
+  const quest = bm ? localizeQuest(base) : base;
 
   useEffect(() => {
     const onKey = (e) => {
@@ -27,7 +33,7 @@ export default function QuestPreview({ quest, coverSrc, locationName, onClose })
   const category = quest.category ? questCategoryOf(quest.category) : null;
   const cover = coverSrc ?? imageSrc(quest.coverThumb);
   const difficulty = DIFFICULTIES.find((d) => d.key === quest.difficulty)?.label ?? 'Easy';
-  const where = locationName || quest.locationName || '';
+  const where = (bm && text(base.ms?.locationName)) || locationName || quest.locationName || '';
   const until = dateLabel(quest.endAt);
   const from = dateLabel(quest.startAt);
 
@@ -54,6 +60,8 @@ export default function QuestPreview({ quest, coverSrc, locationName, onClose })
             {quest.status === 'draft' ? 'Draft: players won’t see this yet' : 'Inactive: hidden from players'}
           </span>
         )}
+
+        <PreviewLang lang={lang} onChange={setLang} />
 
         <div className="phone">
           <div className="phone-notch" />
@@ -184,7 +192,7 @@ export default function QuestPreview({ quest, coverSrc, locationName, onClose })
             </div>
           )}
         </div>
-        <p className="preview-note">Layout preview. Matches the app after the Quest update.</p>
+        <p className="preview-note">{bm ? PREVIEW_MS_NOTE : 'Layout preview. Matches the app after the Quest update.'}</p>
       </div>
     </div>
   );

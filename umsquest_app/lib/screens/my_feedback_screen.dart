@@ -8,17 +8,17 @@ import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_header.dart';
 import 'feedback_screen.dart';
+import '../utils/app_dates.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-String _date(DateTime? d) => d == null ? 'Just now' : '${d.day} ${_months[d.month - 1]} ${d.year}';
+String _date(DateTime? d) => d == null ? tr('Just now', 'Baru sahaja') : AppDates.dayMonthYear(d);
 
 String _dateTime(DateTime? d) {
   if (d == null) return '';
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '${_date(d)}, $h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
+  final clock = AppDates.clock(d.hour, d.minute);
+  return '${_date(d)}, ${AppLanguage.isMalay ? clock : clock.toLowerCase()}';
 }
 
 (Color, Color) _statusColors(AppColors colors, String status) {
@@ -34,7 +34,13 @@ String _dateTime(DateTime? d) {
   }
 }
 
-String _statusLabel(String status) => status == 'New' ? 'Sent' : status;
+/// The status (an English key) as shown.
+String _statusLabel(String status) => switch (status) {
+      'Reviewed' => tr('Reviewed', 'Disemak'),
+      'In Progress' => tr('In Progress', 'Dalam Tindakan'),
+      'Resolved' => tr('Resolved', 'Selesai'),
+      _ => tr('Sent', 'Dihantar'),
+    };
 
 class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
@@ -101,7 +107,7 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
         }
       }
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load your feedback. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load your feedback. ${friendlyError(error)}', 'Maklum balas anda tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -129,9 +135,11 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'My Feedback',
+            title: tr('My Feedback', 'Maklum Balas Saya'),
             onBack: () => Navigator.of(context).pop(),
-            subtitle: _loading ? 'Your messages to the UMSQuest team' : '${_items.length} ${_items.length == 1 ? 'message' : 'messages'} sent',
+            subtitle: _loading
+                ? tr('Your messages to the UMSQuest team', 'Mesej anda kepada pasukan UMSQuest')
+                : tr('${_items.length} ${_items.length == 1 ? 'message' : 'messages'} sent', '${_items.length} mesej dihantar'),
           ),
           Expanded(
             child: _loading
@@ -153,7 +161,7 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
                                   AppIcon(Icons.forum_outlined, size: 48, color: colors.iconMuted),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'You haven\'t sent any feedback yet.',
+                                    tr('You haven\'t sent any feedback yet.', 'Anda belum menghantar sebarang maklum balas.'),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
                                   ),
@@ -165,7 +173,7 @@ class _MyFeedbackScreenState extends State<MyFeedbackScreen> {
                                         backgroundColor: AppColors.brandGreen,
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                       ),
-                                      child: const Text('Send feedback', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                                      child: Text(tr('Send feedback', 'Hantar maklum balas'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                                     ),
                                   ),
                                 ],
@@ -234,7 +242,9 @@ class _FeedbackCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            item.replies.length == 1 ? 'The team replied' : 'The team replied ${item.replies.length} times',
+                            item.replies.length == 1
+                                ? tr('The team replied', 'Pasukan telah membalas')
+                                : tr('The team replied ${item.replies.length} times', 'Pasukan telah membalas ${item.replies.length} kali'),
                             style: TextStyle(color: AppColors.brandGreen, fontSize: 12, fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -298,7 +308,7 @@ class _FeedbackDetailSheet extends StatelessWidget {
             const SizedBox(height: 10),
             Text(item.title, style: TextStyle(color: colors.textPrimary, fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('Sent ${_dateTime(item.createdAt)}', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+            Text(tr('Sent ${_dateTime(item.createdAt)}', 'Dihantar ${_dateTime(item.createdAt)}'), style: TextStyle(color: colors.textMuted, fontSize: 12)),
             const SizedBox(height: 18),
 
             // Progress: Sent → Reviewed → In Progress → Resolved
@@ -383,11 +393,13 @@ class _FeedbackDetailSheet extends StatelessWidget {
             ),
 
             const SizedBox(height: 20),
-            Text('Replies from the UMSQuest team', style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800)),
+            Text(tr('Replies from the UMSQuest team', 'Balasan daripada pasukan UMSQuest'), style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             if (item.replies.isEmpty)
               Text(
-                item.status == 'Resolved' ? 'This was resolved without a written reply.' : 'No reply yet. We\'ll let you know when there is one.',
+                item.status == 'Resolved'
+                    ? tr('This was resolved without a written reply.', 'Perkara ini telah diselesaikan tanpa balasan bertulis.')
+                    : tr('No reply yet. We\'ll let you know when there is one.', 'Belum ada balasan. Kami akan memaklumkan anda apabila ada.'),
                 style: TextStyle(color: colors.textSecondary, fontSize: 13),
               )
             else

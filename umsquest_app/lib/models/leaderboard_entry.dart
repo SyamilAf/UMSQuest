@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'badge_summary.dart';
+import '../models/localized_text.dart';
 
 /// A public-readable snapshot of ONE user's own current stats, backed by
 /// its own Firestore `leaderboardEntries` collection -- doc ID is the
@@ -53,6 +54,11 @@ class LeaderboardEntry {
   /// needed to render the popup, no extra fetch required.
   final String profileVisibility;
 
+  /// A private player's entry holds no bio, level or badges at all (not
+  /// just hidden in the popup): every signed-in player can read this
+  /// collection, so only what Private promises to show is written here.
+  bool get isPrivate => profileVisibility == 'private';
+
   /// Profile Frame reward worn around the photo (reward ID), or null.
   final String? frameId;
 
@@ -94,7 +100,7 @@ class LeaderboardEntry {
   factory LeaderboardEntry.fromFirestore(Map<String, dynamic> data) {
     return LeaderboardEntry(
       userId: data['userId'] as String? ?? '',
-      displayName: data['displayName'] as String? ?? 'Explorer',
+      displayName: data['displayName'] as String? ?? tr('Explorer', 'Penjelajah'),
       totalPoints: (data['totalPoints'] as num?)?.toInt() ?? 0,
       weeklyPoints: (data['weeklyPoints'] as num?)?.toInt() ?? 0,
       monthlyPoints: (data['monthlyPoints'] as num?)?.toInt() ?? 0,
@@ -124,12 +130,14 @@ class LeaderboardEntry {
       if (weekKey != null) 'weekKey': weekKey,
       if (monthKey != null) 'monthKey': monthKey,
       'studentPoints': studentPoints,
-      'level': level,
+      // Written with merge, so going private removes them (isPrivate).
+      'level': isPrivate ? FieldValue.delete() : level,
       'questsCompleted': questsCompleted,
       'userType': userType,
       if (photoBase64 != null) 'photoBase64': photoBase64,
-      if (bio != null) 'bio': bio,
+      if (isPrivate) 'bio': FieldValue.delete() else if (bio != null) 'bio': bio,
       'profileVisibility': profileVisibility,
+      if (isPrivate) ...{for (final field in BadgeSummary.entryFieldNames) field: FieldValue.delete()},
       // Written with merge, so taking a frame off removes it.
       'frameId': frameId ?? FieldValue.delete(),
       'bannerVersion': bannerVersion ?? FieldValue.delete(),

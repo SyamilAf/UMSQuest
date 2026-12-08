@@ -3,6 +3,7 @@ import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
+import { msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: locations/{id}
@@ -13,6 +14,8 @@ import { toDate } from './usersData';
 //   createdAt/By, updatedAt/By
 // Full-size photo: locationImages/{id}.image (base64 JPEG), loaded on demand.
 // `description` stays the short text, because the current app already shows it.
+// Bahasa Melayu (optional): translations.ms { name, description, fullDescription,
+// address, openingHours, tags[] } (see translations.js).
 // ---------------------------------------------------------------------------
 
 export const LOCATION_CATEGORIES = [
@@ -116,6 +119,7 @@ export function normalizeLocation(d) {
     coverThumb: d.coverThumb ?? null,
     hasCoverImage: d.hasCoverImage === true,
     galleryCount: typeof d.galleryCount === 'number' ? d.galleryCount : 0,
+    ms: msOf(d),
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   };

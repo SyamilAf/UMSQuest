@@ -12,6 +12,7 @@ import '../widgets/quest_card.dart';
 import '../widgets/game_header.dart';
 import 'quest_detail_screen.dart';
 import '../utils/friendly_error.dart';
+import '../models/localized_text.dart';
 
 /// The quests a claimed Challenge Access reward unlocked (quests marked
 /// with that reward in the admin portal), ready to play.
@@ -54,7 +55,7 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
       final resolved = await _progressService.questsForPlayer(auth.currentUser?.uid, mine, force: force);
       if (mounted) setState(() => _quests = resolved);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load the quests. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load the quests. ${friendlyError(error)}', 'Misi tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -75,7 +76,9 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
           GameHeader(
             title: widget.reward.name,
             onBack: () => Navigator.of(context).pop(),
-            subtitle: _loading ? 'Unlocked challenges' : '${_quests.length} unlocked ${_quests.length == 1 ? 'challenge' : 'challenges'}',
+            subtitle: _loading
+                ? tr('Unlocked challenges', 'Cabaran yang dibuka')
+                : tr('${_quests.length} unlocked ${_quests.length == 1 ? 'challenge' : 'challenges'}', '${_quests.length} cabaran dibuka'),
           ),
           Expanded(
             child: _loading
@@ -87,7 +90,7 @@ class _UnlockedQuestsScreenState extends State<UnlockedQuestsScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(32),
                               child: Text(
-                                'No challenges are open right now. Check back soon.',
+                                tr('No challenges are open right now. Check back soon.', 'Tiada cabaran dibuka buat masa ini. Semak semula nanti.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
                               ),

@@ -3,17 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
+import '../config/ums_faculties.dart';
 import '../services/auth_service.dart';
+import '../utils/app_dates.dart';
 import '../theme/app_colors.dart';
 import '../widgets/game_header.dart';
+import '../models/localized_text.dart';
 
-String _formatLongDate(DateTime dt) {
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
-}
+String _formatLongDate(DateTime dt) => AppDates.dayMonthYearLong(dt);
 
 /// A read-only view of the account's own details -- deliberately separate
 /// from EditProfileScreen: this is "here's what your account IS" (name,
@@ -37,27 +34,27 @@ class AccountInformationScreen extends StatelessWidget {
       body: Column(
         children: [
           GameHeader(
-            title: 'Account Information',
+            title: tr('Account Information', 'Maklumat Akaun'),
             onBack: () => Navigator.of(context).pop(),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _SectionLabel('PERSONAL INFORMATION', colors: colors),
+                _SectionLabel(tr('PERSONAL INFORMATION', 'MAKLUMAT PERIBADI'), colors: colors),
                 const SizedBox(height: 8),
                 _InfoCard(colors: colors, rows: [
-                  _InfoRowData('Full Name', profile?.displayName ?? '—'),
-                  _InfoRowData('Email Address', profile?.email ?? '—'),
-                  _InfoRowData('Account Type', isStudent ? 'UMS Student' : 'External User'),
+                  _InfoRowData(tr('Full Name', 'Nama Penuh'), profile?.displayName ?? '—'),
+                  _InfoRowData(tr('Email Address', 'Alamat E-mel'), profile?.email ?? '—'),
+                  _InfoRowData(tr('Account Type', 'Jenis Akaun'), isStudent ? tr('UMS Student', 'Pelajar UMS') : tr('External User', 'Pengguna Luar')),
                 ]),
                 const SizedBox(height: 20),
-                _SectionLabel('ACCOUNT DETAILS', colors: colors),
+                _SectionLabel(tr('ACCOUNT DETAILS', 'BUTIRAN AKAUN'), colors: colors),
                 const SizedBox(height: 8),
                 _InfoCard(colors: colors, rows: [
-                  if (isStudent) _InfoRowData('Student ID', profile?.studentId ?? '—'),
-                  if (isStudent) _InfoRowData('Faculty', profile?.faculty ?? '—'),
-                  _InfoRowData('Account Created', createdAt != null ? _formatLongDate(createdAt) : 'Not available'),
+                  if (isStudent) _InfoRowData(tr('Student ID', 'No. Matrik'), profile?.studentId ?? '—'),
+                  if (isStudent) _InfoRowData(tr('Faculty', 'Fakulti'), profile?.faculty != null ? facultyName(profile!.faculty!) : '—'),
+                  _InfoRowData(tr('Account Created', 'Akaun Dibuat'), createdAt != null ? _formatLongDate(createdAt) : tr('Not available', 'Tiada maklumat')),
                 ]),
               ],
             ),

@@ -5,5 +5,20 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "umsquest_app/hosting/public/play/index.html"
+        ],
+        "createdAt": "2026-12-07T13:36:42.575Z",
+        "reason": "Claude triage: L141 is the 46px 900-weight loading wordmark; each letter has a 3px white text-shadow outline, so 'Quest' #15936A reads on white at 3.88:1 (passes 3:1 large text). Build copy of web/index.html, unchanged since 2026-12-04."
+      }
+    ]
   }
 }

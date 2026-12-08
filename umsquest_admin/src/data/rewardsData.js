@@ -3,6 +3,7 @@ import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
+import { msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: rewards/{id}. Fields the mobile app already reads stay as
@@ -17,6 +18,7 @@ import { toDate } from './usersData';
 //                full size in rewardAssets/{id} { image, mime, width, height }.
 //                With no reward image, assetThumb is shown instead.
 //   config       settings for the reward type (see DEFAULT_CONFIG)
+//   translations.ms { name, description }   optional Bahasa Melayu (translations.js)
 //   createdAt/By, updatedAt/By
 //
 // userRewards/{userId}_{rewardId} gains pointsSpent: the cost when claimed,
@@ -194,6 +196,7 @@ export function normalizeReward(d) {
     assetMime: d.assetMime ?? 'image/jpeg',
     config: configFor(rewardType, d.config),
     isLegacy: !d.rewardType,
+    ms: msOf(d),
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   };

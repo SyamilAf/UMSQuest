@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { localize } from '../data/translations';
+import { PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
 import { BadgeArt } from './BadgeBits';
 import { badgeCategoryOf, rarityOf } from '../data/badgesData';
 
@@ -8,8 +10,11 @@ import { badgeCategoryOf, rarityOf } from '../data/badgesData';
  *   badge: normalized badge (or form values in the same shape)
  *   src: full art (animated files play); requirement: the sentence players see
  */
-export default function BadgePreview({ badge, src, requirement, onClose }) {
+export default function BadgePreview({ badge: base, src, requirement, onClose }) {
   const [view, setView] = useState('grid');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
+  const badge = bm ? localize(base) : base;
   const rarity = rarityOf(badge.rarity);
   const category = badgeCategoryOf(badge.category);
 
@@ -47,6 +52,8 @@ export default function BadgePreview({ badge, src, requirement, onClose }) {
             {badge.status === 'draft' ? 'Draft: players can’t earn this yet' : 'Inactive: no one new can earn this'}
           </span>
         )}
+
+        <PreviewLang lang={lang} onChange={setLang} />
 
         <div className="phone">
           <div className="phone-notch" />
@@ -96,6 +103,7 @@ export default function BadgePreview({ badge, src, requirement, onClose }) {
             </div>
           )}
         </div>
+        {bm && <p className="preview-note">{PREVIEW_MS_NOTE}</p>}
       </div>
     </div>
   );

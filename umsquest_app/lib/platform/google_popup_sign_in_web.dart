@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import '../models/localized_text.dart';
 
 /// Web: Google sign-in through Firebase Auth's popup (google_sign_in isn't
 /// used on the web). Returns null when the visitor closes the popup.
@@ -13,7 +14,7 @@ Future<UserCredential?> signInWithGooglePopup(FirebaseAuth auth) async {
       case 'popup-blocked':
         throw FirebaseAuthException(
           code: error.code,
-          message: 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.',
+          message: tr('Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.', 'Pelayar anda menyekat tetingkap log masuk Google. Benarkan tetingkap timbul untuk laman ini, kemudian cuba lagi.'),
         );
       default:
         rethrow;

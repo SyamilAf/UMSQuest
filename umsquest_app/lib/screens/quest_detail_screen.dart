@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../models/campus_badge.dart';
 import '../models/campus_quest.dart';
+import '../models/localized_text.dart';
 import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../models/user_badge.dart';
@@ -256,7 +257,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     try {
       await _notificationsService.notifyQuestCompleted(
         userId: userId,
-        questName: quest.name,
+        questName: quest.nameEn,
+        questNameMs: msText(quest.ms, 'name'),
         points: quest.points,
       );
     } catch (_) {
@@ -289,8 +291,9 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     if (!granted) {
       _showMessage(
         kIsWeb
-            ? 'Location is needed to $action. Allow location for this site in your browser settings, then try again.'
-            : 'Location permission is needed to $action.',
+            ? tr('Location is needed to $action. Allow location for this site in your browser settings, then try again.',
+                'Lokasi diperlukan untuk $action. Benarkan lokasi untuk laman ini dalam tetapan pelayar anda, kemudian cuba lagi.')
+            : tr('Location permission is needed to $action.', 'Kebenaran lokasi diperlukan untuk $action.'),
       );
       return false;
     }
@@ -301,8 +304,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
     if (distanceMeters > radius) {
       _showMessage(
-        'You need to be within ${radius.round()}m of $placeName to $action. '
-        'You are currently ${distanceMeters.round()}m away.',
+        tr('You need to be within ${radius.round()}m of $placeName to $action. '
+        'You are currently ${distanceMeters.round()}m away.', 'Anda perlu berada dalam lingkungan ${radius.round()}m dari $placeName untuk $action. Anda kini ${distanceMeters.round()}m dari sana.'),
       );
       return false;
     }
@@ -310,28 +313,28 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   }
 
   String get _doneLabel {
-    if (hasReachedMaxCompletions(_quest, _progress)) return 'Completed';
+    if (hasReachedMaxCompletions(_quest, _progress)) return tr('Completed', 'Selesai');
     switch (_quest.frequency) {
       case 'daily':
-        return 'Done today';
+        return tr('Done today', 'Selesai hari ini');
       case 'weekly':
-        return 'Done this week';
+        return tr('Done this week', 'Selesai minggu ini');
       default:
-        return 'Completed';
+        return tr('Completed', 'Selesai');
     }
   }
 
   String get _doneMessage {
     if (hasReachedMaxCompletions(_quest, _progress) && _quest.repeats) {
-      return 'You\'ve completed this quest the maximum number of times.';
+      return tr('You\'ve completed this quest the maximum number of times.', 'Anda telah menyelesaikan misi ini sebanyak had maksimum.');
     }
     switch (_quest.frequency) {
       case 'daily':
-        return 'Completed today. Come back tomorrow!';
+        return tr('Completed today. Come back tomorrow!', 'Selesai hari ini. Datang lagi esok!');
       case 'weekly':
-        return 'Completed this week. It opens again on Monday.';
+        return tr('Completed this week. It opens again on Monday.', 'Selesai minggu ini. Misi ini dibuka semula pada hari Isnin.');
       default:
-        return 'You\'ve completed this quest.';
+        return tr('You\'ve completed this quest.', 'Anda telah menyelesaikan misi ini.');
     }
   }
 
@@ -339,26 +342,29 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
   String? _blockedReason() {
     final quest = _quest;
     final now = DateTime.now();
-    if (!quest.isPublished) return 'This quest is no longer available.';
-    if (quest.hasEnded(now)) return 'This quest has ended.';
-    if (quest.isScheduled(now)) return 'This quest opens on ${formatQuestDate(quest.startAt!)}.';
+    if (!quest.isPublished) return tr('This quest is no longer available.', 'Misi ini tidak lagi tersedia.');
+    if (quest.hasEnded(now)) return tr('This quest has ended.', 'Misi ini telah tamat.');
+    if (quest.isScheduled(now)) return tr('This quest opens on ${formatQuestDate(quest.startAt!)}.', 'Misi ini dibuka pada ${formatQuestDate(quest.startAt!)}.');
     if (_rewardLocked) {
-      return 'Claim the "${_lockRewardName ?? 'Challenge Access'}" reward in Rewards to unlock this quest.';
+      return tr(
+        'Claim the "${_lockRewardName ?? 'Challenge Access'}" reward in Rewards to unlock this quest.',
+        'Tuntut ganjaran "${_lockRewardName ?? 'Akses Cabaran'}" dalam Ganjaran untuk membuka misi ini.',
+      );
     }
     if (!QuestsService.supportedModes.contains(quest.mode)) {
-      return 'This quest type isn\'t available in this version of the app yet.';
+      return tr('This quest type isn\'t available in this version of the app yet.', 'Jenis misi ini belum tersedia dalam versi aplikasi ini.');
     }
     if (isCompletedThisRound(quest, _progress, now)) return _doneMessage;
     if (quest.isQuiz) {
-      if ((quest.quiz?.playableQuestions ?? const []).isEmpty) return 'This quiz has no questions yet.';
+      if ((quest.quiz?.playableQuestions ?? const []).isEmpty) return tr('This quiz has no questions yet.', 'Kuiz ini belum mempunyai soalan.');
       if (quizAttemptsLeft(quest, _progress, now) == 0) {
         switch (quest.frequency) {
           case 'daily':
-            return 'No tries left today. Come back tomorrow!';
+            return tr('No tries left today. Come back tomorrow!', 'Tiada cubaan lagi hari ini. Datang lagi esok!');
           case 'weekly':
-            return 'No tries left this week. It opens again on Monday.';
+            return tr('No tries left this week. It opens again on Monday.', 'Tiada cubaan lagi minggu ini. Dibuka semula pada hari Isnin.');
           default:
-            return 'You\'ve used all your tries for this quiz.';
+            return tr('You\'ve used all your tries for this quiz.', 'Anda telah menggunakan semua cubaan untuk kuiz ini.');
         }
       }
     }
@@ -398,14 +404,14 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text('Save to your Memory Album?'),
+        title: Text(tr('Save to your Memory Album?', 'Simpan ke Album Kenangan anda?')),
         content: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Image.memory(bytes, height: 220, fit: BoxFit.cover),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Not now', 'Bukan sekarang'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(tr('Save', 'Simpan'))),
         ],
       ),
     );
@@ -419,15 +425,16 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
           source: bytes,
           capacity: _albumCapacity,
           questId: quest.id,
-          questName: quest.name,
-          locationName: quest.locationName,
+          // Saved with the photo: the English, like every stored copy.
+          questName: quest.nameEn,
+          locationName: quest.locationNameEn,
         ),
       );
-      _showMessage('Saved to your Memory Album.');
+      _showMessage(tr('Saved to your Memory Album.', 'Disimpan ke Album Kenangan anda.'));
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not save the photo. ${friendlyError(error)}');
+      _showMessage(tr('Could not save the photo. ${friendlyError(error)}', 'Foto tidak dapat disimpan. ${friendlyError(error)}'));
     }
   }
 
@@ -442,7 +449,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) {
-      _showMessage('You need to be signed in to complete a quest.');
+      _showMessage(tr('You need to be signed in to complete a quest.', 'Anda perlu log masuk untuk menyelesaikan misi.'));
       return;
     }
 
@@ -461,10 +468,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     setState(() => _isCompleting = true);
 
     try {
-      if (!await _isNear(quest.latitude, quest.longitude, quest.locationName, 'check in')) return;
-      await _recordCompletion(userId, quest, 'Checked in!');
+      if (!await _isNear(quest.latitude, quest.longitude, quest.locationName, tr('check in', 'daftar masuk'))) return;
+      await _recordCompletion(userId, quest, tr('Checked in!', 'Berjaya daftar masuk!'));
     } catch (error) {
-      _showMessage('Could not complete check-in. ${friendlyError(error)}');
+      _showMessage(tr('Could not complete check-in. ${friendlyError(error)}', 'Daftar masuk tidak dapat diselesaikan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isCompleting = false);
     }
@@ -481,14 +488,14 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) {
-      _showMessage('You need to be signed in to complete a quest.');
+      _showMessage(tr('You need to be signed in to complete a quest.', 'Anda perlu log masuk untuk menyelesaikan misi.'));
       return;
     }
 
     setState(() => _checkingInCheckpointId = checkpoint.id);
 
     try {
-      if (!await _isNear(checkpoint.latitude, checkpoint.longitude, checkpoint.name, 'check in')) return;
+      if (!await _isNear(checkpoint.latitude, checkpoint.longitude, checkpoint.name, tr('check in', 'daftar masuk'))) return;
 
       final before = _progress?.completionCount ?? 0;
       final updatedProgress = await _progressService.markCheckpointCompleted(userId, _quest, checkpoint.id);
@@ -506,15 +513,15 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       final done = currentCheckpointIds(_quest, updatedProgress).length;
       if (finished) {
         setState(() => _checkingInCheckpointId = null);
-        await _celebrateCompletion(userId, _quest, message: 'Checked in at ${checkpoint.name}!');
+        await _celebrateCompletion(userId, _quest, message: tr('Checked in at ${checkpoint.name}!', 'Berjaya daftar masuk di ${checkpoint.name}!'));
         if (mounted) await maybePromptGuestSave(context, questsCompleted: 1);
       } else {
-        _showMessage('Checked in at ${checkpoint.name}! $done of ${_quest.requiredCheckpointCount} done.');
+        _showMessage(tr('Checked in at ${checkpoint.name}! $done of ${_quest.requiredCheckpointCount} done.', 'Berjaya daftar masuk di ${checkpoint.name}! $done daripada ${_quest.requiredCheckpointCount} selesai.'));
       }
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not check in. ${friendlyError(error)}');
+      _showMessage(tr('Could not check in. ${friendlyError(error)}', 'Tidak dapat daftar masuk. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _checkingInCheckpointId = null);
     }
@@ -532,17 +539,19 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text('Take the challenge photo'),
+        title: Text(tr('Take the challenge photo', 'Ambil foto cabaran')),
         content: Text(
           quest.locationName.isEmpty
-              ? "You're at the right spot. Open your camera to take the photo."
-              : "You're at ${quest.locationName}. Open your camera to take the photo.",
+              ? tr("You're at the right spot. Open your camera to take the photo.",
+                  'Anda berada di tempat yang betul. Buka kamera anda untuk mengambil foto.')
+              : tr("You're at ${quest.locationName}. Open your camera to take the photo.",
+                  'Anda berada di ${quest.locationName}. Buka kamera anda untuk mengambil foto.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('Cancel', 'Batal'))),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(_pickChallengePhoto()),
-            child: const Text('Open camera'),
+            child: Text(tr('Open camera', 'Buka kamera')),
           ),
         ],
       ),
@@ -557,7 +566,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     try {
       // A photo challenge is taken at the quest's place.
       if (quest.hasMapPosition &&
-          !await _isNear(quest.latitude, quest.longitude, quest.locationName, 'take the challenge photo')) {
+          !await _isNear(quest.latitude, quest.longitude, quest.locationName, tr('take the challenge photo', 'mengambil foto cabaran'))) {
         return;
       }
 
@@ -572,7 +581,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
             ? await _askToOpenCameraOnWeb(quest)
             : await _pickChallengePhoto();
       } catch (error) {
-        _showMessage('Could not open the camera. ${friendlyError(error)}');
+        _showMessage(tr('Could not open the camera. ${friendlyError(error)}', 'Kamera tidak dapat dibuka. ${friendlyError(error)}'));
         return;
       }
 
@@ -581,10 +590,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
       // The photo confirms a challenge photo was taken just now. It's only
       // kept if the player chooses to save it to their Memory Album.
-      final isNew = await _recordCompletion(userId, quest, 'Photo captured!');
+      final isNew = await _recordCompletion(userId, quest, tr('Photo captured!', 'Foto berjaya diambil!'));
       if (isNew && _albumCapacity > 0 && mounted) await _offerAlbumSave(userId, quest, photo);
     } catch (error) {
-      _showMessage('Could not complete this quest. ${friendlyError(error)}');
+      _showMessage(tr('Could not complete this quest. ${friendlyError(error)}', 'Misi ini tidak dapat diselesaikan. ${friendlyError(error)}'));
     } finally {
       // Discard the temporary photo -- it was only ever needed for this
       // moment of verification, never persisted anywhere.
@@ -602,7 +611,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     QuestProgress? started;
     try {
       if (quest.quizNeedsLocation &&
-          !await _isNear(quest.latitude, quest.longitude, quest.locationName, 'answer this quiz')) {
+          !await _isNear(quest.latitude, quest.longitude, quest.locationName, tr('answer this quiz', 'menjawab kuiz ini'))) {
         return;
       }
       started = await _progressService.startQuizAttempt(userId, quest);
@@ -611,7 +620,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       _showMessage(error.message);
       return;
     } catch (error) {
-      _showMessage('Could not start the quiz. ${friendlyError(error)}');
+      _showMessage(tr('Could not start the quiz. ${friendlyError(error)}', 'Kuiz tidak dapat dimulakan. ${friendlyError(error)}'));
       return;
     } finally {
       if (mounted) setState(() => _isCompleting = false);
@@ -662,68 +671,74 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
     switch (quest.frequency) {
       case 'daily':
-        rows.add(const _RuleRow(Icons.repeat, 'Repeats every day'));
+        rows.add(_RuleRow(Icons.repeat, tr('Repeats every day', 'Berulang setiap hari')));
         break;
       case 'weekly':
-        rows.add(const _RuleRow(Icons.repeat, 'Repeats every week (from Monday)'));
+        rows.add(_RuleRow(Icons.repeat, tr('Repeats every week (from Monday)', 'Berulang setiap minggu (bermula hari Isnin)')));
         break;
       default:
-        rows.add(const _RuleRow(Icons.looks_one_outlined, 'One-time quest'));
+        rows.add(_RuleRow(Icons.looks_one_outlined, tr('One-time quest', 'Misi sekali sahaja')));
     }
 
     if (quest.repeats && !quest.isQuiz) {
       final max = quest.maxAttempts;
       if (max != null) {
         final left = (max - completions).clamp(0, max).toInt();
-        rows.add(_RuleRow(Icons.flag_outlined, 'Up to $max completions · $left left'));
+        rows.add(_RuleRow(Icons.flag_outlined, tr('Up to $max completions · $left left', 'Sehingga $max kali · tinggal $left')));
       } else if (completions > 0) {
-        rows.add(_RuleRow(Icons.flag_outlined, 'Completed $completions ${completions == 1 ? 'time' : 'times'}'));
+        rows.add(_RuleRow(Icons.flag_outlined, tr('Completed $completions ${completions == 1 ? 'time' : 'times'}', 'Diselesaikan $completions kali')));
       }
     }
 
     if (quest.startAt != null && quest.isScheduled(now)) {
-      rows.add(_RuleRow(Icons.event_outlined, 'Opens ${formatQuestDate(quest.startAt!)}'));
+      rows.add(_RuleRow(Icons.event_outlined, tr('Opens ${formatQuestDate(quest.startAt!)}', 'Dibuka ${formatQuestDate(quest.startAt!)}')));
     }
     if (quest.endAt != null) {
-      rows.add(_RuleRow(Icons.event_busy_outlined, 'Available until ${formatQuestDate(quest.endAt!)}'));
+      rows.add(_RuleRow(Icons.event_busy_outlined, tr('Available until ${formatQuestDate(quest.endAt!)}', 'Tersedia hingga ${formatQuestDate(quest.endAt!)}')));
     }
 
     if (quest.isQuiz) {
       final quiz = quest.quiz ?? const QuestQuiz();
       final count = quiz.playableQuestions.length;
-      rows.add(_RuleRow(Icons.quiz_outlined, '$count ${count == 1 ? 'question' : 'questions'} · pass with ${quiz.passingScore}%'));
+      rows.add(_RuleRow(Icons.quiz_outlined, tr('$count ${count == 1 ? 'question' : 'questions'} · pass with ${quiz.passingScore}%', '$count soalan · lulus dengan ${quiz.passingScore}%')));
 
       final max = quest.maxAttempts;
       if (max != null) {
-        final per = quest.frequency == 'daily' ? ' a day' : (quest.frequency == 'weekly' ? ' a week' : '');
+        final per = quest.frequency == 'daily' ? tr(' a day', ' sehari') : (quest.frequency == 'weekly' ? tr(' a week', ' seminggu') : '');
         final left = quizAttemptsLeft(quest, _progress, now) ?? max;
-        rows.add(_RuleRow(Icons.flag_outlined, '$max ${max == 1 ? 'try' : 'tries'}$per · $left left'));
+        rows.add(_RuleRow(Icons.flag_outlined, tr('$max ${max == 1 ? 'try' : 'tries'}$per · $left left', '$max cubaan$per · tinggal $left')));
       }
       if (quest.timeLimitMinutes != null) {
-        rows.add(_RuleRow(Icons.timer_outlined, '${quest.timeLimitMinutes} min to answer all the questions'));
+        rows.add(_RuleRow(Icons.timer_outlined, tr('${quest.timeLimitMinutes} min to answer all the questions', '${quest.timeLimitMinutes} minit untuk menjawab semua soalan')));
       }
       rows.add(quest.quizNeedsLocation
           ? _RuleRow(
               Icons.my_location,
-              'Answer within ${quest.gpsRadiusMeters.round()}m of ${quest.locationName.isEmpty ? 'the location' : quest.locationName}',
+              tr(
+                'Answer within ${quest.gpsRadiusMeters.round()}m of ${quest.locationName.isEmpty ? 'the location' : quest.locationName}',
+                'Jawab dalam lingkungan ${quest.gpsRadiusMeters.round()}m dari ${quest.locationName.isEmpty ? 'lokasi tersebut' : quest.locationName}',
+              ),
             )
-          : const _RuleRow(Icons.public, 'Answer from anywhere'));
+          : _RuleRow(Icons.public, tr('Answer from anywhere', 'Jawab dari mana-mana sahaja')));
 
       final best = _progress?.bestQuizScore;
-      if (best != null) rows.add(_RuleRow(Icons.emoji_events_outlined, 'Your best score: $best%'));
+      if (best != null) rows.add(_RuleRow(Icons.emoji_events_outlined, tr('Your best score: $best%', 'Markah terbaik anda: $best%')));
     }
 
     if (quest.mode == 'gps' || quest.mode == 'photo' || quest.mode == 'explore') {
       rows.add(_RuleRow(
         Icons.my_location,
         quest.mode == 'explore'
-            ? 'Check in within ${quest.gpsRadiusMeters.round()}m of each checkpoint'
-            : 'Be within ${quest.gpsRadiusMeters.round()}m of ${quest.locationName.isEmpty ? 'the location' : quest.locationName}',
+            ? tr('Check in within ${quest.gpsRadiusMeters.round()}m of each checkpoint', 'Daftar masuk dalam lingkungan ${quest.gpsRadiusMeters.round()}m dari setiap titik semak')
+            : tr(
+                'Be within ${quest.gpsRadiusMeters.round()}m of ${quest.locationName.isEmpty ? 'the location' : quest.locationName}',
+                'Berada dalam lingkungan ${quest.gpsRadiusMeters.round()}m dari ${quest.locationName.isEmpty ? 'lokasi tersebut' : quest.locationName}',
+              ),
       ));
     }
 
     if (quest.mode == 'explore' && quest.timeLimitMinutes != null) {
-      rows.add(_RuleRow(Icons.timer_outlined, 'Finish within ${quest.timeLimitMinutes} min of your first check-in'));
+      rows.add(_RuleRow(Icons.timer_outlined, tr('Finish within ${quest.timeLimitMinutes} min of your first check-in', 'Selesaikan dalam masa ${quest.timeLimitMinutes} minit dari daftar masuk pertama anda')));
     }
 
     return rows;
@@ -742,10 +757,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     if (!sameRound || progress.completedCheckpointIds.isEmpty) return null;
 
     if (isTimeLimitExpired(quest, progress, now)) {
-      return const _RuleRow(Icons.timer_off_outlined, 'Time ran out. Check in at a checkpoint to start again.');
+      return _RuleRow(Icons.timer_off_outlined, tr('Time ran out. Check in at a checkpoint to start again.', 'Masa telah tamat. Daftar masuk di mana-mana titik semak untuk bermula semula.'));
     }
     final deadline = progress.startedAt!.add(Duration(minutes: limit));
-    return _RuleRow(Icons.timer_outlined, 'Finish by ${formatQuestTime(deadline)}');
+    return _RuleRow(Icons.timer_outlined, tr('Finish by ${formatQuestTime(deadline)}', 'Selesaikan sebelum ${formatQuestTime(deadline)}'));
   }
 
   /// Opens the feedback form about this quest.
@@ -755,9 +770,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
       builder: (_) => FeedbackScreen(
         initialType: 'quest',
         questId: quest.id,
-        questName: quest.name,
+        // Sent to the admins with the feedback, so in English.
+        questName: quest.nameEn,
         locationId: quest.locationId,
-        locationName: quest.locationName,
+        locationName: quest.locationNameEn,
       ),
     ));
   }
@@ -780,19 +796,19 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
     final rewardLocked = _rewardLocked;
     String buttonLabel;
     if (rewardLocked) {
-      buttonLabel = 'Unlock in Rewards';
+      buttonLabel = tr('Unlock in Rewards', 'Buka dalam Ganjaran');
     } else if (isCompleted) {
       buttonLabel = _doneLabel;
     } else if (quest.isScheduled()) {
-      buttonLabel = 'Opens ${formatQuestDate(quest.startAt!)}';
+      buttonLabel = tr('Opens ${formatQuestDate(quest.startAt!)}', 'Dibuka ${formatQuestDate(quest.startAt!)}');
     } else if (quest.isQuiz && quizAttemptsLeft(quest, _progress) == 0) {
-      buttonLabel = 'No tries left';
+      buttonLabel = tr('No tries left', 'Tiada cubaan lagi');
     } else if (blocked != null) {
-      buttonLabel = 'Not available';
+      buttonLabel = tr('Not available', 'Tidak tersedia');
     } else if (quest.isQuiz) {
-      buttonLabel = quizAttemptsThisRound(quest, _progress).isEmpty ? 'Start Quiz' : 'Try Again';
+      buttonLabel = quizAttemptsThisRound(quest, _progress).isEmpty ? tr('Start Quiz', 'Mula Kuiz') : tr('Try Again', 'Cuba Lagi');
     } else {
-      buttonLabel = 'Start Challenge';
+      buttonLabel = tr('Start Challenge', 'Mula Cabaran');
     }
 
     final pad = AppLayout.pagePadding(context, regular: 20);
@@ -838,19 +854,19 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
 
                                           if (quest.description.isNotEmpty) ...[
                                             const SizedBox(height: 16),
-                                            _DetailPanel(icon: Icons.menu_book_rounded, title: 'About this Quest', child: _PanelText(quest.description)),
+                                            _DetailPanel(icon: Icons.menu_book_rounded, title: tr('About this Quest', 'Tentang Misi Ini'), child: _PanelText(quest.description)),
                                           ],
 
                                           if (quest.instructions.trim().isNotEmpty) ...[
                                             const SizedBox(height: 14),
-                                            _DetailPanel(icon: Icons.checklist_rounded, title: 'How to Complete', child: _PanelText(quest.instructions.trim())),
+                                            _DetailPanel(icon: Icons.checklist_rounded, title: tr('How to Complete', 'Cara Menyelesaikan'), child: _PanelText(quest.instructions.trim())),
                                           ],
 
                                           if (quest.mode == 'photo' && quest.photoRequirements.trim().isNotEmpty) ...[
                                             const SizedBox(height: 14),
                                             _DetailPanel(
                                               icon: Icons.photo_camera_rounded,
-                                              title: 'Your Photo Should Show',
+                                              title: tr('Your Photo Should Show', 'Foto Anda Perlu Menunjukkan'),
                                               child: _PanelText(quest.photoRequirements.trim()),
                                             ),
                                           ],
@@ -858,7 +874,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                           const SizedBox(height: 14),
                                           _DetailPanel(
                                             icon: Icons.shield_rounded,
-                                            title: 'Quest Rules',
+                                            title: tr('Quest Rules', 'Peraturan Misi'),
                                             child: Column(
                                               children: [
                                                 for (final (i, row) in _ruleRows().indexed) ...[
@@ -873,7 +889,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                             const SizedBox(height: 14),
                                             _DetailPanel(
                                               icon: Icons.military_tech_rounded,
-                                              title: _questBadges.length == 1 ? 'Quest Badge' : 'Quest Badges',
+                                              title: _questBadges.length == 1 ? tr('Quest Badge', 'Lencana Misi') : tr('Quest Badges', 'Lencana Misi'),
                                               child: Column(
                                                 children: [
                                                   for (final (i, badge) in _questBadges.indexed) ...[
@@ -886,11 +902,11 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                             context,
                                                             badge: badge,
                                                             earned: earned,
-                                                            requirement: 'Complete "${quest.name}"',
+                                                            requirement: tr('Complete "${quest.name}"', 'Selesaikan "${quest.name}"'),
                                                           ),
                                                           leading: BadgeArtwork(badge: badge, earned: earned, size: 46),
                                                           title: badge.name,
-                                                          subtitle: earned ? 'Unlocked · ${rarityLabel(badge.rarity)}' : 'Complete this quest to unlock',
+                                                          subtitle: earned ? tr('Unlocked · ${rarityLabel(badge.rarity)}', 'Dibuka · ${rarityLabel(badge.rarity)}') : tr('Complete this quest to unlock', 'Selesaikan misi ini untuk membukanya'),
                                                           subtitleColor: earned ? colors.successText : null,
                                                           trailing: AppIcon(Icons.chevron_right_rounded, color: colors.textSecondary),
                                                         );
@@ -904,7 +920,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                             const SizedBox(height: 14),
                                             _DetailPanel(
                                               icon: Icons.military_tech_rounded,
-                                              title: 'Quest Badge',
+                                              title: tr('Quest Badge', 'Lencana Misi'),
                                               child: _PanelRow(
                                                 leading: Container(
                                                   width: 46,
@@ -913,7 +929,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                   child: AppIcon(hasEverCompleted ? Icons.military_tech : Icons.lock_rounded, color: colors.warningText, size: 24),
                                                 ),
                                                 title: quest.badgeName!,
-                                                subtitle: hasEverCompleted ? 'Unlocked' : 'Complete this quest to unlock',
+                                                subtitle: hasEverCompleted ? tr('Unlocked', 'Dibuka') : tr('Complete this quest to unlock', 'Selesaikan misi ini untuk membukanya'),
                                                 subtitleColor: hasEverCompleted ? colors.successText : null,
                                               ),
                                             ),
@@ -922,7 +938,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                           const SizedBox(height: 14),
                                           _DetailPanel(
                                             icon: Icons.sports_esports_rounded,
-                                            title: 'Quest Mode',
+                                            title: tr('Quest Mode', 'Mod Misi'),
                                             child: _ModePills(colors: colors, activeMode: quest.mode),
                                           ),
 
@@ -930,7 +946,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                             const SizedBox(height: 14),
                                             _DetailPanel(
                                               icon: Icons.flag_rounded,
-                                              title: allRequired ? 'Visit All Checkpoints' : 'Visit Any $requiredCount of ${quest.checkpoints.length}',
+                                              title: allRequired ? tr('Visit All Checkpoints', 'Lawati Semua Titik Semak') : tr('Visit Any $requiredCount of ${quest.checkpoints.length}', 'Lawati Mana-mana $requiredCount daripada ${quest.checkpoints.length}'),
                                               trailing: Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                                 decoration: BoxDecoration(
@@ -940,7 +956,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                 ),
                                                 child: Text(
                                                   '$doneCheckpoints/$requiredCount',
-                                                  semanticsLabel: '$doneCheckpoints of $requiredCount done',
+                                                  semanticsLabel: tr('$doneCheckpoints of $requiredCount done', '$doneCheckpoints daripada $requiredCount selesai'),
                                                   style: TextStyle(color: colors.successText, fontWeight: FontWeight.w900, fontSize: 12.5),
                                                 ),
                                               ),
@@ -949,8 +965,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                                 children: [
                                                   Text(
                                                     quest.orderedCheckpoints
-                                                        ? 'Visit them in order. Tap the next checkpoint when you\'re there to check in.'
-                                                        : 'Tap a checkpoint when you\'re physically there to check in.',
+                                                        ? tr('Visit them in order. Tap the next checkpoint when you\'re there to check in.', 'Lawati mengikut urutan. Ketik titik semak seterusnya apabila anda berada di sana untuk daftar masuk.')
+                                                        : tr('Tap a checkpoint when you\'re physically there to check in.', 'Ketik titik semak apabila anda benar-benar berada di sana untuk daftar masuk.'),
                                                     style: TextStyle(fontSize: 12.5, height: 1.35, color: colors.textSecondary, fontWeight: FontWeight.w600),
                                                   ),
                                                   if (timeStatus != null) ...[
@@ -1014,7 +1030,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                               onPressed: _reportProblem,
                                               icon: AppIcon(Icons.flag_outlined, size: 18, color: Colors.white.withValues(alpha: 0.88)),
                                               label: Text(
-                                                'Report a problem with this quest',
+                                                tr('Report a problem with this quest', 'Laporkan masalah tentang misi ini'),
                                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontWeight: FontWeight.w700, fontSize: 13),
                                               ),
                                             ),
@@ -1067,7 +1083,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                     border: Border.all(color: isCompleted ? colors.successBorder : colors.panelWarmBorder),
                                   ),
                                   child: Text(
-                                    blocked ?? 'Check in at the checkpoints above to finish this quest.',
+                                    blocked ?? tr('Check in at the checkpoints above to finish this quest.', 'Daftar masuk di titik semak di atas untuk menyelesaikan misi ini.'),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(fontWeight: FontWeight.w800, color: isCompleted ? colors.successText : colors.textSecondary),
                                   ),
@@ -1169,8 +1185,8 @@ class _QuestHeader extends StatelessWidget {
               Row(
                 children: [
                   const SizedBox(width: 48),
-                  const Expanded(
-                    child: Center(child: GameRibbon(label: 'Quest Details', onPhoto: true)),
+                  Expanded(
+                    child: Center(child: GameRibbon(label: tr('Quest Details', 'Butiran Misi'), onPhoto: true)),
                   ),
                   _CloseButton(onTap: () => Navigator.of(context).pop()),
                 ],
@@ -1226,7 +1242,7 @@ class _QuestHeader extends StatelessWidget {
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
                     ),
                   ),
-                  if (quest.isStudentOnly) const _RaisedPill(fill: AppColors.studentFill, ink: Colors.white, icon: Icons.school_rounded, label: 'Student'),
+                  if (quest.isStudentOnly) _RaisedPill(fill: AppColors.studentFill, ink: Colors.white, icon: Icons.school_rounded, label: tr('Student', 'Pelajar')),
                 ],
               ),
             ],
@@ -1247,7 +1263,7 @@ class _CloseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Close',
+      label: tr('Close', 'Tutup'),
       child: InkResponse(
         onTap: onTap,
         radius: 26,
@@ -1353,7 +1369,7 @@ class _RewardBand extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label: 'Rewards: ${quest.xpReward} XP and ${formatCount(quest.points)} points. About ${quest.estimatedMinutes} minutes.',
+      label: tr('Rewards: ${quest.xpReward} XP and ${formatCount(quest.points)} points. About ${quest.estimatedMinutes} minutes.', 'Ganjaran: ${quest.xpReward} XP dan ${formatCount(quest.points)} mata. Kira-kira ${quest.estimatedMinutes} minit.'),
       excludeSemantics: true,
       child: Stack(
         clipBehavior: Clip.none,
@@ -1381,7 +1397,7 @@ class _RewardBand extends StatelessWidget {
                       child: _RewardStat(
                         icon: Icons.bolt_rounded,
                         value: '+${formatCount(quest.xpReward)} XP',
-                        label: 'XP Reward',
+                        label: tr('XP Reward', 'Ganjaran XP'),
                         ink: colors.xpText,
                         wash: colors.xpBackground,
                       ),
@@ -1391,7 +1407,7 @@ class _RewardBand extends StatelessWidget {
                       child: _RewardStat(
                         icon: Icons.star_rounded,
                         value: '+${formatCount(quest.points)}',
-                        label: 'Points',
+                        label: tr('Points', 'Mata'),
                         ink: colors.pointsText,
                         wash: colors.pointsBackground,
                       ),
@@ -1401,7 +1417,7 @@ class _RewardBand extends StatelessWidget {
                       child: _RewardStat(
                         icon: Icons.schedule_rounded,
                         value: '${quest.estimatedMinutes} min',
-                        label: 'Est. Time',
+                        label: tr('Est. Time', 'Anggaran Masa'),
                         ink: colors.timeText,
                         wash: colors.timeBackground,
                       ),
@@ -1702,7 +1718,7 @@ class _ModePill extends StatelessWidget {
     return Expanded(
       child: Semantics(
         selected: active,
-        label: active ? '${questModeLabel(mode)}, this quest\'s mode' : questModeLabel(mode),
+        label: active ? tr('${questModeLabel(mode)}, this quest\'s mode', '${questModeLabel(mode)}, mod misi ini') : questModeLabel(mode),
         excludeSemantics: true,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),

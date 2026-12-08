@@ -7,6 +7,7 @@ import 'app_layout.dart';
 import 'campus_artwork.dart';
 import 'game_button.dart';
 import 'game_pressable.dart';
+import '../models/localized_text.dart';
 
 /// The next quest to play, on a hero (DESIGN.md, "Dashboard hero" and
 /// "Quests tab"): its cover photo or theme artwork, a treasure-gold eyebrow,
@@ -21,27 +22,29 @@ class NextQuestPanel extends StatelessWidget {
     super.key,
     required this.quest,
     required this.onTap,
-    this.eyebrow = 'NEXT QUEST',
+    this.eyebrow,
     this.framed = true,
     this.thumbSize = 58,
   });
 
   final CampusQuest quest;
   final VoidCallback onTap;
-  final String eyebrow;
+  /// The small heading; null = "NEXT QUEST".
+  final String? eyebrow;
+  String get _eyebrow => eyebrow ?? tr('NEXT QUEST', 'MISI SETERUSNYA');
   final bool framed;
   final double thumbSize;
 
   /// "+50 XP  ·  +100 pts", or empty when the quest gives neither.
   static String rewardText(CampusQuest quest) => [
         if (quest.xpReward > 0) '+${quest.xpReward} XP',
-        if (quest.points > 0) '+${quest.points} pts',
+        if (quest.points > 0) tr('+${quest.points} pts', '+${quest.points} mata'),
       ].join('  ·  ');
 
   /// What a screen reader says for the whole panel or hero.
-  static String semanticsFor(CampusQuest quest, {String eyebrow = 'Next quest'}) {
+  static String semanticsFor(CampusQuest quest, {String? eyebrow}) {
     final reward = rewardText(quest);
-    return '$eyebrow: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. Play';
+    return '${eyebrow ?? tr('Next quest', 'Misi seterusnya')}: ${quest.name}${reward.isEmpty ? '' : ', $reward'}. ${tr('Play', 'Main')}';
   }
 
   @override
@@ -50,7 +53,7 @@ class NextQuestPanel extends StatelessWidget {
     final compact = AppLayout.isCompact(context);
     final reward = rewardText(quest);
     final play = ExcludeSemantics(
-      child: GameButton.gold(label: 'Play', onPressed: onTap, shine: true, iconOnly: framed && compact),
+      child: GameButton.gold(label: tr('Play', 'Main'), onPressed: onTap, shine: true, iconOnly: framed && compact),
     );
     final details = Row(
       children: [
@@ -73,7 +76,7 @@ class NextQuestPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                eyebrow,
+                _eyebrow,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
@@ -111,7 +114,7 @@ class NextQuestPanel extends StatelessWidget {
     final content = details;
     return GamePressable(
       onTap: onTap,
-      semanticLabel: semanticsFor(quest, eyebrow: eyebrow[0] + eyebrow.substring(1).toLowerCase()),
+      semanticLabel: semanticsFor(quest, eyebrow: _eyebrow[0] + _eyebrow.substring(1).toLowerCase()),
       builder: (context, pressed) => AnimatedContainer(
         duration: GameMotion.of(context, GameMotion.press),
         padding: const EdgeInsets.all(10),

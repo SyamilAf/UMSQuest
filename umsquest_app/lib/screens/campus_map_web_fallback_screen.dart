@@ -39,6 +39,7 @@ import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The FLAT web campus map, used only when the 3D map (CampusMapWebScreen,
 /// Mapbox GL JS) can't run: no WebGL, or GL JS didn't load. Shown by
@@ -291,7 +292,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         ));
       }
     } catch (error) {
-      if (mounted && run == _pinsRun) setState(() => _contentLoadError = 'Could not draw the map pins. ${friendlyError(error)}');
+      if (mounted && run == _pinsRun) setState(() => _contentLoadError = tr('Could not draw the map pins. ${friendlyError(error)}', 'Pin peta tidak dapat dilukis. ${friendlyError(error)}'));
       return;
     }
 
@@ -329,7 +330,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     final location = target;
     if (location == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That location is no longer on the map.')),
+        SnackBar(content: Text(tr('That location is no longer on the map.', 'Lokasi itu tiada lagi pada peta.'))),
       );
       return;
     }
@@ -414,8 +415,8 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       if (!granted) {
         if (mounted) {
           setState(() {
-            _locationNotice = 'Location is blocked for this site. You can still explore the map; to see '
-                'where you are, allow location for this site in your browser settings.';
+            _locationNotice = tr('Location is blocked for this site. You can still explore the map; to see '
+                'where you are, allow location for this site in your browser settings.', 'Lokasi disekat untuk laman ini. Anda masih boleh meneroka peta; untuk melihat kedudukan anda, benarkan lokasi untuk laman ini dalam tetapan pelayar anda.');
           });
         }
         return;
@@ -444,7 +445,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         ),
       ).listen(_handlePosition, onError: (Object _) {});
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not enable your location. ${friendlyError(error)}');
+      if (mounted) setState(() => _locationNotice = tr('Could not enable your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat dihidupkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -491,7 +492,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       if (!granted) {
         if (mounted) {
           setState(() {
-            _locationNotice = 'Allow location for this site in your browser settings to recenter on your position.';
+            _locationNotice = tr('Allow location for this site in your browser settings to recenter on your position.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk kembali ke kedudukan anda.');
           });
         }
         return;
@@ -506,7 +507,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       await _mapReady.future;
       if (mounted) _mapController.move(LatLng(position.latitude, position.longitude), 17);
     } catch (error) {
-      if (mounted) setState(() => _locationNotice = 'Could not find your location. ${friendlyError(error)}');
+      if (mounted) setState(() => _locationNotice = tr('Could not find your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat ditemui. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -538,7 +539,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     }
     if (!mounted) return;
     if (position == null) {
-      setState(() => _locationNotice = 'Allow location for this site in your browser settings to get directions.');
+      setState(() => _locationNotice = tr('Allow location for this site in your browser settings to get directions.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk mendapatkan arah.'));
       return;
     }
 
@@ -811,7 +812,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'Allow location for this site in your browser settings to get directions.';
+        _locationNotice = tr('Allow location for this site in your browser settings to get directions.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk mendapatkan arah.');
       });
       return;
     }
@@ -827,7 +828,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'No ${mode.routeNoun} found to ${target.name}. Try walking instead.';
+        _locationNotice = tr('No ${mode.routeNoun} found to ${target.name}. Try walking instead.', 'Tiada ${mode.routeNoun} ditemui ke ${target.name}. Cuba berjalan kaki.');
       });
       return;
     }
@@ -1385,7 +1386,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                         colors: colors,
                         message: _contentLoadError ??
                             (_contentSlow
-                                ? 'Still loading the campus places. Check your internet connection.'
+                                ? tr('Still loading the campus places. Check your internet connection.', 'Tempat kampus masih dimuatkan. Semak sambungan internet anda.')
                                 : _locationNotice!),
                       ),
                     ],
@@ -1447,7 +1448,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                   backgroundColor: colors.cardBackground,
                   foregroundColor: AppColors.brandGreen,
                   onPressed: _showRouteOverview,
-                  tooltip: 'See the whole route',
+                  tooltip: tr('See the whole route', 'Lihat seluruh laluan'),
                   child: const AppIcon(Icons.alt_route_rounded),
                 ),
               ),
@@ -1459,7 +1460,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
                 backgroundColor: colors.cardBackground,
                 foregroundColor: AppColors.brandGreen,
                 onPressed: _isLocating ? null : _recenterOnUser,
-                tooltip: navigating ? 'Follow me' : 'My location',
+                tooltip: navigating ? tr('Follow me', 'Ikut saya') : tr('My location', 'Lokasi saya'),
                 child: _isLocating
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : AppIcon(navigating ? Icons.navigation_rounded : Icons.my_location),
@@ -1553,16 +1554,16 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
     String title;
     String subtitle;
     if (_routing || route == null || progress == null) {
-      title = 'Head to ${nav.name}';
-      subtitle = 'Finding a ${_travelMode.routeNoun}...';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
+      subtitle = tr('Finding a ${_travelMode.routeNoun}...', 'Mencari ${_travelMode.routeNoun}...');
     } else if (_parkAndWalk) {
-      title = 'You’re close';
-      subtitle = 'Park, then walk';
+      title = tr('You’re close', 'Anda sudah dekat');
+      subtitle = tr('Park, then walk', 'Letak kenderaan, kemudian berjalan');
     } else if (_nearby) {
-      title = playable.isNotEmpty ? 'Quest Nearby!' : 'Almost there!';
-      subtitle = '${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away';
+      title = playable.isNotEmpty ? tr('Quest Nearby!', 'Misi Berdekatan!') : tr('Almost there!', 'Hampir sampai!');
+      subtitle = tr('${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away', '${formatDistance(direct ?? progress.remainingMeters)} lagi ke ${nav.name}');
     } else {
-      title = 'Head to ${nav.name}';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
       subtitle = '${formatDistance(progress.remainingMeters)} • ${formatTravelTime(progress.remainingMeters, route.metersPerSecond)}';
     }
 
@@ -1582,7 +1583,7 @@ class _CampusMapWebFallbackScreenState extends State<CampusMapWebFallbackScreen>
       menuActions: [
         NavigationBannerAction(
           icon: Icons.open_in_new_rounded,
-          label: 'Open in Google Maps',
+          label: tr('Open in Google Maps', 'Buka dalam Google Maps'),
           // Straight from the menu tap, so the browser allows the new tab.
           onTap: () => openWalkingDirections(nav.lat, nav.lng),
         ),

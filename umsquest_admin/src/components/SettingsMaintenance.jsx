@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from './ConfirmDialog';
+import { BmRef, LangSwitch, PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
 import { MaintenancePhone, SettingsIcon, shortDateTime } from './SettingsBits';
 import { useAuth } from '../auth/AuthContext';
 import { saveMaintenance, turnOffMaintenance } from '../data/settingsActions';
-import { DEFAULT_MAINTENANCE, browserTimeZone, maintenancePhase, sameClock, useAppStatus, useGeneralSettings } from '../data/settingsData';
+import { DEFAULT_MAINTENANCE, DEFAULT_MAINTENANCE_MS, browserTimeZone, maintenancePhase, sameClock, useAppStatus, useGeneralSettings } from '../data/settingsData';
 import { useMinuteTick } from '../data/notificationsData';
 import { parseDateTimeInput, toDateTimeInput } from '../data/leaderboardEvents';
 
@@ -22,6 +23,8 @@ function fromStatus(s, phase) {
   return {
     title: s.title,
     message: s.message,
+    titleMs: s.titleMs,
+    messageMs: s.messageMs,
     startMode: phase === 'scheduled' ? 'at' : 'now',
     startAt: phase === 'scheduled' ? toDateTimeInput(s.startAt) : '',
     endMode: s.on && phase !== 'ended' && s.endAt ? 'at' : 'manual',
@@ -38,6 +41,9 @@ function validate(v, { phase }) {
   else if (v.title.trim().length > TITLE_MAX) e.title = `Keep it under ${TITLE_MAX} characters.`;
   if (!v.message.trim()) e.message = 'Tell players what’s happening.';
   else if (v.message.trim().length > MESSAGE_MAX) e.message = `Keep it under ${MESSAGE_MAX} characters.`;
+  // Bahasa Melayu is optional, with the same limits
+  if (v.titleMs.trim().length > TITLE_MAX) e.titleMs = `Keep it under ${TITLE_MAX} characters.`;
+  if (v.messageMs.trim().length > MESSAGE_MAX) e.messageMs = `Keep it under ${MESSAGE_MAX} characters.`;
   const start = phase !== 'active' && v.startMode === 'at' ? parseDateTimeInput(v.startAt) : null;
   if (phase !== 'active' && v.startMode === 'at') {
     if (!start) e.startAt = 'Choose when maintenance starts.';
@@ -71,6 +77,8 @@ export default function SettingsMaintenance({ onToast }) {
   const [busy, setBusy] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [saveError, setSaveError] = useState('');
+  const [lang, setLang] = useState('en');
+  const [previewLang, setPreviewLang] = useState('en');
 
   const statusKey = JSON.stringify(fromStatus(status, phase));
   useEffect(() => {
@@ -103,6 +111,9 @@ export default function SettingsMaintenance({ onToast }) {
     const errs = validate(values, { phase });
     setErrors(errs);
     if (Object.keys(errs).length) {
+      // Show the tab with the problem (English first)
+      if (errs.title || errs.message) setLang('en');
+      else if (errs.titleMs || errs.messageMs) setLang('ms');
       setSaveError('Check the highlighted fields.');
       return false;
     }
@@ -116,6 +127,8 @@ export default function SettingsMaintenance({ onToast }) {
         wasOn: isOn,
         title: values.title,
         message: values.message,
+        titleMs: values.titleMs,
+        messageMs: values.messageMs,
         // While active, keep the original start time.
         startAt: phase === 'active' ? status.startAt : startDate,
         endAt: endDate,
@@ -207,26 +220,57 @@ export default function SettingsMaintenance({ onToast }) {
         <div className="st-maint-form">
           <section className="panel form-card">
             <h3 className="form-card-title">What players see</h3>
-            <label className="form-field">
-              <span>
-                Maintenance title <em>*</em>
-              </span>
-              <input value={values.title} maxLength={TITLE_MAX + 10} placeholder={DEFAULT_MAINTENANCE.title} onChange={(e) => set('title', e.target.value)} />
-              {errors.title && <small className="field-error">{errors.title}</small>}
-            </label>
-            <label className="form-field">
-              <span>
-                Message shown to users <em>*</em>
-              </span>
-              <textarea rows={4} value={values.message} onChange={(e) => set('message', e.target.value)} />
-              {errors.message ? (
-                <small className="field-error">{errors.message}</small>
-              ) : (
-                <small className="form-hint inline">
-                  {values.message.trim().length}/{MESSAGE_MAX}
-                </small>
-              )}
-            </label>
+            <LangSwitch
+              lang={lang}
+              onChange={setLang}
+              missing={[['title', 'titleMs'], ['message', 'messageMs']].filter(([a, b]) => values[a].trim() && !values[b].trim()).length}
+              hint={{ en: 'The Malay version is on the Bahasa Melayu tab.', ms: 'Optional. Anything left empty shows in English in the app.' }}
+            />
+            {lang === 'ms' ? (
+              <>
+                <label className="form-field">
+                  <span>Maintenance title</span>
+                  <BmRef text={values.title} />
+                  <input value={values.titleMs} maxLength={TITLE_MAX + 10} placeholder={DEFAULT_MAINTENANCE_MS.title} onChange={(e) => set('titleMs', e.target.value)} />
+                  {errors.titleMs && <small className="field-error">{errors.titleMs}</small>}
+                </label>
+                <label className="form-field">
+                  <span>Message shown to users</span>
+                  <BmRef text={values.message} />
+                  <textarea rows={4} value={values.messageMs} placeholder={DEFAULT_MAINTENANCE_MS.message} onChange={(e) => set('messageMs', e.target.value)} />
+                  {errors.messageMs ? (
+                    <small className="field-error">{errors.messageMs}</small>
+                  ) : (
+                    <small className="form-hint inline">
+                      {values.messageMs.trim().length}/{MESSAGE_MAX}
+                    </small>
+                  )}
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="form-field">
+                  <span>
+                    Maintenance title <em>*</em>
+                  </span>
+                  <input value={values.title} maxLength={TITLE_MAX + 10} placeholder={DEFAULT_MAINTENANCE.title} onChange={(e) => set('title', e.target.value)} />
+                  {errors.title && <small className="field-error">{errors.title}</small>}
+                </label>
+                <label className="form-field">
+                  <span>
+                    Message shown to users <em>*</em>
+                  </span>
+                  <textarea rows={4} value={values.message} onChange={(e) => set('message', e.target.value)} />
+                  {errors.message ? (
+                    <small className="field-error">{errors.message}</small>
+                  ) : (
+                    <small className="form-hint inline">
+                      {values.message.trim().length}/{MESSAGE_MAX}
+                    </small>
+                  )}
+                </label>
+              </>
+            )}
           </section>
 
           <section className="panel form-card">
@@ -344,15 +388,17 @@ export default function SettingsMaintenance({ onToast }) {
 
         <aside className="panel st-maint-preview">
           <h3 className="form-card-title">Preview</h3>
+          <PreviewLang lang={previewLang} onChange={setPreviewLang} light />
           <MaintenancePhone
-            title={values.title.trim()}
-            message={values.message.trim()}
+            title={(previewLang === 'ms' && values.titleMs.trim()) || values.title.trim()}
+            message={(previewLang === 'ms' && values.messageMs.trim()) || values.message.trim()}
             backBy={backBy}
             appName={general.appName}
             supportEmail={general.supportEmail}
             timeZone={tz}
             fmt={shortDateTime}
           />
+          {previewLang === 'ms' && <p className="form-hint st-preview-ms">{PREVIEW_MS_NOTE}</p>}
           <ul className="st-facts">
             <li>Replaces every screen in the app, including sign-in.</li>
             <li>Opens again by itself when you turn it off{endDate ? ' or the end time passes' : ''}.</li>

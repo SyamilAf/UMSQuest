@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, getCountFromServer, getDoc, limit, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
+import { msOf } from './translations';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
 
@@ -73,6 +74,7 @@ export function normalizeAnnouncement(d) {
     actionTarget: d.actionTarget ?? '',
     actionId: d.actionId ?? null,
     actionLabel: d.actionLabel ?? '',
+    ms: msOf(d), // Bahasa Melayu title / body / actionLabel
     hasImage: d.hasImage === true,
     imageThumb: d.imageThumb ?? null,
     pinned: d.pinned === true,

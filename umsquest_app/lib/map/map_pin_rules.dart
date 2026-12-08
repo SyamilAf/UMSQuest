@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart' as geo;
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../services/directions_service.dart';
+import '../models/localized_text.dart';
 
 // The campus map's rules for which pins appear and what they carry, shared
 // by the Mapbox map (Android/iOS) and the web map so both always agree.
@@ -24,14 +25,14 @@ List<CampusQuest> questsForMap(List<CampusQuest> quests, {required bool isStuden
 /// sits within 100 m (the app's GPS check-in radius). Uses the quests
 /// already on the map, so student-only quests stay hidden from visitors.
 List<CampusQuest> questsAtLocation(CampusLocation location, List<CampusQuest> mapQuests) {
-  final name = location.name.trim().toLowerCase();
+  final name = location.nameEn.trim().toLowerCase(); // the English: same in any language
   final seen = <String>{};
   return mapQuests.where((quest) {
     if (!seen.add(quest.id)) return false;
     // Linked in Quest Management: the quest's place or one of its checkpoints.
     if (quest.locationId == location.id) return true;
     if (quest.checkpoints.any((c) => c.locationId == location.id)) return true;
-    if (name.isNotEmpty && quest.locationName.trim().toLowerCase() == name) return true;
+    if (name.isNotEmpty && quest.locationNameEn.trim().toLowerCase() == name) return true;
     if (quest.latitude == 0 && quest.longitude == 0) return false;
     final metres = geo.Geolocator.distanceBetween(
       location.latitude,
@@ -47,7 +48,7 @@ List<CampusQuest> questsAtLocation(CampusLocation location, List<CampusQuest> ma
 /// portal (any capitals and spaces). Never matched by name or position, so
 /// more can be added without changing the app.
 bool isBikeRental(CampusLocation location) =>
-    location.tags.any((tag) => tag.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ') == 'bike rental');
+    location.tagsEn.any((tag) => tag.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ') == 'bike rental');
 
 /// The bike rental place nearest to [here], or null when none is tagged.
 CampusLocation? nearestBikeRental(Iterable<CampusLocation> locations, RoutePoint here) {
@@ -114,5 +115,5 @@ String nearPlaceLabel(double latitude, double longitude, Iterable<CampusLocation
       nearest = location;
     }
   }
-  return nearest != null && best <= 150 ? 'Near ${nearest.name}' : 'Exploring UMS';
+  return nearest != null && best <= 150 ? tr('Near ${nearest.name}', 'Berhampiran ${nearest.name}') : tr('Exploring UMS', 'Meneroka UMS');
 }

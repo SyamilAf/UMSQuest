@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import '../models/localized_text.dart';
 
 /// Profile banners: the picture a player puts behind their avatar on
 /// Profile and in the leaderboard player popup (DESIGN.md, "Profile
@@ -59,7 +60,7 @@ class ProfileBannerService {
   Future<int> save(String userId, Uint8List bytes) async {
     final text = base64Encode(bytes);
     if (text.length > maxBase64Length) {
-      throw Exception('That picture is too big for a banner. Please choose a smaller one.');
+      throw Exception(tr('That picture is too big for a banner. Please choose a smaller one.', 'Gambar itu terlalu besar untuk sepanduk. Sila pilih gambar yang lebih kecil.'));
     }
     await _collection.doc(userId).set({'bannerBase64': text, 'updatedAt': FieldValue.serverTimestamp()});
     final version = DateTime.now().millisecondsSinceEpoch;
@@ -70,6 +71,15 @@ class ProfileBannerService {
   /// Puts a banner in memory without reading it (previews and tests).
   @visibleForTesting
   void seed(String userId, int version, Uint8List? bytes) => _cache[userId] = (version, bytes);
+
+  /// The player's saved banner straight from the server, or null when
+  /// they have none. Unlike [fetch], a failed read throws (the one-time
+  /// photo clean-up must not mistake "offline" for "no banner").
+  Future<Uint8List?> readStored(String userId) async {
+    final doc = await _collection.doc(userId).get(const GetOptions(source: Source.server));
+    final text = doc.data()?['bannerBase64'];
+    return text is String && text.isNotEmpty ? base64Decode(text) : null;
+  }
 
   /// Removes the player's banner.
   Future<void> remove(String userId) async {

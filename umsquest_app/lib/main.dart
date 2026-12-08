@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import 'map/map_sdk_setup_io.dart' if (dart.library.js_interop) 'map/map_sdk_set
 import 'platform/web_app_setup_io.dart' if (dart.library.js_interop) 'platform/web_app_setup_web.dart';
 import 'screens/app_root.dart';
 import 'services/auth_service.dart';
+import 'services/language_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_colors.dart';
 import 'widgets/app_layout.dart';
@@ -32,6 +34,11 @@ void main() async {
   // Mapbox mobile SDK on Android/iOS; nothing on the web.
   setUpMapSdk();
 
+  // The player's content language (English or Bahasa Melayu), before the
+  // first screen shows.
+  final language = LanguageService();
+  await language.restore();
+
   // The web build signs in with Firebase Auth's popup instead, so
   // google_sign_in is only set up on Android/iOS.
   if (!kIsWeb) {
@@ -46,11 +53,13 @@ void main() async {
     }
   }
 
-  runApp(const UMSQuestApp());
+  runApp(UMSQuestApp(language: language));
 }
 
 class UMSQuestApp extends StatelessWidget {
-  const UMSQuestApp({super.key});
+  const UMSQuestApp({super.key, required this.language});
+
+  final LanguageService language;
 
   @override
   Widget build(BuildContext context) {
@@ -58,12 +67,18 @@ class UMSQuestApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
         ChangeNotifierProvider(create: (_) => ThemeService()),
+        ChangeNotifierProvider.value(value: language),
       ],
-      child: Consumer<ThemeService>(
-        builder: (context, themeService, _) {
+      child: Consumer2<ThemeService, LanguageService>(
+        builder: (context, themeService, language, _) {
           return MaterialApp(
             title: 'UMSQuest',
             debugShowCheckedModeBanner: false,
+            // Flutter's own texts (Copy/Paste, Back, date pickers) follow
+            // the language picked in Settings; the app's texts use tr().
+            locale: Locale(language.code),
+            supportedLocales: const [Locale('en'), Locale('ms')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: ThemeData(
               colorSchemeSeed: AppColors.brandGreen,
               brightness: Brightness.light,

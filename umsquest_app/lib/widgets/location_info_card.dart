@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import 'game_button.dart';
 import 'map_card.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The information card shown when a building/landmark marker is tapped.
 /// Everything on it comes from the admin portal's Location Management:
@@ -217,7 +218,7 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
               foregroundColor: AppColors.brandGreen,
             ),
             child: Text(
-              _showFullDescription ? 'Show less' : 'Read more',
+              _showFullDescription ? tr('Show less', 'Tunjuk kurang') : tr('Read more', 'Baca lagi'),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -235,7 +236,7 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
         if (widget.quests.isNotEmpty) ...[
           const SizedBox(height: 18),
           Text(
-            'Quests here',
+            tr('Quests here', 'Misi di sini'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary),
           ),
           const SizedBox(height: 8),
@@ -250,7 +251,7 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
 
         const SizedBox(height: 20),
         GameButton(
-          label: widget.onNavigate != null ? 'Navigate' : 'Close',
+          label: widget.onNavigate != null ? tr('Navigate', 'Navigasi') : tr('Close', 'Tutup'),
           icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
           onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
         ),
@@ -351,7 +352,7 @@ class _QuestRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  completed ? 'Done' : '+${quest.points}',
+                  completed ? tr('Done', 'Selesai') : '+${quest.points}',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,

@@ -7,6 +7,7 @@ import 'campus_theme.dart';
 import 'game_button.dart';
 import 'game_card.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The quest card used both on the dashboard's "Today's Quests" and the
 /// full Quests tab list -- one shared widget so the two never drift apart
@@ -29,13 +30,15 @@ class QuestCard extends StatelessWidget {
     required this.quest,
     this.onTap,
     this.featured = false,
-    this.actionLabel = 'Play',
+    this.actionLabel,
   });
 
   final CampusQuest quest;
   final VoidCallback? onTap;
   final bool featured;
-  final String actionLabel;
+  /// The button's text; null = "Play".
+  final String? actionLabel;
+  String get _actionText => actionLabel ?? tr('Play', 'Main');
 
   @override
   Widget build(BuildContext context) {
@@ -51,18 +54,22 @@ class QuestCard extends StatelessWidget {
     final panelEnd = Color.lerp(style.gradient.last, Colors.black, 0.2)!;
 
     final state = isCompleted
-        ? 'Done'
+        ? tr('Done', 'Selesai')
         : isLocked
-            ? (opensAt != null ? 'Locked, opens ${formatQuestDate(opensAt)}' : 'Locked')
-            : actionLabel;
+            ? (opensAt != null ? tr('Locked, opens ${formatQuestDate(opensAt)}', 'Dikunci, dibuka ${formatQuestDate(opensAt)}') : tr('Locked', 'Dikunci'))
+            : _actionText;
 
     return GameCard(
       onTap: onTap,
       accent: featured ? AppColors.treasureGold : style.gradient.first,
       borderColor: featured ? AppColors.treasureGold : null,
       padding: EdgeInsets.zero,
-      semanticLabel: '${quest.name}. ${difficultyLabel(quest.difficulty)}, ${quest.estimatedMinutes} min. '
-          '${quest.xpReward} XP, ${quest.points} points. $state',
+      semanticLabel: tr(
+        '${quest.name}. ${difficultyLabel(quest.difficulty)}, ${quest.estimatedMinutes} min. '
+            '${quest.xpReward} XP, ${quest.points} points. $state',
+        '${quest.name}. ${difficultyLabel(quest.difficulty)}, ${quest.estimatedMinutes} min. '
+            '${quest.xpReward} XP, ${quest.points} mata. $state',
+      ),
       child: LayoutBuilder(builder: (context, constraints) {
         final width = constraints.maxWidth;
         final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -96,14 +103,14 @@ class QuestCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _Reward(icon: Icons.bolt_rounded, iconColor: AppColors.treasureGold, label: '+${quest.xpReward} XP'),
-            _Reward(icon: Icons.star_rounded, iconColor: AppColors.pointsOnDark, label: '+${quest.points} pts'),
-            if (_inProgress) _Pill(label: '${quest.completedCheckpointCount} of ${quest.requiredCheckpointCount}', background: AppColors.brandGreenBright.withValues(alpha: 0.85)),
+            _Reward(icon: Icons.star_rounded, iconColor: AppColors.pointsOnDark, label: tr('+${quest.points} pts', '+${quest.points} mata')),
+            if (_inProgress) _Pill(label: tr('${quest.completedCheckpointCount} of ${quest.requiredCheckpointCount}', '${quest.completedCheckpointCount} daripada ${quest.requiredCheckpointCount}'), background: AppColors.brandGreenBright.withValues(alpha: 0.85)),
           ],
         );
         final note = opensAt != null
-            ? 'Opens ${formatQuestDate(opensAt)}'
+            ? tr('Opens ${formatQuestDate(opensAt)}', 'Dibuka ${formatQuestDate(opensAt)}')
             : rewardLocked
-                ? 'Unlock with a reward'
+                ? tr('Unlock with a reward', 'Buka dengan ganjaran')
                 : null;
         final text = Column(
           mainAxisSize: MainAxisSize.min,
@@ -210,14 +217,14 @@ class QuestCard extends StatelessWidget {
   /// "Locked" in its place.
   Widget _action(bool isCompleted, bool isLocked) {
     if (isCompleted) {
-      return const _StatePill(icon: Icons.check_circle_rounded, label: 'Done', done: true);
+      return _StatePill(icon: Icons.check_circle_rounded, label: tr('Done', 'Selesai'), done: true);
     }
     if (isLocked) {
-      return const _StatePill(icon: Icons.lock_rounded, label: 'Locked', done: false);
+      return _StatePill(icon: Icons.lock_rounded, label: tr('Locked', 'Dikunci'), done: false);
     }
-    final play = actionLabel == 'Play';
+    final play = actionLabel == null;
     return GameButton.gold(
-      label: actionLabel,
+      label: _actionText,
       onPressed: onTap,
       icon: play ? Icons.play_arrow_rounded : Icons.chevron_right_rounded,
       iconAfter: !play,
@@ -287,7 +294,7 @@ class _Picture extends StatelessWidget {
                 background: difficultyBackground(quest.difficulty),
                 foreground: difficultyForeground(quest.difficulty),
               ),
-              if (quest.isStudentOnly) const _Pill(label: 'Student', background: AppColors.studentFill),
+              if (quest.isStudentOnly) _Pill(label: tr('Student', 'Pelajar'), background: AppColors.studentFill),
             ],
           ),
         ),

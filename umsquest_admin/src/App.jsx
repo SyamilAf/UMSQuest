@@ -16,6 +16,7 @@ import RewardsPage from './pages/RewardsPage';
 import RewardFormPage from './pages/RewardFormPage';
 import BadgesPage from './pages/BadgesPage';
 import BadgeFormPage from './pages/BadgeFormPage';
+import TitlesPage from './pages/TitlesPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import LeaderboardEventPage from './pages/LeaderboardEventPage';
 import LeaderboardEventFormPage from './pages/LeaderboardEventFormPage';
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/badges/new" element={<BadgeFormPage />} />
           <Route path="/badges/:badgeId" element={<BadgesPage />} />
           <Route path="/badges/:badgeId/edit" element={<BadgeFormPage key="edit" />} />
+          <Route path="/titles" element={<TitlesPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/leaderboard/player/:userId" element={<LeaderboardPage />} />
           <Route path="/leaderboard/events/new" element={<LeaderboardEventFormPage />} />

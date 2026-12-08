@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import 'game_pressable.dart';
 import 'app_icon.dart';
 import 'game_stat_tile.dart' show GameCoin;
+import '../models/localized_text.dart';
 
 /// The bottom nav on every tab screen (DESIGN.md, "Bottom nav"). A raised
 /// tray: the card colour lit from the top, rounded at its top corners, with
@@ -22,11 +23,11 @@ class AppBottomNav extends StatelessWidget {
   final ValueChanged<String> onTap;
 
   static const _items = [
-    _NavItemData('Home', Icons.home_rounded),
-    _NavItemData('Map', Icons.map_rounded),
-    _NavItemData('Quests', Icons.track_changes_rounded),
-    _NavItemData('Ranks', Icons.emoji_events_rounded),
-    _NavItemData('Profile', Icons.person_rounded),
+    _NavItemData('Home', 'Utama', Icons.home_rounded),
+    _NavItemData('Map', 'Peta', Icons.map_rounded),
+    _NavItemData('Quests', 'Misi', Icons.track_changes_rounded),
+    _NavItemData('Ranks', 'Kedudukan', Icons.emoji_events_rounded),
+    _NavItemData('Profile', 'Profil', Icons.person_rounded),
   ];
 
   @override
@@ -70,7 +71,7 @@ class _NavTab extends StatelessWidget {
     final ink = active ? colors.accentText : colors.textSecondary;
     return GamePressable(
       onTap: onTap,
-      semanticLabel: active ? '${item.label}, current tab' : item.label,
+      semanticLabel: active ? tr('${item.shown}, current tab', '${item.shown}, tab semasa') : item.shown,
       builder: (context, pressed) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         child: Column(
@@ -89,7 +90,7 @@ class _NavTab extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                item.label,
+                item.shown,
                 maxLines: 1,
                 style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w900 : FontWeight.w700, color: ink),
               ),
@@ -102,7 +103,12 @@ class _NavTab extends StatelessWidget {
 }
 
 class _NavItemData {
+  /// The English name, also the tab's key (see openTab).
   final String label;
+  final String labelMs;
   final IconData icon;
-  const _NavItemData(this.label, this.icon);
+  const _NavItemData(this.label, this.labelMs, this.icon);
+
+  /// The name shown, in the app's language.
+  String get shown => tr(label, labelMs);
 }

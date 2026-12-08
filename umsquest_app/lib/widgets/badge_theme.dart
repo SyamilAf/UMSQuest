@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/localized_text.dart';
 
 /// Icon + background color per badge icon name, looked up by CampusBadge's
 /// `icon` string field. A locked badge always renders in grayscale
@@ -27,13 +28,13 @@ BadgeIconStyle badgeIconStyle(String icon) => badgeIconStyles[icon] ?? badgeIcon
 String badgeCategoryLabel(String category) {
   switch (category) {
     case 'eco':
-      return 'Eco';
+      return tr('Eco', 'Eko');
     case 'academic':
-      return 'Academic';
+      return tr('Academic', 'Akademik');
     case 'special':
-      return 'Special';
+      return tr('Special', 'Istimewa');
     case 'exploration':
     default:
-      return 'Exploration';
+      return tr('Exploration', 'Penerokaan');
   }
 }

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'localized_text.dart';
+
 /// Where a seasonal leaderboard is in its life.
 enum EventPhase { upcoming, live, ended }
 
@@ -11,8 +13,15 @@ enum EventPhase { upcoming, live, ended }
 /// and the General/Student leaderboards are never affected.
 class LeaderboardEvent {
   final String id;
-  final String name;
-  final String description;
+
+  // The English as stored and the Bahasa Melayu (translations.ms); the
+  // getters give the app's language.
+  final String nameEn;
+  final String descriptionEn;
+  final Map<String, dynamic> ms;
+
+  String get name => AppLanguage.pick(nameEn, ms['name']);
+  String get description => AppLanguage.pick(descriptionEn, ms['description']);
   final String icon;
 
   /// 'seasonal' or 'custom'.
@@ -46,8 +55,8 @@ class LeaderboardEvent {
 
   const LeaderboardEvent({
     required this.id,
-    required this.name,
-    this.description = '',
+    required String name,
+    String description = '',
     this.icon = '🏆',
     this.type = 'seasonal',
     this.eligibility = 'all',
@@ -65,7 +74,9 @@ class LeaderboardEvent {
     this.prizeRewardId,
     this.finalized = false,
     this.participants,
-  });
+    this.ms = const {},
+  })  : nameEn = name,
+        descriptionEn = description;
 
   /// Null if the document is missing its dates.
   static LeaderboardEvent? fromFirestore(String id, Map<String, dynamic> d) {
@@ -93,6 +104,7 @@ class LeaderboardEvent {
       prizeRewardId: d['prizeRewardId'] as String?,
       finalized: d['finalized'] == true,
       participants: (d['participants'] as num?)?.toInt(),
+      ms: msOf(d),
     );
   }
 
@@ -116,26 +128,26 @@ class LeaderboardEvent {
   String get scoringText {
     switch (scoring) {
       case 'quests':
-        return 'Most quests completed during the event wins. Repeats count.';
+        return tr('Most quests completed during the event wins. Repeats count.', 'Pemain yang paling banyak menyelesaikan misi sepanjang acara menang. Misi yang diulang turut dikira.');
       case 'challenges':
-        return 'Only points from the selected challenges count.';
+        return tr('Only points from the selected challenges count.', 'Hanya mata daripada cabaran terpilih dikira.');
       default:
-        return 'Every point you earn from quests during the event counts.';
+        return tr('Every point you earn from quests during the event counts.', 'Setiap mata yang anda peroleh daripada misi sepanjang acara dikira.');
     }
   }
 
   String get eligibilityText {
     switch (eligibility) {
       case 'student':
-        return 'Students only';
+        return tr('Students only', 'Pelajar sahaja');
       case 'external':
-        return 'External users only';
+        return tr('External users only', 'Pengguna luar sahaja');
       default:
-        return 'Open to everyone';
+        return tr('Open to everyone', 'Terbuka kepada semua');
     }
   }
 
-  String get title => season > 1 ? '$name · Season $season' : name;
+  String get title => season > 1 ? tr('$name · Season $season', '$name · Musim $season') : name;
 }
 
 /// One player's row in an event's standings.
@@ -163,7 +175,7 @@ class EventStanding {
   factory EventStanding.fromMap(Map<String, dynamic> m) {
     return EventStanding(
       userId: m['userId'] as String? ?? '',
-      name: m['name'] as String? ?? 'Explorer',
+      name: m['name'] as String? ?? tr('Explorer', 'Penjelajah'),
       userType: m['userType'] as String? ?? 'external',
       score: (m['score'] as num?)?.toInt() ?? 0,
       quests: (m['quests'] as num?)?.toInt() ?? 0,

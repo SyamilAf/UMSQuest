@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Maps a quest's category ('exploration' | 'photo' | 'checkin' | 'special')
 /// to the icon shown on its marker and in its info card. Using real Material
@@ -29,17 +30,17 @@ IconData questCategoryIcon(String? questCategory) {
 String questCategoryLabel(String? questCategory) {
   switch (questCategory) {
     case 'photo':
-      return 'Photo Challenge';
+      return tr('Photo Challenge', 'Cabaran Foto');
     case 'checkin':
     case 'gps':
-      return 'GPS Check-In';
+      return tr('GPS Check-In', 'Daftar Masuk GPS');
     case 'quiz':
-      return 'Quiz Challenge';
+      return tr('Quiz Challenge', 'Cabaran Kuiz');
     case 'special':
-      return 'Special Challenge';
+      return tr('Special Challenge', 'Cabaran Istimewa');
     case 'exploration':
     default:
-      return 'Exploration Quest';
+      return tr('Exploration Quest', 'Misi Penerokaan');
   }
 }
 
@@ -64,14 +65,14 @@ Color questStateColor(String? questState) {
 String questStateLabel(String? questState) {
   switch (questState) {
     case 'locked':
-      return 'Locked';
+      return tr('Locked', 'Dikunci');
     case 'completed':
-      return 'Completed';
+      return tr('Completed', 'Selesai');
     case 'special':
-      return 'Special';
+      return tr('Special', 'Istimewa');
     case 'available':
     default:
-      return 'Available';
+      return tr('Available', 'Tersedia');
   }
 }
 

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../models/campus_badge.dart';
 import '../models/campus_quest.dart';
+import '../utils/app_dates.dart';
 import '../services/badges_service.dart';
 import '../theme/app_colors.dart';
 import 'badge_theme.dart';
 import 'game_progress_bar.dart';
 import 'reward_moment.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Ring colour for each rarity set in Badge Management.
 Color rarityColor(String rarity) {
@@ -28,13 +30,13 @@ Color rarityColor(String rarity) {
 String rarityLabel(String rarity) {
   switch (rarity) {
     case 'rare':
-      return 'Rare';
+      return tr('Rare', 'Jarang');
     case 'epic':
-      return 'Epic';
+      return tr('Epic', 'Epik');
     case 'legendary':
-      return 'Legendary';
+      return tr('Legendary', 'Legenda');
     default:
-      return 'Common';
+      return tr('Common', 'Biasa');
   }
 }
 
@@ -129,31 +131,43 @@ class BadgeArtwork extends StatelessWidget {
   }
 }
 
-String _hourLabel(int h) => '${(h + 11) % 12 + 1}${h < 12 ? 'am' : 'pm'}';
+String _hourLabel(int h) {
+  final hour = (h + 11) % 12 + 1;
+  if (!AppLanguage.isMalay) return '$hour${h < 12 ? 'am' : 'pm'}';
+  // Malay says the part of the day: 7 pagi, 12 tengah hari, 3 petang, 8 malam.
+  final part = h < 12 ? 'pagi' : (h == 12 ? 'tengah hari' : (h < 19 ? 'petang' : 'malam'));
+  return '$hour $part';
+}
 
 /// What a badge asks for, in the same words as the admin portal.
 String badgeRequirementText(CampusBadge badge, Map<String, CampusQuest> questsById) {
   final n = badge.criteriaThreshold;
   String plural(String word) => '$n $word${n == 1 ? '' : 's'}';
+  final ms = AppLanguage.isMalay;
   switch (badge.criteriaType) {
     case 'questCount':
-      return 'Complete ${plural('quest')}';
+      return ms ? 'Selesaikan $n misi' : 'Complete ${plural('quest')}';
     case 'points':
-      return 'Earn $n points';
+      return ms ? 'Kumpul $n mata' : 'Earn $n points';
     case 'level':
-      return 'Reach level $n';
+      return ms ? 'Capai tahap $n' : 'Reach level $n';
     case 'uniqueLocations':
-      return 'Visit $n different location${n == 1 ? '' : 's'}';
+      return ms ? 'Lawati $n lokasi berbeza' : 'Visit $n different location${n == 1 ? '' : 's'}';
     case 'specificLocation':
       final place = questsById.values
           .where((q) => q.locationId == badge.criteriaLocationId && q.locationName.isNotEmpty)
           .map((q) => q.locationName)
           .firstOrNull;
+      if (ms) return place != null ? 'Selesaikan misi di $place' : 'Selesaikan misi di lokasi istimewa';
       return place != null ? 'Complete a quest at $place' : 'Complete a quest at a special location';
     case 'specificQuest':
       final quest = questsById[badge.criteriaQuestId];
-      return quest != null ? 'Complete "${quest.name}"' : badge.description;
+      return quest != null ? tr('Complete "${quest.name}"', 'Selesaikan "${quest.name}"') : badge.description;
     case 'modeCount':
+      if (ms) {
+        const nounsMs = {'gps': 'daftar masuk GPS', 'photo': 'cabaran foto', 'explore': 'misi penerokaan', 'quiz': 'kuiz'};
+        return 'Selesaikan $n ${nounsMs[badge.criteriaMode] ?? 'misi'}';
+      }
       const nouns = {'gps': 'GPS check-in', 'photo': 'photo challenge', 'explore': 'exploration quest', 'quiz': 'quiz'};
       final noun = nouns[badge.criteriaMode] ?? 'quest';
       return 'Complete $n ${n == 1 ? noun : (noun == 'quiz' ? 'quizzes' : '${noun}s')}';
@@ -167,23 +181,38 @@ String badgeRequirementText(CampusBadge badge, Map<String, CampusQuest> questsBy
         'food': 'Food & Social',
         'eco': 'EcoCampus',
       };
+      if (ms) {
+        const labelsMs = {
+          'nature': 'Alam Semula Jadi',
+          'culture': 'Budaya & Warisan',
+          'education': 'Pendidikan',
+          'landmark': 'Mercu Tanda',
+          'sports': 'Sukan & Kesejahteraan',
+          'food': 'Makanan & Sosial',
+          'eco': 'EkoKampus',
+        };
+        return 'Selesaikan $n misi ${labelsMs[badge.criteriaCategory] ?? 'kategori ini'}';
+      }
       return 'Complete ${plural('${labels[badge.criteriaCategory] ?? 'category'} quest')}';
     case 'streak':
-      return 'Complete a quest $n day${n == 1 ? '' : 's'} in a row';
+      return ms ? 'Selesaikan misi $n hari berturut-turut' : 'Complete a quest $n day${n == 1 ? '' : 's'} in a row';
     case 'timeOfDay':
-      if (badge.criteriaBeforeHour != null) return 'Complete a quest before ${_hourLabel(badge.criteriaBeforeHour!)}';
-      if (badge.criteriaAfterHour != null) return 'Complete a quest after ${_hourLabel(badge.criteriaAfterHour!)}';
+      if (badge.criteriaBeforeHour != null) {
+        return tr('Complete a quest before ${_hourLabel(badge.criteriaBeforeHour!)}', 'Selesaikan misi sebelum ${_hourLabel(badge.criteriaBeforeHour!)}');
+      }
+      if (badge.criteriaAfterHour != null) {
+        return tr('Complete a quest after ${_hourLabel(badge.criteriaAfterHour!)}', 'Selesaikan misi selepas ${_hourLabel(badge.criteriaAfterHour!)}');
+      }
       return badge.description;
     case 'badgeCount':
-      return 'Earn ${plural('other badge')}';
+      return ms ? 'Kumpul $n lencana lain' : 'Earn ${plural('other badge')}';
     case 'eventPrize':
-      return 'Finish at the top of a seasonal leaderboard';
+      return tr('Finish at the top of a seasonal leaderboard', 'Menduduki tempat teratas dalam carta kedudukan bermusim');
     default:
       return badge.description;
   }
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// A badge's details: big art (animated if earned), rarity, what it's for
 /// and how to earn it, with progress when there is a count to show.
@@ -229,13 +258,13 @@ Future<void> showBadgeDetailSheet(
                   BadgeArtwork(badge: badge, earned: earned, size: 128),
                   const SizedBox(height: 16),
                   Text(
-                    hidden ? 'Secret badge' : badge.name,
+                    hidden ? tr('Secret badge', 'Lencana rahsia') : badge.name,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}${badge.isStudentOnly ? ' · Students' : ''}',
+                    '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}${badge.isStudentOnly ? tr(' · Students', ' · Pelajar') : ''}',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
                   ),
@@ -259,8 +288,10 @@ Future<void> showBadgeDetailSheet(
                       children: [
                         Text(
                           earned
-                              ? 'Earned${earnedAt != null ? ' on ${earnedAt.day} ${_months[earnedAt.month - 1]} ${earnedAt.year}' : ''}'
-                              : (hidden ? 'Keep exploring to discover this badge.' : requirement),
+                              ? (earnedAt != null
+                                  ? tr('Earned on ${AppDates.dayMonthYear(earnedAt)}', 'Diperoleh pada ${AppDates.dayMonthYear(earnedAt)}')
+                                  : tr('Earned', 'Diperoleh'))
+                              : (hidden ? tr('Keep exploring to discover this badge.', 'Teruskan meneroka untuk menemui lencana ini.') : requirement),
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13.5,
@@ -298,13 +329,13 @@ Future<void> showBadgesUnlocked(BuildContext context, List<CampusBadge> badges) 
     final remaining = badges.length - i - 1;
     await showRewardMoment(
       context,
-      eyebrow: 'NEW BADGE!',
+      eyebrow: tr('NEW BADGE!', 'LENCANA BAHARU!'),
       title: badge.name,
       subtitle: '${rarityLabel(badge.rarity)} · ${badgeCategoryLabel(badge.category)}',
       body: badge.description.isEmpty ? null : badge.description,
       art: BadgeArtwork(badge: badge, earned: true, size: 140),
       glow: rarityColor(badge.rarity),
-      doneLabel: remaining == 0 ? 'Awesome!' : 'Next ($remaining more)',
+      doneLabel: remaining == 0 ? tr('Awesome!', 'Hebat!') : tr('Next ($remaining more)', 'Seterusnya (tinggal $remaining)'),
     );
   }
 }

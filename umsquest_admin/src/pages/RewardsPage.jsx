@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { BmMissingChip } from '../components/LangBits';
+import { BM_FILTERS, bmMissing } from '../data/translations';
 import RewardDetailDrawer from '../components/RewardDetailDrawer';
 import { RewardStatusChip, RewardThumb, RewardTypeLabel } from '../components/RewardBits';
 import { EligibilityChip } from '../components/QuestBits';
@@ -29,6 +31,7 @@ export default function RewardsPage() {
   const { quests } = useQuestsLive();
 
   const [search, setSearch] = useState('');
+  const [bmFilter, setBmFilter] = useState('all');
   const [filter, setFilter] = useState('all');
   const [type, setType] = useState('all');
   const [importing, setImporting] = useState(false);
@@ -57,6 +60,7 @@ export default function RewardsPage() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rewards.filter((r) => {
+      if (bmFilter === 'missing' && !bmMissing(r)) return false;
       if (filter === 'general' && r.isStudentOnly) return false;
       if (filter === 'student' && !r.isStudentOnly) return false;
       if (['active', 'draft', 'inactive'].includes(filter) && r.status !== filter) return false;
@@ -64,14 +68,15 @@ export default function RewardsPage() {
       if (!term) return true;
       return r.name.toLowerCase().includes(term) || r.description.toLowerCase().includes(term);
     });
-  }, [rewards, search, filter, type]);
+  }, [rewards, search, filter, type, bmFilter]);
 
   const starters = loading ? [] : missingStarters(rewards);
   // Offered until any of the ready-made themes has been added.
   const themeSet = loading ? [] : missingStarterThemes(rewards);
   const offerThemes = themeSet.length === STARTER_THEMES.length;
   const selected = rewardId ? rewards.find((r) => r.id === rewardId) : null;
-  const filtersActive = search || filter !== 'all' || type !== 'all';
+  const filtersActive = search || filter !== 'all' || type !== 'all' || bmFilter !== 'all';
+  const bmMissingCount = useMemo(() => rewards.filter((x) => bmMissing(x)).length, [rewards]);
 
   async function handleImport(kind) {
     setImporting(kind);
@@ -192,6 +197,13 @@ export default function RewardsPage() {
                 </option>
               ))}
             </select>
+            <select className="select" value={bmFilter} onChange={(e) => setBmFilter(e.target.value)} aria-label="Bahasa Melayu">
+              {BM_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'missing' ? `${o.label} (${fmt(bmMissingCount)})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -223,6 +235,7 @@ export default function RewardsPage() {
                         <RewardStatusChip status={r.status} />
                         <EligibilityChip studentOnly={r.isStudentOnly} />
                         {issue && <span className="chip chip-warn">Setup needed</span>}
+                        {bmMissing(r) && <BmMissingChip />}
                       </span>
                       <span className="quest-row-meta">
                         ⭐ {fmt(r.pointsCost)} points

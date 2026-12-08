@@ -130,7 +130,7 @@ export default function SettingsGeneral({ onToast }) {
                 </option>
               ))}
             </select>
-            <small className="form-hint inline">The app’s text is in English for now.</small>
+            <small className="form-hint inline">For players who haven’t picked a language in the app’s Settings. Content without Malay shows in English.</small>
           </label>
           <label className="form-field">
             <span>Time zone</span>

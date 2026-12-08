@@ -8,6 +8,7 @@ import '../services/travel_mode_prefs.dart';
 import '../theme/app_colors.dart';
 import 'travel_mode_look.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 export '../services/route_selection.dart';
 export 'travel_mode_look.dart';
@@ -148,7 +149,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Route to',
+                                  tr('Route to', 'Laluan ke'),
                                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.textSecondary),
                                 ),
                                 Text(
@@ -162,7 +163,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                           ),
                           IconButton(
                             onPressed: widget.onCancel,
-                            tooltip: 'Cancel',
+                            tooltip: tr('Cancel', 'Batal'),
                             icon: AppIcon(Icons.close_rounded, color: colors.textSecondary),
                           ),
                         ],
@@ -222,7 +223,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   label: Text(
-                    loading ? 'Finding ${mode.routeNoun}s...' : 'Start',
+                    loading ? tr('Finding ${mode.routeNoun}s...', 'Mencari ${mode.routeNoun}...') : tr('Start', 'Mula'),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -263,7 +264,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
         Padding(
           padding: const EdgeInsets.only(top: 6, left: 4),
           child: Text(
-            'Only one route available',
+            tr('Only one route available', 'Hanya satu laluan tersedia'),
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
           ),
         ),
@@ -280,8 +281,8 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
         _Note(
           icon: Icons.wifi_off_rounded,
           text: route == null
-              ? 'Couldn’t load ${mode.routeNoun}s. Check your internet connection.'
-              : 'Couldn’t load ${mode.routeNoun}s, so this shows a direct line. Check your internet connection.',
+              ? tr('Couldn’t load ${mode.routeNoun}s. Check your internet connection.', 'Tidak dapat memuatkan ${mode.routeNoun}. Semak sambungan internet anda.')
+              : tr('Couldn’t load ${mode.routeNoun}s, so this shows a direct line. Check your internet connection.', 'Tidak dapat memuatkan ${mode.routeNoun}, jadi ini menunjukkan garis lurus. Semak sambungan internet anda.'),
           background: colors.errorBackground,
           foreground: colors.errorText,
           action: TextButton(
@@ -291,7 +292,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               minimumSize: const Size(0, 36),
             ),
-            child: const Text('Try again', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Try again', 'Cuba lagi'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
       );
@@ -299,7 +300,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
       notes.add(
         _Note(
           icon: Icons.straighten_rounded,
-          text: 'No mapped path found, so this shows a direct line.',
+          text: tr('No mapped path found, so this shows a direct line.', 'Tiada laluan berpeta ditemui, jadi ini menunjukkan garis lurus.'),
           background: colors.cardBackgroundSubtle,
           foreground: colors.textSecondary,
         ),
@@ -312,13 +313,13 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
         goThereFirst == null
             ? _Note(
                 icon: Icons.pedal_bike_rounded,
-                text: 'Need a bike? You can rent one at ${rental.name}.',
+                text: tr('Need a bike? You can rent one at ${rental.name}.', 'Perlukan basikal? Anda boleh menyewanya di ${rental.name}.'),
                 background: colors.successBackground,
                 foreground: colors.successText,
               )
             : _Note(
                 icon: Icons.pedal_bike_rounded,
-                text: 'Bike rental: ${rental.name}, ${formatDistance(rental.metersFromYou)} from you',
+                text: tr('Bike rental: ${rental.name}, ${formatDistance(rental.metersFromYou)} from you', 'Sewa basikal: ${rental.name}, ${formatDistance(rental.metersFromYou)} dari anda'),
                 background: colors.successBackground,
                 foreground: colors.successText,
                 action: TextButton.icon(
@@ -328,7 +329,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
                     TravelModePrefs.saveStarted(TravelMode.cycling);
                   },
                   icon: const AppIcon(Icons.directions_walk_rounded, size: 18),
-                  label: const Text('Go there first', style: TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text(tr('Go there first', 'Pergi ke sana dahulu'), style: TextStyle(fontWeight: FontWeight.w800)),
                   style: TextButton.styleFrom(
                     foregroundColor: colors.successText,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -342,7 +343,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
       notes.add(
         _Note(
           icon: Icons.wrong_location_outlined,
-          text: 'No car route found to here.',
+          text: tr('No car route found to here.', 'Tiada laluan kereta ditemui ke sini.'),
           background: colors.warningBackground,
           foreground: colors.warningText,
           action: TextButton(
@@ -352,7 +353,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               minimumSize: const Size(0, 36),
             ),
-            child: const Text('Walk instead', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Walk instead', 'Berjalan kaki sahaja'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
       );
@@ -361,7 +362,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
       notes.add(
         _Note(
           icon: Icons.phonelink_erase_rounded,
-          text: 'Don’t use your phone while driving. Ask a passenger to navigate.',
+          text: tr('Don’t use your phone while driving. Ask a passenger to navigate.', 'Jangan gunakan telefon semasa memandu. Minta penumpang untuk menavigasi.'),
           background: colors.warningBackground,
           foreground: colors.warningText,
         ),
@@ -399,7 +400,7 @@ class _LoadingRoutes extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            'Finding ${noun}s...',
+            tr('Finding ${noun}s...', 'Mencari $noun...'),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textSecondary),
           ),
         ],
@@ -428,7 +429,7 @@ class _RouteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = formatTravelTime(route.distanceMeters, route.metersPerSecond);
     final distance = formatDistance(route.distanceMeters);
-    final tagText = route.isStraightLine ? 'Direct line' : _tagText(tag);
+    final tagText = route.isStraightLine ? tr('Direct line', 'Garis lurus') : _tagText(tag);
     return Semantics(
       button: true,
       selected: selected,
@@ -516,9 +517,9 @@ class _RouteCard extends StatelessWidget {
   }
 
   static String? _tagText(RouteTag? tag) => switch (tag) {
-        RouteTag.fastest => 'Fastest',
-        RouteTag.shortest => 'Shortest',
-        RouteTag.alternative => 'Alternative',
+        RouteTag.fastest => tr('Fastest', 'Terpantas'),
+        RouteTag.shortest => tr('Shortest', 'Terpendek'),
+        RouteTag.alternative => tr('Alternative', 'Alternatif'),
         null => null,
       };
 }
@@ -620,7 +621,7 @@ class _ModeChip extends StatelessWidget {
         height: 30,
         child: Center(
           child: Text(
-            failed ? 'Unavailable' : 'No route',
+            failed ? tr('Unavailable', 'Tidak tersedia') : tr('No route', 'Tiada laluan'),
             style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: secondary),
           ),
         ),

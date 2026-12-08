@@ -11,11 +11,14 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:umsquest_app/firebase_options.dart';
 import 'package:umsquest_app/main.dart';
+import 'package:umsquest_app/services/language_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
   FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
-  runApp(const UMSQuestApp());
+  final language = LanguageService();
+  await language.restore();
+  runApp(UMSQuestApp(language: language));
 }

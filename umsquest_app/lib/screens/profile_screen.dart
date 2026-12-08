@@ -34,6 +34,7 @@ import 'rewards_screen.dart';
 import 'settings_screen.dart';
 import 'app_tabs.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The Profile screen, reached from the bottom nav's "Profile" tab --
 /// shows real, live stats (points/quests/badges/streak all genuinely
@@ -144,7 +145,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.watch<AuthService>();
     final profile = auth.userProfile;
     final isStudent = profile?.userType == UserType.student;
-    final displayName = (profile?.displayName.isNotEmpty ?? false) ? profile!.displayName : 'Explorer';
+    final displayName = (profile?.displayName.isNotEmpty ?? false) ? profile!.displayName : tr('Explorer', 'Penjelajah');
     final avatarInitial = displayName[0].toUpperCase();
 
     final xpPercent = (_stats.xpIntoCurrentLevel / _stats.xpTargetForCurrentLevel * 100).clamp(0, 100).round();
@@ -158,14 +159,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 children: [
                   GameHeader(
-                    title: 'My Profile',
+                    title: tr('My Profile', 'Profil Saya'),
                     // The player's own banner, when they've added one.
                     background: profile?.bannerVersion == null || auth.currentUser == null
                         ? null
                         : ProfileBanner(userId: auth.currentUser!.uid, version: profile!.bannerVersion),
                     trailing: GameHeaderButton(
                       icon: Icons.settings,
-                      tooltip: 'Settings',
+                      tooltip: tr('Settings', 'Tetapan'),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
                     ),
                     bottom: SizedBox(
@@ -186,7 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(height: 14),
                             GameButton.onHeader(
-                              label: 'Edit Profile',
+                              label: tr('Edit Profile', 'Sunting Profil'),
                               icon: Icons.edit_rounded,
                               onPressed: () async {
                                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditProfileScreen()));
@@ -218,8 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         GameNavTile(
                           icon: Icons.track_changes_rounded,
                           tone: AppColors.brandGreen,
-                          title: 'Quest History',
-                          subtitle: '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed',
+                          title: tr('Quest History', 'Sejarah Misi'),
+                          subtitle: tr('${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed', '${_stats.questsCompletedCount} misi diselesaikan'),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestHistoryScreen())),
                         ),
                         const SizedBox(height: 12),
@@ -228,13 +229,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           icon: Icons.military_tech_rounded,
                           tone: AppColors.brandGold,
                           gold: true,
-                          title: 'My Badges',
-                          subtitle: '${_stats.badgesEarnedCount} ${_stats.badgesEarnedCount == 1 ? 'badge' : 'badges'} earned',
-                          semanticLabel: 'My Badges, ${_stats.badgesEarnedCount} badges earned. View all.',
+                          title: tr('My Badges', 'Lencana Saya'),
+                          subtitle: tr('${_stats.badgesEarnedCount} ${_stats.badgesEarnedCount == 1 ? 'badge' : 'badges'} earned', '${_stats.badgesEarnedCount} lencana diperoleh'),
+                          semanticLabel: tr('My Badges, ${_stats.badgesEarnedCount} badges earned. View all.', 'Lencana Saya, ${_stats.badgesEarnedCount} lencana diperoleh. Lihat semua.'),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('View All', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                              Text(tr('View All', 'Lihat Semua'), style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12.5)),
                               AppIcon(Icons.chevron_right_rounded, size: 20, color: colors.accentText),
                             ],
                           ),
@@ -295,10 +296,10 @@ class _SaveProgressCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Save your progress', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                    Text(tr('Save your progress', 'Simpan kemajuan anda'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
                     const SizedBox(height: 2),
                     Text(
-                      'You\'re playing as a guest. Link Google or an email to keep everything.',
+                      tr('You\'re playing as a guest. Link Google or an email to keep everything.', 'Anda bermain sebagai tetamu. Pautkan Google atau e-mel supaya semuanya tersimpan.'),
                       style: TextStyle(color: colors.textSecondary, fontSize: 12, height: 1.35),
                     ),
                   ],
@@ -307,7 +308,7 @@ class _SaveProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GameButton(label: 'Save my progress', icon: Icons.cloud_upload_outlined, onPressed: () => showGuestSaveSheet(context)),
+          GameButton(label: tr('Save my progress', 'Simpan kemajuan saya'), icon: Icons.cloud_upload_outlined, onPressed: () => showGuestSaveSheet(context)),
         ],
       ),
     );
@@ -346,11 +347,11 @@ class _ProfileStats extends StatelessWidget {
               child: GameStatTile(
                 icon: Icons.star_rounded,
                 value: stats.totalPoints,
-                label: 'Points',
+                label: tr('Points', 'Mata'),
                 gem: colors.pointsGem,
                 ink: colors.pointsText,
                 wash: colors.pointsBackground,
-                semanticLabel: 'Points ${formatCount(stats.totalPoints)}. Open Rewards',
+                semanticLabel: tr('Points ${formatCount(stats.totalPoints)}. Open Rewards', 'Mata ${formatCount(stats.totalPoints)}. Buka Ganjaran'),
                 onTap: () => open(const RewardsScreen(navTab: 'Profile')),
               ),
             ),
@@ -359,11 +360,11 @@ class _ProfileStats extends StatelessWidget {
               child: GameStatTile(
                 icon: Icons.flag_rounded,
                 value: stats.questsCompletedCount,
-                label: 'Quests',
+                label: tr('Quests', 'Misi'),
                 gem: AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3),
                 ink: AppColors.readableOn(AppColors.brandGreen, questWash),
                 wash: questWash,
-                semanticLabel: 'Quests ${formatCount(stats.questsCompletedCount)}. Open Quest History',
+                semanticLabel: tr('Quests ${formatCount(stats.questsCompletedCount)}. Open Quest History', 'Misi ${formatCount(stats.questsCompletedCount)}. Buka Sejarah Misi'),
                 onTap: () => open(const QuestHistoryScreen()),
               ),
             ),
@@ -372,12 +373,12 @@ class _ProfileStats extends StatelessWidget {
               child: GameStatTile(
                 icon: Icons.military_tech_rounded,
                 value: stats.badgesEarnedCount,
-                label: 'Badges',
+                label: tr('Badges', 'Lencana'),
                 gem: AppColors.treasureGold,
                 gold: true,
                 ink: colors.achievementText,
                 wash: colors.achievementBackground,
-                semanticLabel: 'Badges ${formatCount(stats.badgesEarnedCount)}. Open My Badges',
+                semanticLabel: tr('Badges ${formatCount(stats.badgesEarnedCount)}. Open My Badges', 'Lencana ${formatCount(stats.badgesEarnedCount)}. Buka Lencana Saya'),
                 onTap: () => open(const BadgeHistoryScreen()),
               ),
             ),
@@ -386,11 +387,11 @@ class _ProfileStats extends StatelessWidget {
               child: GameStatTile(
                 icon: Icons.local_fire_department_rounded,
                 value: stats.currentStreak,
-                label: 'Streak',
+                label: tr('Streak', 'Rentetan'),
                 gem: colors.streakGem,
                 ink: colors.warningText,
                 wash: colors.warningBackground,
-                semanticLabel: 'Streak ${formatCount(stats.currentStreak)}. Play a quest',
+                semanticLabel: tr('Streak ${formatCount(stats.currentStreak)}. Play a quest', 'Rentetan ${formatCount(stats.currentStreak)}. Main misi'),
                 onTap: () => open(const QuestsScreen()),
               ),
             ),
@@ -407,16 +408,16 @@ class _ProfileStats extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Level ${stats.level}',
+                    tr('Level ${stats.level}', 'Tahap ${stats.level}'),
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.15, color: colors.textPrimary),
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    '${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP to Level ${stats.level + 1}',
+                    tr('${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP to Level ${stats.level + 1}', '${formatCount(stats.xpIntoCurrentLevel)} / ${formatCount(stats.xpTargetForCurrentLevel)} XP ke Tahap ${stats.level + 1}'),
                     style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  GameProgressBar(value: xpPercent / 100, chunky: true, semanticsLabel: 'XP to the next level'),
+                  GameProgressBar(value: xpPercent / 100, chunky: true, semanticsLabel: tr('XP to the next level', 'XP ke tahap seterusnya')),
                 ],
               ),
             ),

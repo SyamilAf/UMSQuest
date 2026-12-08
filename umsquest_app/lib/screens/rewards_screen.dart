@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../models/campus_badge.dart';
 import '../models/campus_quest.dart';
+import '../models/localized_text.dart';
 import '../models/campus_reward.dart';
 import '../models/campus_title.dart';
 import '../models/quest_progress.dart';
@@ -24,6 +25,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/badge_artwork.dart';
+import '../widgets/badge_theme.dart' show badgeCategoryLabel;
 import '../widgets/framed_avatar.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_card.dart';
@@ -45,9 +47,13 @@ import 'memory_album_screen.dart';
 import 'unlocked_quests_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
+import '../utils/app_dates.dart';
 import '../widgets/app_icon.dart';
 
 const _categories = ['All', 'Exploration', 'Eco', 'Academic', 'Special'];
+
+/// A category chip's text in the app's language (the English is its key).
+String _categoryShown(String label) => label == 'All' ? tr('All', 'Semua') : badgeCategoryLabel(_categoryValue(label));
 
 String _categoryValue(String label) {
   switch (label) {
@@ -187,9 +193,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
       if (!mounted) return;
       // A failed refresh keeps what's on screen and says so.
       if (_allRewards.isEmpty && _allBadges.isEmpty) {
-        setState(() => _error = 'Could not load rewards. ${friendlyError(error)}');
+        setState(() => _error = tr('Could not load rewards. ${friendlyError(error)}', 'Ganjaran tidak dapat dimuatkan. ${friendlyError(error)}'));
       } else {
-        _showMessage('Could not refresh. ${friendlyError(error)}');
+        _showMessage(tr('Could not refresh. ${friendlyError(error)}', 'Tidak dapat dimuat semula. ${friendlyError(error)}'));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -225,14 +231,18 @@ class _RewardsScreenState extends State<RewardsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text('Claim ${reward.name}?'),
+        title: Text(tr('Claim ${reward.name}?', 'Tuntut ${reward.name}?')),
         content: Text(
-          'This uses ${reward.pointsCost} of your $available available points. '
-          'You\'ll have ${available - reward.pointsCost} left. Your total points and level stay the same.',
+          tr(
+            'This uses ${reward.pointsCost} of your $available available points. '
+                'You\'ll have ${available - reward.pointsCost} left. Your total points and level stay the same.',
+            'Ini menggunakan ${reward.pointsCost} daripada $available mata anda yang tersedia. '
+                'Baki anda ${available - reward.pointsCost} mata. Jumlah mata dan tahap anda kekal sama.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Claim')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Cancel', 'Batal'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(tr('Claim', 'Tuntut'))),
         ],
       ),
     );
@@ -247,7 +257,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       // Best-effort -- a notification failing to send should never undo
       // a reward that was genuinely just claimed.
       try {
-        await _notificationsService.notifyRewardClaimed(userId: userId, rewardName: reward.name);
+        await _notificationsService.notifyRewardClaimed(userId: userId, rewardName: reward.nameEn, rewardNameMs: msText(reward.ms, 'name'));
       } catch (_) {
         // Not critical.
       }
@@ -259,7 +269,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
       _showMessage(error.message);
       _load();
     } catch (error) {
-      _showMessage('Could not claim reward. ${friendlyError(error)}');
+      _showMessage(tr('Could not claim reward. ${friendlyError(error)}', 'Ganjaran tidak dapat dituntut. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isClaiming = false);
     }
@@ -269,19 +279,19 @@ class _RewardsScreenState extends State<RewardsScreen> {
   /// with this reward as its main button.
   Future<void> _celebrateClaim(CampusReward reward, UserReward claim, {required int pointsLeft}) async {
     final (String? label, IconData? icon, VoidCallback? use) = switch (reward.rewardType) {
-      'certificate' => ('View certificate', Icons.visibility_outlined, () => _openCertificate(reward, claim)),
-      'profile_frame' => ('Wear it now', Icons.check_circle_outline, () => _setFrame(reward.id)),
-      'app_theme' => ('Apply theme', Icons.palette_outlined, () => _setTheme(reward)),
-      'challenge_access' => ('Play now', Icons.lock_open, () => _openReward(reward)),
-      'memory_album' => ('Open album', Icons.photo_album_outlined, () => _openReward(reward)),
+      'certificate' => (tr('View certificate', 'Lihat sijil'), Icons.visibility_outlined, () => _openCertificate(reward, claim)),
+      'profile_frame' => (tr('Wear it now', 'Pakai sekarang'), Icons.check_circle_outline, () => _setFrame(reward.id)),
+      'app_theme' => (tr('Apply theme', 'Guna tema'), Icons.palette_outlined, () => _setTheme(reward)),
+      'challenge_access' => (tr('Play now', 'Main sekarang'), Icons.lock_open, () => _openReward(reward)),
+      'memory_album' => (tr('Open album', 'Buka album'), Icons.photo_album_outlined, () => _openReward(reward)),
       _ => (null, null, null),
     };
     final style = rewardIconStyle(reward.icon);
     final chosen = await showRewardMoment(
       context,
-      eyebrow: 'REWARD UNLOCKED!',
+      eyebrow: tr('REWARD UNLOCKED!', 'GANJARAN DIBUKA!'),
       title: reward.name,
-      subtitle: 'You spent ${reward.pointsCost} points · $pointsLeft left',
+      subtitle: tr('You spent ${reward.pointsCost} points · $pointsLeft left', 'Anda membelanjakan ${reward.pointsCost} mata · baki $pointsLeft'),
       body: reward.description.isEmpty ? null : reward.description,
       // Built inside the moment, where AppColors can follow the theme.
       art: Builder(builder: (context) {
@@ -293,7 +303,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         );
       }),
       glow: style.background,
-      doneLabel: label == null ? 'Awesome!' : 'Later',
+      doneLabel: label == null ? tr('Awesome!', 'Hebat!') : tr('Later', 'Nanti'),
       actionLabel: label,
       actionIcon: icon,
     );
@@ -317,7 +327,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
     try {
       await context.read<AuthService>().setActiveTheme(reward?.id);
       await themeService.applyTheme(reward);
-      _showMessage(reward == null ? 'Back to the standard UMSQuest colours.' : '${reward.name} applied.');
+      _showMessage(reward == null
+          ? tr('Back to the standard UMSQuest colours.', 'Kembali kepada warna asal UMSQuest.')
+          : tr('${reward.name} applied.', '${reward.name} digunakan.'));
     } catch (error) {
       _showMessage(friendlyError(error));
     }
@@ -326,7 +338,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
   Future<void> _setFrame(String? rewardId) async {
     try {
       await context.read<AuthService>().setEquippedFrame(rewardId);
-      _showMessage(rewardId == null ? 'Frame taken off.' : 'Frame on! Everyone sees it on your profile and the leaderboard.');
+      _showMessage(rewardId == null
+          ? tr('Frame taken off.', 'Bingkai ditanggalkan.')
+          : tr('Frame on! Everyone sees it on your profile and the leaderboard.', 'Bingkai dipakai! Semua orang dapat melihatnya pada profil anda dan carta kedudukan.'));
     } catch (error) {
       _showMessage(friendlyError(error));
     }
@@ -417,12 +431,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Rewards & Badges',
-            subtitle: 'Redeem rewards. Unlock badges.',
+            title: tr('Rewards & Badges', 'Ganjaran & Lencana'),
+            subtitle: tr('Redeem rewards. Unlock badges.', 'Tebus ganjaran. Buka lencana.'),
             bottom: GameTabs<String>(
-              tabs: const [
-                GameTab(value: 'rewards', label: 'Rewards', icon: Icons.card_giftcard),
-                GameTab(value: 'badges', label: 'Badges', icon: Icons.emoji_events),
+              tabs: [
+                GameTab(value: 'rewards', label: tr('Rewards', 'Ganjaran'), icon: Icons.card_giftcard),
+                GameTab(value: 'badges', label: tr('Badges', 'Lencana'), icon: Icons.emoji_events),
               ],
               selected: _selectedTab,
               onChanged: (value) => setState(() => _selectedTab = value),
@@ -487,7 +501,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                     child: GameStatTile(
                       horizontal: true,
                       icon: Icons.card_giftcard_rounded,
-                      label: 'Claimable',
+                      label: tr('Claimable', 'Boleh dituntut'),
                       value: claimableCount,
                       gem: colors.actionRewards,
                     ),
@@ -497,7 +511,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                     child: GameStatTile(
                       horizontal: true,
                       icon: Icons.inventory_2_rounded,
-                      label: 'Claimed',
+                      label: tr('Claimed', 'Dituntut'),
                       value: _userRewards.length,
                       gem: AppColors.brandGreen,
                     ),
@@ -507,14 +521,14 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Available points go down when you claim a reward -- your total '
-              'points (used for level, titles, and badges) never do.',
+              tr('Available points go down when you claim a reward -- your total '
+              'points (used for level, titles, and badges) never do.', 'Mata tersedia berkurang apabila anda menuntut ganjaran -- jumlah mata anda (untuk tahap, gelaran dan lencana) tidak pernah berkurang.'),
               style: TextStyle(color: colors.textSecondary, fontSize: 11.5, fontStyle: FontStyle.italic),
             ),
 
             if (myRewards.isNotEmpty) ...[
               const SizedBox(height: 20),
-              Text('My Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              Text(tr('My Rewards', 'Ganjaran Saya'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
               const SizedBox(height: 12),
               ...myRewards.indexed.map((entry) {
                 final (index, claim) = entry;
@@ -549,10 +563,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: Text('Available Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                  child: Text(tr('Available Rewards', 'Ganjaran Tersedia'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                 ),
                 const SizedBox(width: 8),
-                Text('$_availablePoints pts', style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w800, fontSize: 13)),
+                Text(tr('$_availablePoints pts', '$_availablePoints mata'), style: TextStyle(color: colors.pointsText, fontWeight: FontWeight.w800, fontSize: 13)),
               ],
             ),
             const SizedBox(height: 12),
@@ -561,7 +575,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Center(
                   child: Text(
-                    visibleRewards.isEmpty ? 'No rewards available yet.' : 'You\'ve claimed every reward. New ones will appear here.',
+                    visibleRewards.isEmpty
+                        ? tr('No rewards available yet.', 'Belum ada ganjaran tersedia.')
+                        : tr('You\'ve claimed every reward. New ones will appear here.', 'Anda telah menuntut semua ganjaran. Ganjaran baharu akan dipaparkan di sini.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
                   ),
@@ -621,7 +637,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: GameStatTile(
                     horizontal: true,
                     icon: Icons.military_tech_rounded,
-                    label: 'Badges',
+                    label: tr('Badges', 'Lencana'),
                     value: collectedCount,
                     gem: AppColors.treasureGold,
                     gold: true,
@@ -634,7 +650,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: GameStatTile(
                     horizontal: true,
                     icon: Icons.flag_rounded,
-                    label: 'Quests',
+                    label: tr('Quests', 'Misi'),
                     value: _stats.questsCompletedCount,
                     gem: AppColors.brandGreen,
                   ),
@@ -654,9 +670,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Badges are automatic', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
+                      Text(tr('Badges are automatic', 'Lencana diberikan secara automatik'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
                       const SizedBox(height: 2),
-                      Text('Unlocked automatically as you progress.', style: TextStyle(color: colors.textSecondary, fontSize: 12.5)),
+                      Text(tr('Unlocked automatically as you progress.', 'Dibuka secara automatik apabila anda maju.'), style: TextStyle(color: colors.textSecondary, fontSize: 12.5)),
                     ],
                   ),
                 ),
@@ -665,11 +681,11 @@ class _RewardsScreenState extends State<RewardsScreen> {
           ),
           if (_featuredInProgressBadge != null) ...[
             const SizedBox(height: 20),
-            Text('Badge Progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            Text(tr('Badge Progress', 'Kemajuan Lencana'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             const SizedBox(height: 10),
             _ProgressCard(
               colors: colors,
-              eyebrow: 'CHALLENGE BADGE',
+              eyebrow: tr('CHALLENGE BADGE', 'LENCANA CABARAN'),
               title: _featuredInProgressBadge!.key.name,
               accent: rarityColor(_featuredInProgressBadge!.key.rarity),
               caption: '${_featuredInProgressBadge!.value.$1}/${_featuredInProgressBadge!.value.$2} · '
@@ -682,12 +698,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Text('$collectedCount/$_shownBadgeCount badges collected', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
+                child: Text(tr('$collectedCount/$_shownBadgeCount badges collected', '$collectedCount/$_shownBadgeCount lencana dikumpul'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          GameProgressBar(value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount, chunky: true, semanticsLabel: 'Badges collected'),
+          GameProgressBar(value: _shownBadgeCount == 0 ? 0 : collectedCount / _shownBadgeCount, chunky: true, semanticsLabel: tr('Badges collected', 'Lencana dikumpul')),
           const SizedBox(height: 16),
           SizedBox(
             // 36 at normal text size; taller when the text is larger, so
@@ -701,7 +717,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 final category = _categories[index];
                 final selected = _selectedCategory == category;
                 return ChoiceChip(
-                  label: Text(category),
+                  label: Text(_categoryShown(category)),
                   selected: selected,
                   onSelected: (_) => setState(() => _selectedCategory = category),
                   selectedColor: AppColors.brandGreen,
@@ -775,8 +791,8 @@ class _PointsHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'YOUR POINTS',
+          Text(
+            tr('YOUR POINTS', 'MATA ANDA'),
             style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
           ),
           const SizedBox(height: 2),
@@ -793,7 +809,7 @@ class _PointsHero extends StatelessWidget {
                     CountUpText(available, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, height: 1.1)),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text('to spend', style: TextStyle(color: white70, fontWeight: FontWeight.w800, fontSize: 13)),
+                      child: Text(tr('to spend', 'untuk dibelanjakan'), style: TextStyle(color: white70, fontWeight: FontWeight.w800, fontSize: 13)),
                     ),
                   ],
                 ),
@@ -808,7 +824,7 @@ class _PointsHero extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    claimable == 1 ? '1 reward ready to claim' : '$claimable rewards ready to claim',
+                    claimable == 1 ? tr('1 reward ready to claim', '1 ganjaran sedia dituntut') : tr('$claimable rewards ready to claim', '$claimable ganjaran sedia dituntut'),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
@@ -822,14 +838,14 @@ class _PointsHero extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Next: ${goal.name}',
+                    tr('Next: ${goal.name}', 'Seterusnya: ${goal.name}'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('$available / ${goal.pointsCost} pts', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                Text(tr('$available / ${goal.pointsCost} pts', '$available / ${goal.pointsCost} mata'), style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 6),
@@ -838,7 +854,7 @@ class _PointsHero extends StatelessWidget {
               onDark: true,
               chunky: true,
               color: AppColors.treasureGold,
-              semanticsLabel: 'Points toward ${goal.name}',
+              semanticsLabel: tr('Points toward ${goal.name}', 'Mata ke arah ${goal.name}'),
             ),
           ],
         ],
@@ -866,8 +882,8 @@ class _TitleHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'YOUR TITLE',
+          Text(
+            tr('YOUR TITLE', 'GELARAN ANDA'),
             style: TextStyle(color: AppColors.treasureGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.6),
           ),
           const SizedBox(height: 6),
@@ -887,12 +903,12 @@ class _TitleHero extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Next: ${next.name}',
+                    tr('Next: ${next.name}', 'Seterusnya: ${next.name}'),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('$totalPoints / ${next.pointsThreshold} pts', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                Text(tr('$totalPoints / ${next.pointsThreshold} pts', '$totalPoints / ${next.pointsThreshold} mata'), style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 6),
@@ -901,10 +917,10 @@ class _TitleHero extends StatelessWidget {
               onDark: true,
               chunky: true,
               color: AppColors.treasureGold,
-              semanticsLabel: 'Points toward ${next.name}',
+              semanticsLabel: tr('Points toward ${next.name}', 'Mata ke arah ${next.name}'),
             ),
           ] else
-            Text('The highest title. Well explored!', style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 13)),
+            Text(tr('The highest title. Well explored!', 'Gelaran tertinggi. Tahniah, penjelajah!'), style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 13)),
         ],
       ),
     );
@@ -1012,7 +1028,7 @@ class _RewardCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(color: AppColors.studentFill, borderRadius: BorderRadius.circular(999)),
-                            child: const Text('Student', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 9.5)),
+                            child: Text(tr('Student', 'Pelajar'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 9.5)),
                           ),
                         ],
                       ],
@@ -1022,7 +1038,7 @@ class _RewardCard extends StatelessWidget {
                     // The cost, under the name so the name keeps the width.
                     GameCoinPill(
                       icon: Icons.star_rounded,
-                      label: '${formatCount(reward.pointsCost)} pts',
+                      label: tr('${formatCount(reward.pointsCost)} pts', '${formatCount(reward.pointsCost)} mata'),
                       gem: colors.pointsGem,
                       ink: colors.pointsText,
                       wash: colors.pointsBackground,
@@ -1037,22 +1053,22 @@ class _RewardCard extends StatelessWidget {
           Text(reward.description, style: TextStyle(fontSize: 13, height: 1.4, color: colors.textPrimary)),
           const SizedBox(height: 14),
           if (isClaimed)
-            _StatusBar(icon: Icons.check_rounded, label: 'Claimed', gem: colors.successGem, ink: colors.successText, wash: colors.successBackground)
+            _StatusBar(icon: Icons.check_rounded, label: tr('Claimed', 'Dituntut'), gem: colors.successGem, ink: colors.successText, wash: colors.successBackground)
           else if (lockedForGuest)
             GameButton.secondary(
-              label: 'Save your progress to unlock',
+              label: tr('Save your progress to unlock', 'Simpan kemajuan anda untuk membukanya'),
               icon: Icons.lock_outline,
               onPressed: onSaveProgress,
             )
           else if (isAffordable)
             shine
-                ? GameShine(borderRadius: BorderRadius.circular(16), child: GameButton(label: 'Claim Reward', onPressed: onClaim))
-                : GameButton(label: 'Claim Reward', onPressed: onClaim)
+                ? GameShine(borderRadius: BorderRadius.circular(16), child: GameButton(label: tr('Claim Reward', 'Tuntut Ganjaran'), onPressed: onClaim))
+                : GameButton(label: tr('Claim Reward', 'Tuntut Ganjaran'), onPressed: onClaim)
           else ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Progress', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700)),
+                Text(tr('Progress', 'Kemajuan'), style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700)),
                 Text('${(progress * 100).round()}%', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700)),
               ],
             ),
@@ -1061,7 +1077,7 @@ class _RewardCard extends StatelessWidget {
             const SizedBox(height: 10),
             _StatusBar(
               icon: Icons.lock_rounded,
-              label: 'Need ${formatCount(pointsNeeded)} more points',
+              label: tr('Need ${formatCount(pointsNeeded)} more points', 'Perlu ${formatCount(pointsNeeded)} mata lagi'),
               gem: colors.rankGem,
               ink: colors.textPrimary,
               wash: colors.progressTrack,
@@ -1167,27 +1183,26 @@ class _MyRewardTile extends StatelessWidget {
     final type = r?.rewardType ?? claim.rewardType ?? 'certificate';
     final style = rewardIconStyle(r?.icon ?? 'certificate');
     final date = claim.claimedAt;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     Widget action;
     if (r == null) {
-      action = Text('No longer offered', style: TextStyle(color: colors.textSecondary, fontSize: 12));
+      action = Text(tr('No longer offered', 'Tidak lagi ditawarkan'), style: TextStyle(color: colors.textSecondary, fontSize: 12));
     } else if (type == 'certificate') {
-      action = _TileButton(label: 'View', icon: Icons.visibility_outlined, onTap: onOpenCertificate);
+      action = _TileButton(label: tr('View', 'Lihat'), icon: Icons.visibility_outlined, onTap: onOpenCertificate);
     } else if (type == 'profile_frame') {
       action = _TileButton(
-        label: isEquipped ? 'Unequip' : 'Equip',
+        label: isEquipped ? tr('Unequip', 'Tanggalkan') : tr('Equip', 'Pakai'),
         icon: isEquipped ? Icons.remove_circle_outline : Icons.check_circle_outline,
         onTap: onToggleFrame,
         outlined: isEquipped,
       );
     } else if (type == 'challenge_access') {
-      action = _TileButton(label: 'Play', icon: Icons.lock_open, onTap: onOpen);
+      action = _TileButton(label: tr('Play', 'Main'), icon: Icons.lock_open, onTap: onOpen);
     } else if (type == 'memory_album') {
-      action = _TileButton(label: 'Open', icon: Icons.photo_album_outlined, onTap: onOpen);
+      action = _TileButton(label: tr('Open', 'Buka'), icon: Icons.photo_album_outlined, onTap: onOpen);
     } else {
       action = _TileButton(
-        label: isEquipped ? 'Remove' : 'Apply',
+        label: isEquipped ? tr('Remove', 'Buang') : tr('Apply', 'Guna'),
         icon: isEquipped ? Icons.format_color_reset_outlined : Icons.palette_outlined,
         onTap: onToggleFrame,
         outlined: isEquipped,
@@ -1229,14 +1244,16 @@ class _MyRewardTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  r?.name ?? claim.rewardName ?? 'Reward',
+                  r?.name ?? claim.rewardName ?? tr('Reward', 'Ganjaran'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isEquipped ? (type == 'app_theme' ? 'In use' : 'Wearing now') : 'Claimed ${date.day} ${months[date.month - 1]} ${date.year}',
+                  isEquipped
+                      ? (type == 'app_theme' ? tr('In use', 'Sedang digunakan') : tr('Wearing now', 'Sedang dipakai'))
+                      : tr('Claimed ${AppDates.dayMonthYear(date)}', 'Dituntut ${AppDates.dayMonthYear(date)}'),
                   style: TextStyle(
                     color: isEquipped ? colors.successText : colors.textSecondary,
                     fontSize: 12,
@@ -1315,8 +1332,8 @@ class _BadgeGridItem extends StatelessWidget {
     return GamePressable(
       onTap: onTap,
       semanticLabel: hidden
-          ? 'Secret badge, not earned yet'
-          : '${badge.name}, ${isEarned ? rarityLabel(badge.rarity) : 'not earned yet'}',
+          ? tr('Secret badge, not earned yet', 'Lencana rahsia, belum diperoleh')
+          : '${badge.name}, ${isEarned ? rarityLabel(badge.rarity) : tr('not earned yet', 'belum diperoleh')}',
       builder: (context, pressed) => Column(
         children: [
           const SizedBox(height: 4),
@@ -1341,7 +1358,7 @@ class _BadgeGridItem extends StatelessWidget {
           // is cut short instead of overflowing the grid cell.
           Flexible(
             child: Text(
-              isEarned ? rarityLabel(badge.rarity) : (hidden ? 'Secret badge' : badge.description),
+              isEarned ? rarityLabel(badge.rarity) : (hidden ? tr('Secret badge', 'Lencana rahsia') : badge.description),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -1382,7 +1399,7 @@ class _RecentlyUnlockedBanner extends StatelessWidget {
                 AppIcon(Icons.celebration_rounded, size: 16, color: colors.warningText),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text('NEW BADGES!', style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
+                  child: Text(tr('NEW BADGES!', 'LENCANA BAHARU!'), style: TextStyle(color: colors.warningText, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6)),
                 ),
               ],
             ),

@@ -1,24 +1,31 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../models/localized_text.dart';
 
 /// A feedback category: its key in Firestore, label and icon.
 class FeedbackType {
   final String key;
-  final String label;
+  final String labelEn;
+  final String labelMs;
   final IconData icon;
-  final String hint;
+  final String hintEn;
+  final String hintMs;
 
-  const FeedbackType(this.key, this.label, this.icon, this.hint);
+  const FeedbackType(this.key, this.labelEn, this.labelMs, this.icon, this.hintEn, this.hintMs);
+
+  /// The name and the message box's hint in the app's language.
+  String get label => tr(labelEn, labelMs);
+  String get hint => tr(hintEn, hintMs);
 }
 
 /// The categories players can choose from (the admin portal's Insights &
 /// Reports uses the same keys).
 const List<FeedbackType> feedbackTypes = [
-  FeedbackType('general', 'General Feedback', Icons.chat_bubble_outline, 'Tell us what you think...'),
-  FeedbackType('suggestion', 'Suggestion', Icons.lightbulb_outline, 'What would make UMSQuest better?'),
-  FeedbackType('bug', 'Bug / Technical Issue', Icons.bug_report_outlined, 'What happened, and what did you expect?'),
-  FeedbackType('quest', 'Quest Problem', Icons.flag_outlined, 'Which part of the quest didn\'t work?'),
-  FeedbackType('location', 'Location Info', Icons.place_outlined, 'What should we fix or add about this place?'),
+  FeedbackType('general', 'General Feedback', 'Maklum Balas Umum', Icons.chat_bubble_outline, 'Tell us what you think...', 'Beritahu kami pendapat anda...'),
+  FeedbackType('suggestion', 'Suggestion', 'Cadangan', Icons.lightbulb_outline, 'What would make UMSQuest better?', 'Apakah yang boleh menjadikan UMSQuest lebih baik?'),
+  FeedbackType('bug', 'Bug / Technical Issue', 'Pepijat / Masalah Teknikal', Icons.bug_report_outlined, 'What happened, and what did you expect?', 'Apakah yang berlaku, dan apakah yang anda jangkakan?'),
+  FeedbackType('quest', 'Quest Problem', 'Masalah Misi', Icons.flag_outlined, 'Which part of the quest didn\'t work?', 'Bahagian misi yang manakah tidak berfungsi?'),
+  FeedbackType('location', 'Location Info', 'Maklumat Lokasi', Icons.place_outlined, 'What should we fix or add about this place?', 'Apakah yang perlu kami betulkan atau tambah tentang tempat ini?'),
 ];
 
 FeedbackType feedbackTypeFor(String key) =>

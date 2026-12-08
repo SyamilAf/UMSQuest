@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/app_status.dart';
+import '../models/localized_text.dart';
 
 enum LegalKind { terms, privacy }
 
@@ -42,11 +43,19 @@ class AppStatusService {
   Future<LegalDocument> fetchLegal(LegalKind kind) async {
     final doc = await _db.collection('appConfig').doc('legal').get();
     final data = doc.data() ?? const <String, dynamic>{};
-    final text = data[kind == LegalKind.terms ? 'termsOfService' : 'privacyPolicy'];
-    final updated = data[kind == LegalKind.terms ? 'termsUpdatedAt' : 'privacyUpdatedAt'];
+    final textKey = kind == LegalKind.terms ? 'termsOfService' : 'privacyPolicy';
+    final dateKey = kind == LegalKind.terms ? 'termsUpdatedAt' : 'privacyUpdatedAt';
+    // The Malay: translations.ms.termsOfService + its own termsUpdatedAt.
+    final ms = msOf(data);
+    final text = data[textKey];
+    final updated = data[dateKey];
+    final textMs = ms[textKey];
+    final updatedMs = ms[dateKey];
     return LegalDocument(
       text: text is String ? text : '',
       updatedAt: updated is Timestamp ? updated.toDate() : null,
+      textMs: textMs is String ? textMs : '',
+      updatedAtMs: updatedMs is Timestamp ? updatedMs.toDate() : null,
     );
   }
 }

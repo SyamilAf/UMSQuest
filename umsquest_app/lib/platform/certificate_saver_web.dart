@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
+import '../models/localized_text.dart';
 
 /// Web: hands the certificate PNG to the browser. Returns the message to
 /// show, or null when there's nothing to say (the visitor closed the share
@@ -42,8 +43,8 @@ Future<String?> saveCertificateInBrowser(Uint8List png, String fileName) async {
   Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
 
   return _isAppleMobile()
-      ? 'Certificate downloaded. You can find it in the Files app, in Downloads.'
-      : 'Certificate downloaded.';
+      ? tr('Certificate downloaded. You can find it in the Files app, in Downloads.', 'Sijil dimuat turun. Anda boleh menemuinya dalam aplikasi Fail, di folder Muat Turun.')
+      : tr('Certificate downloaded.', 'Sijil dimuat turun.');
 }
 
 bool _isAppleMobile() {

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BmMissingChip, PREVIEW_MS_NOTE, PreviewLang } from '../components/LangBits';
+import { BM_FILTERS, bmMissing, localize } from '../data/translations';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import NotificationDetailDrawer from '../components/NotificationDetailDrawer';
 import { NotifIcon, NotifPhaseChip, PhonePreview, audienceSize, notifDateText as dateText, notifDateTime as dateTime, whenLine } from '../components/NotificationBits';
@@ -194,17 +196,21 @@ function Manage({ announcements, now, loading, error, onOpen, selectedId, nameOf
   const [category, setCategory] = useState('all');
   const [audience, setAudience] = useState('all');
   const [search, setSearch] = useState('');
+  const [bmFilter, setBmFilter] = useState('all');
 
   const withPhase = useMemo(() => announcements.map((n) => ({ ...n, phase: phaseOf(n, now) })), [announcements, now]);
+  const isMissing = (n) => bmMissing(n, ['title', 'body']);
+  const missingCount = announcements.filter(isMissing).length;
   const rows = withPhase.filter((n) => {
     if (filter === 'inactive' && !(n.phase === 'inactive' || n.phase === 'expired')) return false;
     if (['live', 'draft', 'scheduled'].includes(filter) && n.phase !== filter) return false;
     if (category !== 'all' && n.category !== category) return false;
     if (audience !== 'all' && n.audience !== audience) return false;
+    if (bmFilter === 'missing' && !isMissing(n)) return false;
     const term = search.trim().toLowerCase();
     return !term || n.title.toLowerCase().includes(term) || n.body.toLowerCase().includes(term);
   });
-  const filtersActive = filter !== 'all' || category !== 'all' || audience !== 'all' || search;
+  const filtersActive = filter !== 'all' || category !== 'all' || audience !== 'all' || bmFilter !== 'all' || search;
 
   return (
     <section className="panel">
@@ -256,6 +262,13 @@ function Manage({ announcements, now, loading, error, onOpen, selectedId, nameOf
               </option>
             ))}
           </select>
+          <select className="select" value={bmFilter} onChange={(e) => setBmFilter(e.target.value)} aria-label="Bahasa Melayu">
+            {BM_FILTERS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.value === 'missing' ? `${o.label} (${fmt(missingCount)})` : o.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -285,6 +298,7 @@ function Manage({ announcements, now, loading, error, onOpen, selectedId, nameOf
                     </span>
                     <small>{whenLine(n, n.phase)}</small>
                   </span>
+                  {isMissing(n) && <BmMissingChip title="The title or message has no Bahasa Melayu yet" />}
                   <NotifPhaseChip phase={n.phase} />
                   <span className="module-arrow">›</span>
                 </button>
@@ -300,10 +314,12 @@ function Manage({ announcements, now, loading, error, onOpen, selectedId, nameOf
 // ---------------- Preview ----------------
 function PreviewTab({ announcements, nameOf, initialId }) {
   const [id, setId] = useState(initialId ?? announcements[0]?.id ?? '');
+  const [lang, setLang] = useState('en');
   useEffect(() => {
     if (!id && announcements[0]) setId(announcements[0].id);
   }, [announcements, id]);
-  const n = announcements.find((a) => a.id === id) ?? null;
+  const found = announcements.find((a) => a.id === id) ?? null;
+  const n = found && lang === 'ms' ? localize(found, ['title', 'body', 'actionLabel']) : found;
   const banner = useAnnouncementImage(n?.id, n?.hasImage);
   const action = n ? actionOf(n.actionTarget) : null;
 
@@ -334,6 +350,11 @@ function PreviewTab({ announcements, nameOf, initialId }) {
                 ))}
               </select>
             </label>
+            <div className="form-field">
+              <span>Language</span>
+              <PreviewLang lang={lang} onChange={setLang} light />
+              {lang === 'ms' && <small className="form-hint inline">{PREVIEW_MS_NOTE}</small>}
+            </div>
             {n && (
               <dl className="info-grid">
                 <dt>Status</dt>
@@ -353,7 +374,7 @@ function PreviewTab({ announcements, nameOf, initialId }) {
               </dl>
             )}
           </div>
-          {n && <PhonePreview n={n} bannerSrc={banner ?? imageSrc(n.imageThumb)} targetName={action.item ? nameOf(action.item, n.actionId) : null} />}
+          {n && <PhonePreview n={n} bannerSrc={banner ?? imageSrc(n.imageThumb)} targetName={action.item ? nameOf(action.item, n.actionId, lang) : null} />}
         </div>
       )}
     </section>

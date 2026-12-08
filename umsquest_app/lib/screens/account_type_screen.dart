@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 class AccountTypeScreen extends StatelessWidget {
   const AccountTypeScreen({
@@ -41,21 +42,21 @@ class AccountTypeScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isSetup)
-            const AuthHeading(
-              tag: 'Almost there',
-              title: "Let's finish setting up your account",
-              subtitle: 'Choose how you will use UMSQuest.',
+            AuthHeading(
+              tag: tr('Almost there', 'Hampir siap'),
+              title: tr("Let's finish setting up your account", 'Mari lengkapkan persediaan akaun anda'),
+              subtitle: tr('Choose how you will use UMSQuest.', 'Pilih cara anda akan menggunakan UMSQuest.'),
             )
           else
-            const AuthHeading(
-              tag: 'Join UMSQuest',
-              title: 'Choose your account type',
-              subtitle: 'Select the account that matches how you will use the app.',
+            AuthHeading(
+              tag: tr('Join UMSQuest', 'Sertai UMSQuest'),
+              title: tr('Choose your account type', 'Pilih jenis akaun anda'),
+              subtitle: tr('Select the account that matches how you will use the app.', 'Pilih akaun yang sesuai dengan cara anda menggunakan aplikasi ini.'),
             ),
           const SizedBox(height: 20),
 
           if (isSetup && setupEmail.isNotEmpty)
-            InfoBox(icon: Icons.account_circle_outlined, title: 'Signed in as', message: setupEmail),
+            InfoBox(icon: Icons.account_circle_outlined, title: tr('Signed in as', 'Log masuk sebagai'), message: setupEmail),
           if (busy)
             const Padding(
               padding: EdgeInsets.only(bottom: 12),
@@ -69,18 +70,18 @@ class AccountTypeScreen extends StatelessWidget {
                 _ChoiceCard(
                   icon: Icons.school_rounded,
                   colors: const [Color(0xFF24AC7A), Color(0xFF0E6A49)],
-                  title: 'UMS Student',
-                  subtitle: 'Use your official UMS student email.',
-                  note: 'Student ID required',
+                  title: tr('UMS Student', 'Pelajar UMS'),
+                  subtitle: tr('Use your official UMS student email.', 'Gunakan e-mel rasmi pelajar UMS anda.'),
+                  note: tr('Student ID required', 'Perlu No. Matrik'),
                   onTap: onSelectStudent,
                 ),
                 const SizedBox(height: 12),
                 _ChoiceCard(
                   icon: Icons.explore_rounded,
                   colors: const [Color(0xFF4C7DF0), Color(0xFF2452D9)],
-                  title: 'Campus Visitor',
-                  subtitle: 'Explore UMS through general campus features.',
-                  note: 'Open access',
+                  title: tr('Campus Visitor', 'Pelawat Kampus'),
+                  subtitle: tr('Explore UMS through general campus features.', 'Terokai UMS melalui ciri kampus umum.'),
+                  note: tr('Open access', 'Akses terbuka'),
                   onTap: onSelectVisitor,
                 ),
               ],
@@ -90,26 +91,27 @@ class AccountTypeScreen extends StatelessWidget {
           if (!isSetup && onPlayAsGuest != null) ...[
             const SizedBox(height: 16),
             SecondaryButton(
-              label: 'Play as Guest',
+              label: tr('Play as Guest', 'Main sebagai Tetamu'),
               icon: Icons.person_outline_rounded,
               onPressed: onPlayAsGuest,
               loading: busy,
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Center(
                 child: Text(
-                  'No account needed. Save your progress any time.',
+                  tr('No account needed. Save your progress any time.', 'Tiada akaun diperlukan. Simpan kemajuan anda bila-bila masa.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: kTextMuted, fontSize: 12.5),
                 ),
               ),
             ),
+            const LegalAgreementNote(),
           ],
 
           SwitchText(
-            text: isSetup ? 'Not you?' : 'Already have an account?',
-            actionLabel: isSetup ? 'Use a different account' : 'Sign in',
+            text: isSetup ? tr('Not you?', 'Bukan anda?') : tr('Already have an account?', 'Sudah mempunyai akaun?'),
+            actionLabel: isSetup ? tr('Use a different account', 'Guna akaun lain') : tr('Sign in', 'Log masuk'),
             onPressed: onGoToLogin,
           ),
         ],

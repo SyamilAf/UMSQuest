@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,8 +9,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
+import '../utils/photo_metadata.dart';
 import 'leaderboard_service.dart';
 import 'profile_banner_service.dart';
+import '../models/localized_text.dart';
 import '../platform/google_popup_sign_in_io.dart'
     if (dart.library.js_interop) '../platform/google_popup_sign_in_web.dart';
 
@@ -255,21 +258,21 @@ class AuthService extends ChangeNotifier {
   String _explainVerificationEmailError(FirebaseAuthException error) {
     switch (error.code) {
       case 'too-many-requests':
-        return 'Too many verification emails were requested for this account. '
-            'Please wait a few minutes, then tap Resend.';
+        return tr('Too many verification emails were requested for this account. '
+            'Please wait a few minutes, then tap Resend.', 'Terlalu banyak e-mel pengesahan telah diminta untuk akaun ini. Sila tunggu beberapa minit, kemudian ketik Hantar Semula.');
       case 'network-request-failed':
-        return 'No internet connection, so the verification email was not sent. '
-            'Check your connection, then tap Resend.';
+        return tr('No internet connection, so the verification email was not sent. '
+            'Check your connection, then tap Resend.', 'Tiada sambungan internet, jadi e-mel pengesahan tidak dihantar. Semak sambungan anda, kemudian ketik Hantar Semula.');
       case 'user-token-expired':
       case 'invalid-user-token':
       case 'user-not-found':
       case 'user-disabled':
       case 'requires-recent-login':
-        return 'Your sign-in session has expired, so the verification email was not sent. '
-            'Please sign in again, then tap Resend.';
+        return tr('Your sign-in session has expired, so the verification email was not sent. '
+            'Please sign in again, then tap Resend.', 'Sesi log masuk anda telah tamat, jadi e-mel pengesahan tidak dihantar. Sila log masuk semula, kemudian ketik Hantar Semula.');
       default:
-        return 'The verification email could not be sent (${error.code}). '
-            'Please tap Resend in a minute.';
+        return tr('The verification email could not be sent (${error.code}). '
+            'Please tap Resend in a minute.', 'E-mel pengesahan tidak dapat dihantar (${error.code}). Sila ketik Hantar Semula sebentar lagi.');
     }
   }
 
@@ -305,7 +308,7 @@ class AuthService extends ChangeNotifier {
       throw Exception(_explainVerificationEmailError(error));
     } catch (error) {
       _logAuthError('sendEmailVerification', error);
-      throw Exception('The verification email could not be sent. Please tap Resend in a minute.');
+      throw Exception(tr('The verification email could not be sent. Please tap Resend in a minute.', 'E-mel pengesahan tidak dapat dihantar. Sila ketik Hantar Semula sebentar lagi.'));
     }
   }
 
@@ -542,13 +545,13 @@ class AuthService extends ChangeNotifier {
   // published). Surface that clearly instead of the raw error string.
   String _explainFirestoreWriteError(Object error) {
     if (error is FirebaseException && error.code == 'permission-denied') {
-      return 'Your details could not be saved because Firestore is blocking this update '
+      return tr('Your details could not be saved because Firestore is blocking this update '
           '("Missing or insufficient permissions"). This almost always means the security '
           'rules published in the Firebase Console do not match this project\'s '
           'firestore.rules file (for example, "update" is missing for /users/{userId} or '
           '/students/{userId}, or the rules were never published). Open Firebase Console > '
           'Firestore Database > Rules, paste in the contents of firestore.rules, click '
-          'Publish, then try again.';
+          'Publish, then try again.', 'Butiran anda tidak dapat disimpan kerana Firestore menyekat kemas kini ini ("Missing or insufficient permissions"). Biasanya ini bermakna peraturan keselamatan yang diterbitkan dalam Firebase Console tidak sepadan dengan fail firestore.rules projek ini. Buka Firebase Console > Firestore Database > Rules, tampal kandungan firestore.rules, klik Publish, kemudian cuba lagi.');
     }
     return error.toString();
   }
@@ -603,8 +606,8 @@ class AuthService extends ChangeNotifier {
       // A guest whose profile is gone (removed by an admin): their progress
       // can't come back, so end the session instead of a broken dashboard.
       if (user.isAnonymous && profile == null && confirmedMissing && !_guestSetupInProgress) {
-        await _signOutWithNotice('Your guest session has ended. You can start a new one with Play as Guest, '
-            'or create an account to keep your progress.');
+        await _signOutWithNotice(tr('Your guest session has ended. You can start a new one with Play as Guest, '
+            'or create an account to keep your progress.', 'Sesi tetamu anda telah tamat. Anda boleh memulakan sesi baharu dengan Main sebagai Tetamu, atau buat akaun untuk menyimpan kemajuan anda.'));
         return;
       }
 
@@ -674,7 +677,7 @@ class AuthService extends ChangeNotifier {
     final name = displayName.trim();
 
     if (!normalizedEmail.endsWith('@iluv.ums.edu.my')) {
-      throw Exception('Please use your UMS student email ending with @iluv.ums.edu.my.');
+      throw Exception(tr('Please use your UMS student email ending with @iluv.ums.edu.my.', 'Sila gunakan e-mel pelajar UMS anda yang berakhir dengan @iluv.ums.edu.my.'));
     }
 
     final UserCredential credential;
@@ -686,9 +689,9 @@ class AuthService extends ChangeNotifier {
     } on FirebaseAuthException catch (error) {
       _logAuthError('createUserWithEmailAndPassword (student)', error);
       if (error.code == 'email-already-in-use') {
-        throw Exception('This UMS email is already registered. Please sign in. If you never finished '
+        throw Exception(tr('This UMS email is already registered. Please sign in. If you never finished '
             'registering, use "Forgot Password?" on the sign-in screen to set a password, then sign in '
-            'to continue where you left off.');
+            'to continue where you left off.', 'E-mel UMS ini sudah didaftarkan. Sila log masuk. Jika anda belum selesai mendaftar, gunakan "Lupa Kata Laluan?" pada skrin log masuk untuk menetapkan kata laluan, kemudian log masuk untuk menyambung dari tempat anda berhenti.'));
       }
       throw Exception(_explainCreateAccountError(error));
     }
@@ -755,13 +758,13 @@ class AuthService extends ChangeNotifier {
     final user = _auth.currentUser;
 
     if (user == null) {
-      throw Exception('Your registration session has expired. Please start registration again.');
+      throw Exception(tr('Your registration session has expired. Please start registration again.', 'Sesi pendaftaran anda telah tamat. Sila mulakan pendaftaran semula.'));
     }
 
     await user.reload();
 
     if (!user.emailVerified) {
-      throw Exception('Please verify your UMS student email before completing registration.');
+      throw Exception(tr('Please verify your UMS student email before completing registration.', 'Sila sahkan e-mel pelajar UMS anda sebelum melengkapkan pendaftaran.'));
     }
 
     // reload() refreshes user.emailVerified locally, but the cached ID
@@ -771,7 +774,7 @@ class AuthService extends ChangeNotifier {
     await _refreshAuthToken(user);
 
     if (data.password.length < 6) {
-      throw Exception('Password must be at least 6 characters.');
+      throw Exception(tr('Password must be at least 6 characters.', 'Kata laluan mestilah sekurang-kurangnya 6 aksara.'));
     }
 
     await user.updatePassword(data.password);
@@ -842,20 +845,20 @@ class AuthService extends ChangeNotifier {
   String _explainCreateAccountError(FirebaseAuthException error) {
     switch (error.code) {
       case 'email-already-in-use':
-        return 'An account with this email already exists. Please sign in instead '
-            '(or use Forgot Password if you don\'t remember it).';
+        return tr('An account with this email already exists. Please sign in instead '
+            '(or use Forgot Password if you don\'t remember it).', 'Akaun dengan e-mel ini sudah wujud. Sila log masuk (atau gunakan Lupa Kata Laluan jika anda tidak ingat kata laluannya).');
       case 'invalid-email':
-        return 'That does not look like a valid email address.';
+        return tr('That does not look like a valid email address.', 'Alamat e-mel itu nampaknya tidak sah.');
       case 'weak-password':
-        return 'Please choose a stronger password (at least 6 characters).';
+        return tr('Please choose a stronger password (at least 6 characters).', 'Sila pilih kata laluan yang lebih kukuh (sekurang-kurangnya 6 aksara).');
       case 'operation-not-allowed':
-        return 'Email sign-up is turned off right now. Please continue with Google instead.';
+        return tr('Email sign-up is turned off right now. Please continue with Google instead.', 'Pendaftaran dengan e-mel ditutup buat masa ini. Sila teruskan dengan Google.');
       case 'network-request-failed':
-        return 'No internet connection. Please check your connection and try again.';
+        return tr('No internet connection. Please check your connection and try again.', 'Tiada sambungan internet. Sila semak sambungan anda dan cuba lagi.');
       case 'too-many-requests':
-        return 'Too many attempts. Please wait a few minutes before trying again.';
+        return tr('Too many attempts. Please wait a few minutes before trying again.', 'Terlalu banyak cubaan. Sila tunggu beberapa minit sebelum mencuba lagi.');
       default:
-        return error.message ?? 'Unable to create your account (${error.code}).';
+        return error.message ?? tr('Unable to create your account (${error.code}).', 'Akaun anda tidak dapat dibuat (${error.code}).');
     }
   }
 
@@ -871,13 +874,13 @@ class AuthService extends ChangeNotifier {
     final displayName = data.displayName.trim();
 
     if (normalizedEmail.isEmpty) {
-      throw Exception('Please enter your email address.');
+      throw Exception(tr('Please enter your email address.', 'Sila masukkan alamat e-mel anda.'));
     }
 
     // Keeps the external and student flows from ever colliding on the same
     // account.
     if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
-      throw Exception('This is a UMS student email. Please register using the UMS Student option instead.');
+      throw Exception(tr('This is a UMS student email. Please register using the UMS Student option instead.', 'Ini ialah e-mel pelajar UMS. Sila daftar menggunakan pilihan Pelajar UMS.'));
     }
 
     final UserCredential credential;
@@ -934,10 +937,10 @@ class AuthService extends ChangeNotifier {
     final user = _auth.currentUser;
     final profile = _userProfile;
     if (user == null) {
-      throw Exception('Your session has ended. Please sign in again.');
+      throw Exception(tr('Your session has ended. Please sign in again.', 'Sesi anda telah tamat. Sila log masuk semula.'));
     }
     if (profile == null) {
-      throw Exception('Your profile is still loading. Please try again in a moment.');
+      throw Exception(tr('Your profile is still loading. Please try again in a moment.', 'Profil anda masih dimuatkan. Sila cuba lagi sebentar lagi.'));
     }
 
     if (profile.registrationStatus != 'complete') {
@@ -999,11 +1002,17 @@ class AuthService extends ChangeNotifier {
         providers.contains('google.com') &&
         !providers.contains('password')) {
       _accountNotice = (
-        'Signing in with Google now',
-        'This email was registered with a password that had not been verified yet, so for your '
-            'security Google sign-in has replaced that password. Your account and progress are all '
-            'still here.\n\nFrom now on, use Continue with Google. If you also want a password, use '
-            '"Forgot Password?" on the sign-in screen to set a new one.',
+        tr('Signing in with Google now', 'Log masuk dengan Google sekarang'),
+        tr(
+          'This email was registered with a password that had not been verified yet, so for your '
+              'security Google sign-in has replaced that password. Your account and progress are all '
+              'still here.\n\nFrom now on, use Continue with Google. If you also want a password, use '
+              '"Forgot Password?" on the sign-in screen to set a new one.',
+          'E-mel ini didaftarkan dengan kata laluan yang belum disahkan, jadi demi keselamatan anda, '
+              'log masuk Google telah menggantikan kata laluan itu. Akaun dan kemajuan anda masih ada.'
+              '\n\nMulai sekarang, gunakan Teruskan dengan Google. Jika anda juga mahukan kata laluan, gunakan '
+              '"Lupa Kata Laluan?" pada skrin log masuk untuk menetapkan kata laluan baharu.',
+        ),
       );
     }
   }
@@ -1016,18 +1025,18 @@ class AuthService extends ChangeNotifier {
   Future<void> changeVisitorEmail(String newEmail) async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('Your session has ended. Please sign in again.');
+      throw Exception(tr('Your session has ended. Please sign in again.', 'Sesi anda telah tamat. Sila log masuk semula.'));
     }
 
     final normalizedEmail = newEmail.trim().toLowerCase();
     if (normalizedEmail.isEmpty) {
-      throw Exception('Please enter the email address you want to use.');
+      throw Exception(tr('Please enter the email address you want to use.', 'Sila masukkan alamat e-mel yang ingin anda gunakan.'));
     }
     if (normalizedEmail == user.email?.toLowerCase()) {
-      throw Exception('That is already the email on this account. Tap Resend instead.');
+      throw Exception(tr('That is already the email on this account. Tap Resend instead.', 'Itu sudah pun e-mel akaun ini. Ketik Hantar Semula.'));
     }
     if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
-      throw Exception('This is a UMS student email. Students register with the UMS Student option instead.');
+      throw Exception(tr('This is a UMS student email. Students register with the UMS Student option instead.', 'Ini ialah e-mel pelajar UMS. Pelajar perlu mendaftar dengan pilihan Pelajar UMS.'));
     }
 
     try {
@@ -1036,19 +1045,19 @@ class AuthService extends ChangeNotifier {
       _logAuthError('verifyBeforeUpdateEmail', error);
       switch (error.code) {
         case 'email-already-in-use':
-          throw Exception('That email already has a UMSQuest account. Sign in with it instead.');
+          throw Exception(tr('That email already has a UMSQuest account. Sign in with it instead.', 'E-mel itu sudah mempunyai akaun UMSQuest. Log masuk dengannya.'));
         case 'invalid-email':
         case 'invalid-new-email':
-          throw Exception('That does not look like a valid email address.');
+          throw Exception(tr('That does not look like a valid email address.', 'Alamat e-mel itu nampaknya tidak sah.'));
         case 'requires-recent-login':
-          throw Exception('For your security, please sign out and sign in again, then change your email.');
+          throw Exception(tr('For your security, please sign out and sign in again, then change your email.', 'Demi keselamatan anda, sila log keluar dan log masuk semula, kemudian tukar e-mel anda.'));
         case 'too-many-requests':
           _verificationEmailSentAt = DateTime.now();
-          throw Exception('Too many emails were requested. Please wait a few minutes and try again.');
+          throw Exception(tr('Too many emails were requested. Please wait a few minutes and try again.', 'Terlalu banyak e-mel telah diminta. Sila tunggu beberapa minit dan cuba lagi.'));
         case 'network-request-failed':
-          throw Exception('No internet connection. Please check your connection and try again.');
+          throw Exception(tr('No internet connection. Please check your connection and try again.', 'Tiada sambungan internet. Sila semak sambungan anda dan cuba lagi.'));
         default:
-          throw Exception(error.message ?? 'Could not send a link to that email (${error.code}).');
+          throw Exception(error.message ?? tr('Could not send a link to that email (${error.code}).', 'Pautan tidak dapat dihantar ke e-mel itu (${error.code}).'));
       }
     }
 
@@ -1063,11 +1072,11 @@ class AuthService extends ChangeNotifier {
   Future<void> resendStudentVerificationEmail() async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('No active registration session found. Please start again.');
+      throw Exception(tr('No active registration session found. Please start again.', 'Tiada sesi pendaftaran aktif ditemui. Sila mulakan semula.'));
     }
     final secondsLeft = _verificationCooldownSecondsLeft;
     if (secondsLeft > 0) {
-      throw Exception('Please wait $secondsLeft seconds before sending another email.');
+      throw Exception(tr('Please wait $secondsLeft seconds before sending another email.', 'Sila tunggu $secondsLeft saat sebelum menghantar e-mel lain.'));
     }
     final name = _userProfile?.displayName;
     await _sendVerificationEmail(user, displayName: (name != null && name.trim().isNotEmpty) ? name : user.displayName);
@@ -1156,11 +1165,11 @@ class AuthService extends ChangeNotifier {
   Future<void> resendExternalVerificationEmail() async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('No active registration session found. Please start again.');
+      throw Exception(tr('No active registration session found. Please start again.', 'Tiada sesi pendaftaran aktif ditemui. Sila mulakan semula.'));
     }
     final secondsLeft = _verificationCooldownSecondsLeft;
     if (secondsLeft > 0) {
-      throw Exception('Please wait $secondsLeft seconds before sending another email.');
+      throw Exception(tr('Please wait $secondsLeft seconds before sending another email.', 'Sila tunggu $secondsLeft saat sebelum menghantar e-mel lain.'));
     }
     final name = _userProfile?.displayName;
     await _sendVerificationEmail(user, displayName: (name != null && name.trim().isNotEmpty) ? name : user.displayName);
@@ -1179,14 +1188,14 @@ class AuthService extends ChangeNotifier {
         // Most often: the visitor opened a "Use a different email" link,
         // which ends every existing session for security.
         await _signOutWithNotice(_pendingNewEmail != null
-            ? 'Your email address was updated. Please sign in again with ${_pendingNewEmail!}.'
-            : 'Your sign-in session has ended. Please sign in again. '
-                'If you just changed your email address, use the new one.');
+            ? tr('Your email address was updated. Please sign in again with ${_pendingNewEmail!}.', 'Alamat e-mel anda telah dikemas kini. Sila log masuk semula dengan ${_pendingNewEmail!}.')
+            : tr('Your sign-in session has ended. Please sign in again. '
+                'If you just changed your email address, use the new one.', 'Sesi log masuk anda telah tamat. Sila log masuk semula. Jika anda baru menukar alamat e-mel, gunakan e-mel yang baharu.'));
         return false;
       }
       throw Exception(error.code == 'network-request-failed'
-          ? 'No internet connection. Please check your connection and try again.'
-          : (error.message ?? 'Could not check your verification status (${error.code}).'));
+          ? tr('No internet connection. Please check your connection and try again.', 'Tiada sambungan internet. Sila semak sambungan anda dan cuba lagi.')
+          : (error.message ?? tr('Could not check your verification status (${error.code}).', 'Status pengesahan anda tidak dapat disemak (${error.code}).')));
     }
     final refreshedUser = _auth.currentUser!;
 
@@ -1247,7 +1256,7 @@ class AuthService extends ChangeNotifier {
     final normalizedEmail = email.trim().toLowerCase();
 
     if (normalizedEmail.isEmpty) {
-      throw Exception('Please enter your email address.');
+      throw Exception(tr('Please enter your email address.', 'Sila masukkan alamat e-mel anda.'));
     }
 
     try {
@@ -1255,13 +1264,13 @@ class AuthService extends ChangeNotifier {
     } on FirebaseAuthException catch (error) {
       switch (error.code) {
         case 'invalid-email':
-          throw Exception('That does not look like a valid email address.');
+          throw Exception(tr('That does not look like a valid email address.', 'Alamat e-mel itu nampaknya tidak sah.'));
         case 'user-not-found':
-          throw Exception('No UMSQuest account was found for that email address.');
+          throw Exception(tr('No UMSQuest account was found for that email address.', 'Tiada akaun UMSQuest ditemui untuk alamat e-mel itu.'));
         case 'too-many-requests':
-          throw Exception('Too many attempts. Please wait a few minutes before trying again.');
+          throw Exception(tr('Too many attempts. Please wait a few minutes before trying again.', 'Terlalu banyak cubaan. Sila tunggu beberapa minit sebelum mencuba lagi.'));
         default:
-          throw Exception(error.message ?? 'Unable to send the password reset email.');
+          throw Exception(error.message ?? tr('Unable to send the password reset email.', 'E-mel tetapan semula kata laluan tidak dapat dihantar.'));
       }
     }
   }
@@ -1282,7 +1291,7 @@ class AuthService extends ChangeNotifier {
 
     final idToken = account.authentication.idToken;
     if (idToken == null) {
-      throw Exception('Unable to sign in with Google: no ID token was returned.');
+      throw Exception(tr('Unable to sign in with Google: no ID token was returned.', 'Tidak dapat log masuk dengan Google: tiada token ID diterima.'));
     }
 
     final credential = GoogleAuthProvider.credential(idToken: idToken);
@@ -1306,20 +1315,20 @@ class AuthService extends ChangeNotifier {
   String _explainGoogleSignInError(Object error) {
     if (error is GoogleSignInException) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
-        return 'Sign-in was cancelled.';
+        return tr('Sign-in was cancelled.', 'Log masuk telah dibatalkan.');
       }
-      return error.description ?? 'Unable to sign in with Google. Please try again.';
+      return error.description ?? tr('Unable to sign in with Google. Please try again.', 'Tidak dapat log masuk dengan Google. Sila cuba lagi.');
     }
 
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'account-exists-with-different-credential':
-          return 'An account already exists with this email using a different sign-in method. '
-              'Please sign in with your email and password instead.';
+          return tr('An account already exists with this email using a different sign-in method. '
+              'Please sign in with your email and password instead.', 'Akaun dengan e-mel ini sudah wujud menggunakan kaedah log masuk lain. Sila log masuk dengan e-mel dan kata laluan anda.');
         case 'network-request-failed':
-          return 'Network error while contacting Google. Please check your connection and try again.';
+          return tr('Network error while contacting Google. Please check your connection and try again.', 'Ralat rangkaian semasa menghubungi Google. Sila semak sambungan anda dan cuba lagi.');
         default:
-          return error.message ?? 'Unable to sign in with Google. Please try again.';
+          return error.message ?? tr('Unable to sign in with Google. Please try again.', 'Tidak dapat log masuk dengan Google. Sila cuba lagi.');
       }
     }
 
@@ -1363,7 +1372,7 @@ class AuthService extends ChangeNotifier {
       } on _GoogleLinkNeeded catch (need) {
         final email = need.email?.trim().toLowerCase();
         if (email != null && email.endsWith('@iluv.ums.edu.my')) {
-          throw Exception('This is a UMS student email. Please sign in using your UMS student email and password.');
+          throw Exception(tr('This is a UMS student email. Please sign in using your UMS student email and password.', 'Ini ialah e-mel pelajar UMS. Sila log masuk menggunakan e-mel pelajar UMS dan kata laluan anda.'));
         }
         _pendingLinkCredential = need.credential;
         _pendingLinkEmail = email;
@@ -1379,7 +1388,7 @@ class AuthService extends ChangeNotifier {
       // UMS email somehow signs in with Google.
       if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
         await _auth.signOut();
-        throw Exception('This is a UMS student email. Please register or sign in using the UMS Student option instead.');
+        throw Exception(tr('This is a UMS student email. Please register or sign in using the UMS Student option instead.', 'Ini ialah e-mel pelajar UMS. Sila daftar atau log masuk menggunakan pilihan Pelajar UMS.'));
       }
 
       UserProfile? profile;
@@ -1390,7 +1399,7 @@ class AuthService extends ChangeNotifier {
         // account on a failed read.
         debugPrint('Could not read the profile after Google sign-in: $error');
         await _auth.signOut();
-        throw Exception('Could not load your UMSQuest account. Please check your connection and try again.');
+        throw Exception(tr('Could not load your UMSQuest account. Please check your connection and try again.', 'Akaun UMSQuest anda tidak dapat dimuatkan. Sila semak sambungan anda dan cuba lagi.'));
       }
 
       if (await _enforceAccountStatus(user.uid, profile)) {
@@ -1500,17 +1509,17 @@ class AuthService extends ChangeNotifier {
   Future<void> completeAccountSetupAsVisitor() async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('Your session has ended. Please sign in again.');
+      throw Exception(tr('Your session has ended. Please sign in again.', 'Sesi anda telah tamat. Sila log masuk semula.'));
     }
     if ((user.email ?? '').toLowerCase().endsWith('@iluv.ums.edu.my')) {
-      throw Exception('This is a UMS student email. Please use the UMS Student option instead.');
+      throw Exception(tr('This is a UMS student email. Please use the UMS Student option instead.', 'Ini ialah e-mel pelajar UMS. Sila gunakan pilihan Pelajar UMS.'));
     }
 
     final UserProfile? existing;
     try {
       existing = await _getUserProfile(user.uid);
     } catch (_) {
-      throw Exception('Could not reach UMSQuest. Please check your connection and try again.');
+      throw Exception(tr('Could not reach UMSQuest. Please check your connection and try again.', 'UMSQuest tidak dapat dihubungi. Sila semak sambungan anda dan cuba lagi.'));
     }
 
     final profile = existing ?? await _createVisitorProfileFor(user);
@@ -1548,11 +1557,11 @@ class AuthService extends ChangeNotifier {
         switch (error.code) {
           case 'operation-not-allowed':
           case 'admin-restricted-operation':
-            throw Exception('Guest play is not switched on yet. Please create an account instead.');
+            throw Exception(tr('Guest play is not switched on yet. Please create an account instead.', 'Main sebagai tetamu belum dibuka. Sila buat akaun.'));
           case 'network-request-failed':
-            throw Exception('No internet connection. Please check your connection and try again.');
+            throw Exception(tr('No internet connection. Please check your connection and try again.', 'Tiada sambungan internet. Sila semak sambungan anda dan cuba lagi.'));
           default:
-            throw Exception(error.message ?? 'Could not start a guest session (${error.code}).');
+            throw Exception(error.message ?? tr('Could not start a guest session (${error.code}).', 'Sesi tetamu tidak dapat dimulakan (${error.code}).'));
         }
       }
       final user = credential.user!;
@@ -1628,7 +1637,7 @@ class AuthService extends ChangeNotifier {
   User _requireGuest() {
     final user = _auth.currentUser;
     if (user == null || !user.isAnonymous) {
-      throw Exception('You are not playing as a guest.');
+      throw Exception(tr('You are not playing as a guest.', 'Anda tidak bermain sebagai tetamu.'));
     }
     return user;
   }
@@ -1654,11 +1663,11 @@ class AuthService extends ChangeNotifier {
         googleEmail = account.email.toLowerCase();
         if (googleEmail.endsWith('@iluv.ums.edu.my')) {
           await _signOutOfGooglePicker();
-          throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+          throw Exception(tr('This is a UMS student email. A guest can be saved as a Campus Visitor only.', 'Ini ialah e-mel pelajar UMS. Tetamu hanya boleh disimpan sebagai Pelawat Kampus.'));
         }
         final idToken = account.authentication.idToken;
         if (idToken == null) {
-          throw Exception('Unable to sign in with Google: no ID token was returned.');
+          throw Exception(tr('Unable to sign in with Google: no ID token was returned.', 'Tidak dapat log masuk dengan Google: tiada token ID diterima.'));
         }
         await user.linkWithCredential(GoogleAuthProvider.credential(idToken: idToken));
       }
@@ -1677,7 +1686,7 @@ class AuthService extends ChangeNotifier {
         case 'cancelled-popup-request':
           return const GuestSaveResult(GuestSaveOutcome.cancelled);
         case 'popup-blocked':
-          throw Exception('Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.');
+          throw Exception(tr('Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.', 'Pelayar anda menyekat tetingkap log masuk Google. Benarkan tetingkap timbul untuk laman ini, kemudian cuba lagi.'));
         default:
           throw Exception(_explainGoogleSignInError(error));
       }
@@ -1689,7 +1698,7 @@ class AuthService extends ChangeNotifier {
       try {
         await linked.unlink('google.com');
       } catch (_) {}
-      throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+      throw Exception(tr('This is a UMS student email. A guest can be saved as a Campus Visitor only.', 'Ini ialah e-mel pelajar UMS. Tetamu hanya boleh disimpan sebagai Pelawat Kampus.'));
     }
 
     final profile = _userProfile;
@@ -1705,8 +1714,11 @@ class AuthService extends ChangeNotifier {
     }
     _currentUser = linked;
     _accountNotice = (
-      'Progress saved',
-      'Your guest progress is now saved to your Google account. Sign in with Google on any device to keep playing.',
+      tr('Progress saved', 'Kemajuan disimpan'),
+      tr(
+        'Your guest progress is now saved to your Google account. Sign in with Google on any device to keep playing.',
+        'Kemajuan tetamu anda kini disimpan dalam akaun Google anda. Log masuk dengan Google pada mana-mana peranti untuk terus bermain.',
+      ),
     );
     notifyListeners();
     return const GuestSaveResult(GuestSaveOutcome.saved);
@@ -1724,12 +1736,12 @@ class AuthService extends ChangeNotifier {
     final name = displayName.trim();
     final normalizedEmail = email.trim().toLowerCase();
 
-    if (name.isEmpty) throw Exception('Please enter your full name.');
-    if (normalizedEmail.isEmpty) throw Exception('Please enter your email address.');
+    if (name.isEmpty) throw Exception(tr('Please enter your full name.', 'Sila masukkan nama penuh anda.'));
+    if (normalizedEmail.isEmpty) throw Exception(tr('Please enter your email address.', 'Sila masukkan alamat e-mel anda.'));
     if (normalizedEmail.endsWith('@iluv.ums.edu.my')) {
-      throw Exception('This is a UMS student email. A guest can be saved as a Campus Visitor only.');
+      throw Exception(tr('This is a UMS student email. A guest can be saved as a Campus Visitor only.', 'Ini ialah e-mel pelajar UMS. Tetamu hanya boleh disimpan sebagai Pelawat Kampus.'));
     }
-    if (password.length < 6) throw Exception('Password must be at least 6 characters.');
+    if (password.length < 6) throw Exception(tr('Password must be at least 6 characters.', 'Kata laluan mestilah sekurang-kurangnya 6 aksara.'));
 
     try {
       await user.linkWithCredential(EmailAuthProvider.credential(email: normalizedEmail, password: password));
@@ -1762,11 +1774,16 @@ class AuthService extends ChangeNotifier {
     }
     _verifyBannerDismissed = false;
     _accountNotice = (
-      'Progress saved',
+      tr('Progress saved', 'Kemajuan disimpan'),
       emailWarning == null
-          ? 'Your guest progress is now saved to $normalizedEmail. We sent you a verification email; '
-              'you can keep playing while you verify.'
-          : 'Your guest progress is now saved to $normalizedEmail. $emailWarning',
+          ? tr(
+              'Your guest progress is now saved to $normalizedEmail. We sent you a verification email; '
+                  'you can keep playing while you verify.',
+              'Kemajuan tetamu anda kini disimpan ke $normalizedEmail. Kami telah menghantar e-mel pengesahan kepada anda; '
+                  'anda boleh terus bermain sementara menunggu pengesahan.',
+            )
+          : tr('Your guest progress is now saved to $normalizedEmail. $emailWarning',
+              'Kemajuan tetamu anda kini disimpan ke $normalizedEmail. $emailWarning'),
     );
     notifyListeners();
     return const GuestSaveResult(GuestSaveOutcome.saved);
@@ -1790,7 +1807,10 @@ class AuthService extends ChangeNotifier {
     try {
       await login(email, password);
     } catch (error) {
-      _authNotice = '${error.toString().replaceFirst('Exception: ', '')} You can sign in to $email below.';
+      _authNotice = tr(
+        '${error.toString().replaceFirst('Exception: ', '')} You can sign in to $email below.',
+        '${error.toString().replaceFirst('Exception: ', '')} Anda boleh log masuk ke $email di bawah.',
+      );
       notifyListeners();
     }
     return null;
@@ -1820,7 +1840,7 @@ class AuthService extends ChangeNotifier {
   Future<void> linkPendingGoogleWithPassword({required String email, required String password}) async {
     final normalizedEmail = (_pendingLinkEmail ?? email).trim().toLowerCase();
     if (normalizedEmail.isEmpty || password.isEmpty) {
-      throw Exception('Please enter your email and password.');
+      throw Exception(tr('Please enter your email and password.', 'Sila masukkan e-mel dan kata laluan anda.'));
     }
 
     final UserCredential credential;
@@ -1847,8 +1867,11 @@ class AuthService extends ChangeNotifier {
       }
       await user.reload();
       notice = (
-        'Google connected',
-        'You can now sign in to this UMSQuest account with Google or with your email and password.',
+        tr('Google connected', 'Google disambungkan'),
+        tr(
+          'You can now sign in to this UMSQuest account with Google or with your email and password.',
+          'Kini anda boleh log masuk ke akaun UMSQuest ini dengan Google atau dengan e-mel dan kata laluan anda.',
+        ),
       );
     } on FirebaseAuthException catch (error) {
       _logAuthError('linkWithCredential (Google)', error);
@@ -1857,23 +1880,23 @@ class AuthService extends ChangeNotifier {
           break;
         case 'credential-already-in-use':
           notice = (
-            'Google not connected',
-            'That Google account is already used by a different UMSQuest account, so it could not be '
-                'added to this one. You are signed in with your email and password.',
+            tr('Google not connected', 'Google tidak disambungkan'),
+            tr('That Google account is already used by a different UMSQuest account, so it could not be '
+                'added to this one. You are signed in with your email and password.', 'Akaun Google itu sudah digunakan oleh akaun UMSQuest lain, jadi ia tidak dapat ditambah pada akaun ini. Anda telah log masuk dengan e-mel dan kata laluan anda.'),
           );
         case 'popup-closed-by-user':
         case 'cancelled-popup-request':
         case 'popup-blocked':
           notice = (
-            'Google not connected',
-            'The Google window was closed or blocked, so Google was not connected. You are signed in '
-                'with your email and password. Sign out and choose Continue with Google to try again.',
+            tr('Google not connected', 'Google tidak disambungkan'),
+            tr('The Google window was closed or blocked, so Google was not connected. You are signed in '
+                'with your email and password. Sign out and choose Continue with Google to try again.', 'Tetingkap Google telah ditutup atau disekat, jadi Google tidak disambungkan. Anda telah log masuk dengan e-mel dan kata laluan anda. Log keluar dan pilih Teruskan dengan Google untuk mencuba lagi.'),
           );
         default:
           notice = (
-            'Google not connected',
-            'You are signed in with your email and password, but Google could not be connected '
-                '(${error.code}). Sign out and choose Continue with Google to try again.',
+            tr('Google not connected', 'Google tidak disambungkan'),
+            tr('You are signed in with your email and password, but Google could not be connected '
+                '(${error.code}). Sign out and choose Continue with Google to try again.', 'Anda telah log masuk dengan e-mel dan kata laluan anda, tetapi Google tidak dapat disambungkan (${error.code}). Log keluar dan pilih Teruskan dengan Google untuk mencuba lagi.'),
           );
       }
     }
@@ -1909,26 +1932,26 @@ class AuthService extends ChangeNotifier {
       case 'invalid-login-credentials':
       case 'wrong-password':
       case 'user-not-found':
-        return 'Wrong email or password. If you signed up with Google, use Continue with Google instead.';
+        return tr('Wrong email or password. If you signed up with Google, use Continue with Google instead.', 'E-mel atau kata laluan salah. Jika anda mendaftar dengan Google, gunakan Teruskan dengan Google.');
       case 'invalid-email':
-        return 'That does not look like a valid email address.';
+        return tr('That does not look like a valid email address.', 'Alamat e-mel itu nampaknya tidak sah.');
       case 'user-disabled':
-        return 'This account has been disabled. Please contact the UMSQuest team.';
+        return tr('This account has been disabled. Please contact the UMSQuest team.', 'Akaun ini telah dinyahdayakan. Sila hubungi pasukan UMSQuest.');
       case 'too-many-requests':
-        return 'Too many attempts. Please wait a few minutes, or use Forgot Password.';
+        return tr('Too many attempts. Please wait a few minutes, or use Forgot Password.', 'Terlalu banyak cubaan. Sila tunggu beberapa minit, atau gunakan Lupa Kata Laluan.');
       case 'network-request-failed':
-        return 'No internet connection. Please check your connection and try again.';
+        return tr('No internet connection. Please check your connection and try again.', 'Tiada sambungan internet. Sila semak sambungan anda dan cuba lagi.');
       case 'channel-error':
-        return 'Please enter your email and password.';
+        return tr('Please enter your email and password.', 'Sila masukkan e-mel dan kata laluan anda.');
       default:
-        return error.message ?? 'Unable to sign in (${error.code}).';
+        return error.message ?? tr('Unable to sign in (${error.code}).', 'Tidak dapat log masuk (${error.code}).');
     }
   }
 
   Future<void> login(String email, String password) async {
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.isEmpty || password.isEmpty) {
-      throw Exception('Please enter your email and password.');
+      throw Exception(tr('Please enter your email and password.', 'Sila masukkan e-mel dan kata laluan anda.'));
     }
 
     final UserCredential credential;
@@ -2048,11 +2071,11 @@ class AuthService extends ChangeNotifier {
     final user = _auth.currentUser;
     final profile = _userProfile;
     if (user == null || profile == null) {
-      throw Exception('You need to be signed in to update your profile.');
+      throw Exception(tr('You need to be signed in to update your profile.', 'Anda perlu log masuk untuk mengemas kini profil anda.'));
     }
 
     if (displayName != null && displayName.trim().isEmpty) {
-      throw Exception('Display name cannot be empty.');
+      throw Exception(tr('Display name cannot be empty.', 'Nama paparan tidak boleh kosong.'));
     }
 
     final trimmedName = displayName?.trim();
@@ -2091,6 +2114,17 @@ class AuthService extends ChangeNotifier {
       profileVisibility: profileVisibility,
     );
     notifyListeners();
+
+    // Best effort, like the frame and banner mirrors below: the leaderboard
+    // entry (readable by every signed-in player) follows the new
+    // visibility now. Guests have no entry.
+    if (profileVisibility != null && profileVisibility != profile.profileVisibility && !isGuest) {
+      try {
+        await LeaderboardService().applyVisibility(user.uid, visibility: profileVisibility, bio: _userProfile?.bio);
+      } catch (_) {
+        // No entry yet, or offline: the next stats sync writes it.
+      }
+    }
   }
 
   /// Wears a claimed Profile Frame reward (or takes it off with null).
@@ -2100,7 +2134,7 @@ class AuthService extends ChangeNotifier {
     final user = _auth.currentUser;
     final profile = _userProfile;
     if (user == null || profile == null) {
-      throw Exception('You need to be signed in to do this.');
+      throw Exception(tr('You need to be signed in to do this.', 'Anda perlu log masuk untuk melakukan ini.'));
     }
 
     try {
@@ -2130,18 +2164,64 @@ class AuthService extends ChangeNotifier {
   /// ProfileBannerService); its version is saved on the profile and
   /// mirrored to the leaderboard entry, so the popup knows to show it.
   /// Guests can't have one (the rules keep them out, like the leaderboard).
+  /// One-time clean-up for photos saved before stripPhotoMetadata existed
+  /// (December 2026): they may still carry the camera's GPS position, and
+  /// the profile photo and banner are readable by every signed-in player.
+  /// Re-saves each one without its metadata, only if it has any. Runs once
+  /// per player on this device (a shared_preferences flag); a failure
+  /// (offline, maintenance) leaves the flag unset, so it tries again next
+  /// time. Called by the dashboard before it syncs the leaderboard entry,
+  /// so the entry picks up the clean photo in the same visit.
+  Future<void> cleanPhotoMetadataOnce() async {
+    final user = _auth.currentUser;
+    final profile = _userProfile;
+    if (user == null || profile == null) return;
+    final key = 'photoMetadataCleaned_v1_${user.uid}';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(key) ?? false) return;
+
+      final photo = profile.photoBase64;
+      if (photo != null && photo.isNotEmpty) {
+        final clean = _withoutMetadata(base64Decode(photo));
+        if (clean != null) await updateProfile(photoBase64: base64Encode(clean));
+      }
+
+      if (profile.bannerVersion != null && !isGuest) {
+        final banner = await ProfileBannerService.instance.readStored(user.uid);
+        final clean = banner == null ? null : _withoutMetadata(banner);
+        if (clean != null) await setProfileBanner(clean);
+      }
+
+      await prefs.setBool(key, true);
+    } catch (error) {
+      debugPrint('Photo metadata clean-up will retry next time: $error');
+    }
+  }
+
+  /// [bytes] without metadata, or null when there was none to remove (or
+  /// the picture can't be read, so there's nothing this can fix).
+  static Uint8List? _withoutMetadata(Uint8List bytes) {
+    try {
+      final clean = stripPhotoMetadata(bytes);
+      return listEquals(clean, bytes) ? null : clean;
+    } on StateError {
+      return null;
+    }
+  }
+
   Future<void> setProfileBanner(Uint8List? bytes) async {
     final user = _auth.currentUser;
     final profile = _userProfile;
     if (user == null || profile == null) {
-      throw Exception('You need to be signed in to do this.');
+      throw Exception(tr('You need to be signed in to do this.', 'Anda perlu log masuk untuk melakukan ini.'));
     }
     if (isGuest) {
-      throw Exception('Save your progress first to add a banner.');
+      throw Exception(tr('Save your progress first to add a banner.', 'Simpan kemajuan anda dahulu untuk menambah sepanduk.'));
     }
     // base64 makes 3 bytes into 4 characters.
     if (bytes != null && (bytes.length + 2) ~/ 3 * 4 > ProfileBannerService.maxBase64Length) {
-      throw Exception('That picture is too big for a banner. Please choose a smaller one.');
+      throw Exception(tr('That picture is too big for a banner. Please choose a smaller one.', 'Gambar itu terlalu besar untuk sepanduk. Sila pilih gambar yang lebih kecil.'));
     }
 
     final banners = ProfileBannerService.instance;
@@ -2178,7 +2258,7 @@ class AuthService extends ChangeNotifier {
     final user = _auth.currentUser;
     final profile = _userProfile;
     if (user == null || profile == null) {
-      throw Exception('You need to be signed in to do this.');
+      throw Exception(tr('You need to be signed in to do this.', 'Anda perlu log masuk untuk melakukan ini.'));
     }
 
     try {
@@ -2202,7 +2282,7 @@ class AuthService extends ChangeNotifier {
   Future<void> reauthenticateWithPassword(String currentPassword) async {
     final user = _auth.currentUser;
     if (user == null || user.email == null) {
-      throw Exception('You need to be signed in to do this.');
+      throw Exception(tr('You need to be signed in to do this.', 'Anda perlu log masuk untuk melakukan ini.'));
     }
 
     try {
@@ -2216,11 +2296,11 @@ class AuthService extends ChangeNotifier {
       switch (error.code) {
         case 'wrong-password':
         case 'invalid-credential':
-          throw Exception('Your current password is incorrect.');
+          throw Exception(tr('Your current password is incorrect.', 'Kata laluan semasa anda tidak betul.'));
         case 'too-many-requests':
-          throw Exception('Too many attempts. Please wait a few minutes before trying again.');
+          throw Exception(tr('Too many attempts. Please wait a few minutes before trying again.', 'Terlalu banyak cubaan. Sila tunggu beberapa minit sebelum mencuba lagi.'));
         default:
-          throw Exception(error.message ?? 'Could not verify your current password.');
+          throw Exception(error.message ?? tr('Could not verify your current password.', 'Kata laluan semasa anda tidak dapat disahkan.'));
       }
     }
   }
@@ -2232,16 +2312,16 @@ class AuthService extends ChangeNotifier {
   Future<void> updatePassword(String newPassword) async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('You need to be signed in to change your password.');
+      throw Exception(tr('You need to be signed in to change your password.', 'Anda perlu log masuk untuk menukar kata laluan anda.'));
     }
     if (newPassword.length < 6) {
-      throw Exception('New password must be at least 6 characters.');
+      throw Exception(tr('New password must be at least 6 characters.', 'Kata laluan baharu mestilah sekurang-kurangnya 6 aksara.'));
     }
 
     try {
       await user.updatePassword(newPassword);
     } on FirebaseAuthException catch (error) {
-      throw Exception(error.message ?? 'Could not update your password.');
+      throw Exception(error.message ?? tr('Could not update your password.', 'Kata laluan anda tidak dapat dikemas kini.'));
     }
   }
 

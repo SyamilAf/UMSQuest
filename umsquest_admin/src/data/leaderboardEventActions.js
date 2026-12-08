@@ -1,5 +1,6 @@
 import { deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
+import { msForCreate, msForUpdate } from './translations';
 
 function slugify(name) {
   const slug = name
@@ -24,8 +25,10 @@ async function uniqueEventId(name) {
  * Creates or updates an event. fields: everything from the form, with
  * startAt/endAt as Timestamps and null for prize fields that don't apply.
  * status: 'draft' | 'published' | undefined (unchanged).
+ * ms: the Malay { name, description } (cleaned), or null for none. Always
+ * editable, like the name, even after the event ends.
  */
-export async function saveEvent({ id, fields, status, adminId }) {
+export async function saveEvent({ id, fields, ms = null, status, adminId }) {
   const clean = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v === null ? deleteField() : v]));
   const stamp = { updatedAt: serverTimestamp(), updatedBy: adminId ?? null };
 
@@ -34,6 +37,7 @@ export async function saveEvent({ id, fields, status, adminId }) {
     const created = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null));
     await setDoc(doc(db, 'leaderboardEvents', newId), {
       ...created,
+      ...msForCreate(ms),
       status: status ?? 'draft',
       finalized: false,
       season: 1,
@@ -45,7 +49,7 @@ export async function saveEvent({ id, fields, status, adminId }) {
     return newId;
   }
 
-  await updateDoc(doc(db, 'leaderboardEvents', id), { ...clean, ...(status ? { status } : {}), ...stamp });
+  await updateDoc(doc(db, 'leaderboardEvents', id), { ...clean, ...msForUpdate(ms), ...(status ? { status } : {}), ...stamp });
   return id;
 }
 

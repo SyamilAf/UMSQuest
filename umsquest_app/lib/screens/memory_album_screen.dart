@@ -9,30 +9,31 @@ import '../widgets/preparing_photo.dart';
 import '../widgets/game_header.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/game_progress_bar.dart';
+import '../utils/app_dates.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-String _shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+String _shortDate(DateTime d) => AppDates.dayMonthYear(d);
 
 /// Asks for an optional caption. Returns null if cancelled.
-Future<String?> askForCaption(BuildContext context, {String initial = '', String title = 'Add a caption'}) {
+Future<String?> askForCaption(BuildContext context, {String initial = '', String? title}) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       scrollable: true,
-      title: Text(title),
+      title: Text(title ?? tr('Add a caption', 'Tambah kapsyen')),
       content: TextField(
         controller: controller,
         autofocus: true,
         maxLength: 120,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: 'Optional'),
+        decoration: InputDecoration(hintText: tr('Optional', 'Pilihan')),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(controller.text), child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('Cancel', 'Batal'))),
+        TextButton(onPressed: () => Navigator.of(dialogContext).pop(controller.text), child: Text(tr('Save', 'Simpan'))),
       ],
     ),
   );
@@ -78,7 +79,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
         _photos = results[1] as List<MemoryPhoto>;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load your album. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load your album. ${friendlyError(error)}', 'Album anda tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -93,7 +94,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null || _adding) return;
     if (_photos.length >= _capacity) {
-      _showMessage('Your album is full. Delete a photo to make room.');
+      _showMessage(tr('Your album is full. Delete a photo to make room.', 'Album anda sudah penuh. Padam foto untuk memberi ruang.'));
       return;
     }
 
@@ -105,12 +106,12 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
           children: [
             ListTile(
               leading: const AppIcon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: Text(tr('Take a photo', 'Ambil foto')),
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const AppIcon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(tr('Choose from gallery', 'Pilih dari galeri')),
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
           ],
@@ -123,7 +124,9 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
     try {
       file = await ImagePicker().pickImage(source: source, maxWidth: albumPickEdge, maxHeight: albumPickEdge, imageQuality: 90);
     } catch (error) {
-      _showMessage('Could not open ${source == ImageSource.camera ? 'the camera' : 'your gallery'}. ${friendlyError(error)}');
+      _showMessage(source == ImageSource.camera
+          ? tr('Could not open the camera. ${friendlyError(error)}', 'Kamera tidak dapat dibuka. ${friendlyError(error)}')
+          : tr('Could not open your gallery. ${friendlyError(error)}', 'Galeri anda tidak dapat dibuka. ${friendlyError(error)}'));
       return;
     }
     if (file == null || !mounted) return;
@@ -144,11 +147,11 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
         ),
       );
       if (mounted) setState(() => _photos = [photo, ..._photos]);
-      _showMessage('Added to your album.');
+      _showMessage(tr('Added to your album.', 'Ditambah ke album anda.'));
     } on StateError catch (error) {
       _showMessage(error.message);
     } catch (error) {
-      _showMessage('Could not add the photo. ${friendlyError(error)}');
+      _showMessage(tr('Could not add the photo. ${friendlyError(error)}', 'Foto tidak dapat ditambah. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _adding = false);
     }
@@ -171,12 +174,12 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Memory Album',
+            title: tr('Memory Album', 'Album Kenangan'),
             onBack: () => Navigator.of(context).pop(),
-            subtitle: _loading ? null : '${_photos.length} of $_capacity photos',
+            subtitle: _loading ? null : tr('${_photos.length} of $_capacity photos', '${_photos.length} daripada $_capacity foto'),
             trailing: _capacity > 0
                 ? IconButton(
-                    tooltip: 'Add a photo',
+                    tooltip: tr('Add a photo', 'Tambah foto'),
                     onPressed: _adding || full ? null : _addPhoto,
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: _adding
@@ -192,7 +195,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                 value: _photos.length / _capacity,
                 slim: true,
                 color: full ? colors.warningText : null,
-                semanticsLabel: 'Album space used',
+                semanticsLabel: tr('Album space used', 'Ruang album digunakan'),
               ),
             ),
           Expanded(
@@ -210,7 +213,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(32),
                               child: Text(
-                                'Claim a Memory Album reward to start keeping your quest photos.',
+                                tr('Claim a Memory Album reward to start keeping your quest photos.', 'Tuntut ganjaran Album Kenangan untuk mula menyimpan foto misi anda.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
                               ),
@@ -227,12 +230,12 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                                       AppIcon(Icons.photo_album_outlined, size: 56, color: colors.iconMuted),
                                       const SizedBox(height: 12),
                                       Text(
-                                        'Your album is empty',
+                                        tr('Your album is empty', 'Album anda kosong'),
                                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary),
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        'After you finish a photo challenge, you can save the photo here. You can also add your own.',
+                                        tr('After you finish a photo challenge, you can save the photo here. You can also add your own.', 'Selepas anda menyelesaikan cabaran foto, anda boleh menyimpan foto itu di sini. Anda juga boleh menambah foto anda sendiri.'),
                                         textAlign: TextAlign.center,
                                         style: TextStyle(color: colors.textSecondary, height: 1.4),
                                       ),
@@ -240,7 +243,7 @@ class _MemoryAlbumScreenState extends State<MemoryAlbumScreen> {
                                       ElevatedButton.icon(
                                         onPressed: _adding ? null : _addPhoto,
                                         icon: const AppIcon(Icons.add_a_photo_outlined, color: Colors.white, size: 18),
-                                        label: const Text('Add a photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                                        label: Text(tr('Add a photo', 'Tambah foto'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.brandGreen,
                                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -328,25 +331,16 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
 
   Future<void> _editCaption() async {
     final photo = _photos[_index];
-    final caption = await askForCaption(context, initial: photo.caption, title: 'Caption');
+    final caption = await askForCaption(context, initial: photo.caption, title: tr('Caption', 'Kapsyen'));
     if (caption == null || !mounted) return;
     try {
       await _albumService.updateCaption(photo, caption);
       setState(() {
         _changed = true;
-        _photos[_index] = MemoryPhoto(
-          id: photo.id,
-          userId: photo.userId,
-          questId: photo.questId,
-          questName: photo.questName,
-          locationName: photo.locationName,
-          caption: caption.trim(),
-          takenAt: photo.takenAt,
-          thumb: photo.thumb,
-        );
+        _photos[_index] = photo.copyWith(caption: caption.trim());
       });
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the caption. ${friendlyError(error)}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not save the caption. ${friendlyError(error)}', 'Kapsyen tidak dapat disimpan. ${friendlyError(error)}'))));
     }
   }
 
@@ -356,11 +350,11 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text('Delete this photo?'),
-        content: const Text('It will be removed from your album for good.'),
+        title: Text(tr('Delete this photo?', 'Padam foto ini?')),
+        content: Text(tr('It will be removed from your album for good.', 'Foto ini akan dibuang daripada album anda secara kekal.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Cancel', 'Batal'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(tr('Delete', 'Padam'))),
         ],
       ),
     );
@@ -377,7 +371,7 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
         if (_index >= _photos.length) _index = _photos.length - 1;
       });
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete the photo. ${friendlyError(error)}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not delete the photo. ${friendlyError(error)}', 'Foto tidak dapat dipadam. ${friendlyError(error)}'))));
     }
   }
 
@@ -403,8 +397,8 @@ class _PhotoViewerScreenState extends State<_PhotoViewerScreen> {
           leading: IconButton(icon: const AppIcon(Icons.close), onPressed: () => Navigator.of(context).pop(_changed)),
           title: Text('${_index + 1} / ${_photos.length}', style: const TextStyle(fontSize: 15)),
           actions: [
-            IconButton(tooltip: 'Caption', icon: const AppIcon(Icons.edit_outlined), onPressed: _editCaption),
-            IconButton(tooltip: 'Delete', icon: const AppIcon(Icons.delete_outline), onPressed: _delete),
+            IconButton(tooltip: tr('Caption', 'Kapsyen'), icon: const AppIcon(Icons.edit_outlined), onPressed: _editCaption),
+            IconButton(tooltip: tr('Delete', 'Padam'), icon: const AppIcon(Icons.delete_outline), onPressed: _delete),
           ],
         ),
         body: Column(

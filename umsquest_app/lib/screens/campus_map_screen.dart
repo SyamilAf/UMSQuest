@@ -14,6 +14,7 @@ import '../map/map_pin_rules.dart';
 import '../map/mapbox_points.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
+import '../models/localized_text.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/campus_paths_service.dart';
@@ -22,6 +23,7 @@ import '../services/navigation_rules.dart';
 import '../services/quest_progress_service.dart';
 import '../services/directions_service.dart';
 import '../services/discovery_service.dart';
+import '../services/language_service.dart';
 import '../services/quests_service.dart';
 import '../services/route_options.dart';
 import '../services/shortcut_routes.dart';
@@ -203,6 +205,12 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
   /// Bike rental pins, and whether their badge is the highlighted one.
   final List<_RentalPin> _rentalPins = [];
+
+  // Every pin with its name, so the names can follow a language change
+  // (Settings › Language Preference) without redrawing the pins.
+  final List<_NamedPin> _namedPins = [];
+  String _pinLanguage = AppLanguage.code;
+  bool _pinNamesBusy = false;
   final Map<String, Uint8List> _pinImages = {};
   bool _bikeBadgeShown = false;
   bool _bikeBadgeBusy = false;
@@ -287,7 +295,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     if (location == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That location is no longer on the map.')),
+          SnackBar(content: Text(tr('That location is no longer on the map.', 'Lokasi itu tiada lagi pada peta.'))),
         );
       }
       return;
@@ -350,7 +358,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     try {
       locations = await _locationsService.fetchAllLocations();
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus locations. ${friendlyError(error)}');
+      if (mounted) setState(() => _contentLoadError = tr('Could not load campus locations. ${friendlyError(error)}', 'Lokasi kampus tidak dapat dimuatkan. ${friendlyError(error)}'));
     }
 
     var quests = <CampusQuest>[];
@@ -361,7 +369,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       // left off (shared with the web map, see map_pin_rules.dart).
       quests = questsForMap(quests, isStudent: isStudent);
     } catch (error) {
-      if (mounted) setState(() => _contentLoadError = 'Could not load campus quests. ${friendlyError(error)}');
+      if (mounted) setState(() => _contentLoadError = tr('Could not load campus quests. ${friendlyError(error)}', 'Misi kampus tidak dapat dimuatkan. ${friendlyError(error)}'));
     }
     _mapQuests
       ..clear()
@@ -409,6 +417,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         ),
       );
       _landmarkMarkers[annotation.id] = location;
+      _namedPins.add(_NamedPin(landmarkManager, annotation, () => location.name));
       if (rental) _rentalPins.add(_RentalPin(annotation, location.categoryInfo.icon, style));
       await _addPulse(circleManager, location.point, style);
     }
@@ -420,6 +429,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         _pinOptions(quest.point, await pinImage(questPinIcon(quest.mode), style), quest.name),
       );
       _questMarkers[annotation.id] = quest;
+      _namedPins.add(_NamedPin(questManager, annotation, () => quest.name));
       await _addPulse(circleManager, quest.point, style);
     }
 
@@ -460,6 +470,26 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       }
     } finally {
       _bikeBadgeBusy = false;
+    }
+  }
+
+  /// Puts the names under the pins in the app's current language (one run
+  /// at a time; it catches up if the language changed meanwhile).
+  Future<void> _refreshPinNames() async {
+    if (_pinNamesBusy) return;
+    _pinNamesBusy = true;
+    try {
+      while (mounted && _pinLanguage != AppLanguage.code) {
+        _pinLanguage = AppLanguage.code;
+        for (final pin in _namedPins) {
+          pin.annotation.textField = pin.name();
+          try {
+            await pin.manager.update(pin.annotation);
+          } catch (_) {}
+        }
+      }
+    } finally {
+      _pinNamesBusy = false;
     }
   }
 
@@ -600,8 +630,8 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
       if (!granted) {
         setState(() {
-          _locationNotice = 'Location permission was not granted. '
-              'You can still explore the map, but your position won\'t be shown.';
+          _locationNotice = tr('Location permission was not granted. '
+              'You can still explore the map, but your position won\'t be shown.', 'Kebenaran lokasi tidak diberikan. Anda masih boleh meneroka peta, tetapi kedudukan anda tidak akan dipaparkan.');
         });
         return;
       }
@@ -636,7 +666,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       ).listen(_handlePositionUpdate);
     } catch (error) {
       setState(() {
-        _locationNotice = 'Could not enable your location. ${friendlyError(error)}';
+        _locationNotice = tr('Could not enable your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat dihidupkan. ${friendlyError(error)}');
       });
     } finally {
       if (mounted) {
@@ -781,7 +811,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     }
     if (!mounted) return;
     if (position == null) {
-      setState(() => _locationNotice = 'Turn on location to get directions.');
+      setState(() => _locationNotice = tr('Turn on location to get directions.', 'Hidupkan lokasi untuk mendapatkan arah.'));
       return;
     }
 
@@ -1096,7 +1126,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'Turn on location to get directions.';
+        _locationNotice = tr('Turn on location to get directions.', 'Hidupkan lokasi untuk mendapatkan arah.');
       });
       return;
     }
@@ -1111,7 +1141,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         _routing = false;
         _travelMode = TravelMode.walking;
         _bikeTo = null;
-        _locationNotice = 'No ${mode.routeNoun} found to ${target.name}. Try walking instead.';
+        _locationNotice = tr('No ${mode.routeNoun} found to ${target.name}. Try walking instead.', 'Tiada ${mode.routeNoun} ditemui ke ${target.name}. Cuba berjalan kaki.');
       });
       return;
     }
@@ -1706,7 +1736,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
       if (!granted) {
         setState(() {
-          _locationNotice = 'Turn on location permission to recenter on your position.';
+          _locationNotice = tr('Turn on location permission to recenter on your position.', 'Hidupkan kebenaran lokasi untuk kembali ke kedudukan anda.');
         });
         return;
       }
@@ -1726,7 +1756,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       );
     } catch (error) {
       setState(() {
-        _locationNotice = 'Could not find your location. ${friendlyError(error)}';
+        _locationNotice = tr('Could not find your location. ${friendlyError(error)}', 'Lokasi anda tidak dapat ditemui. ${friendlyError(error)}');
       });
     } finally {
       if (mounted) {
@@ -1746,6 +1776,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     _isDark = isDark;
     if (_bikeBadgeShown != _bikeBadgeWanted) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _refreshBikeBadges());
+    }
+    if (context.watch<LanguageService>().code != _pinLanguage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPinNames());
     }
 
     final nav = _nav;
@@ -1875,7 +1908,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       backgroundColor: colors.cardBackground,
                       foregroundColor: AppColors.brandGreen,
                       onPressed: _showRouteOverview,
-                      tooltip: 'See the whole route',
+                      tooltip: tr('See the whole route', 'Lihat seluruh laluan'),
                       child: const AppIcon(Icons.alt_route_rounded),
                     )
                   : FloatingActionButton(
@@ -1884,7 +1917,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       backgroundColor: colors.cardBackground,
                       foregroundColor: AppColors.brandGreen,
                       onPressed: _toggle3DMode,
-                      tooltip: _is3DMode ? 'Switch to 2D map view' : 'Switch to 3D follow view',
+                      tooltip: _is3DMode ? tr('Switch to 2D map view', 'Tukar ke paparan peta 2D') : tr('Switch to 3D follow view', 'Tukar ke paparan ikut 3D'),
                       child: AppIcon(_is3DMode ? Icons.map_outlined : Icons.view_in_ar),
                     ),
             ),
@@ -1896,7 +1929,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                 backgroundColor: colors.cardBackground,
                 foregroundColor: AppColors.brandGreen,
                 onPressed: _isLocating ? null : _recenterOnUser,
-                tooltip: navigating ? 'Follow me' : 'My location',
+                tooltip: navigating ? tr('Follow me', 'Ikut saya') : tr('My location', 'Lokasi saya'),
                 child: _isLocating
                     ? const SizedBox(
                         width: 20,
@@ -1997,16 +2030,16 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     String title;
     String subtitle;
     if (_routing || route == null || progress == null) {
-      title = 'Head to ${nav.name}';
-      subtitle = 'Finding a ${_travelMode.routeNoun}...';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
+      subtitle = tr('Finding a ${_travelMode.routeNoun}...', 'Mencari ${_travelMode.routeNoun}...');
     } else if (_parkAndWalk) {
-      title = 'You\u2019re close';
-      subtitle = 'Park, then walk';
+      title = tr('You\u2019re close', 'Anda sudah dekat');
+      subtitle = tr('Park, then walk', 'Letak kenderaan, kemudian berjalan');
     } else if (_nearby) {
-      title = playable.isNotEmpty ? 'Quest Nearby!' : 'Almost there!';
-      subtitle = '${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away';
+      title = playable.isNotEmpty ? tr('Quest Nearby!', 'Misi Berdekatan!') : tr('Almost there!', 'Hampir sampai!');
+      subtitle = tr('${nav.name} is ${formatDistance(direct ?? progress.remainingMeters)} away', '${formatDistance(direct ?? progress.remainingMeters)} lagi ke ${nav.name}');
     } else {
-      title = 'Head to ${nav.name}';
+      title = tr('Head to ${nav.name}', 'Menuju ke ${nav.name}');
       subtitle = '${formatDistance(progress.remainingMeters)} • ${formatTravelTime(progress.remainingMeters, route.metersPerSecond)}';
     }
 
@@ -2030,19 +2063,19 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     final playable = nav.playableQuests;
     final String label;
     if (nav.quest != null) {
-      label = 'View Quest';
+      label = tr('View Quest', 'Lihat Misi');
     } else if (playable.length == 1) {
-      label = 'View Quest';
+      label = tr('View Quest', 'Lihat Misi');
     } else if (playable.isNotEmpty) {
-      label = 'View ${playable.length} Quests';
+      label = tr('View ${playable.length} Quests', 'Lihat ${playable.length} Misi');
     } else {
-      label = 'View Place';
+      label = tr('View Place', 'Lihat Tempat');
     }
     return NearbyPlaceCard(
       name: nav.name,
       category: nav.category,
       icon: nav.icon,
-      distance: '${formatDistance(_directMeters ?? 0)} away',
+      distance: tr('${formatDistance(_directMeters ?? 0)} away', '${formatDistance(_directMeters ?? 0)} dari sini'),
       description: nav.description,
       thumb: nav.thumb,
       buttonLabel: label,
@@ -2057,16 +2090,16 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     final xp = playable.fold<int>(0, (sum, q) => sum + q.xpReward);
     final allDone = nav.quests.isNotEmpty && nav.quests.every((q) => q.state == 'completed');
 
-    final opening = discovery.firstTime ? 'You\u2019ve discovered a new place on campus!' : 'You\u2019re at ${nav.name}.';
+    final opening = discovery.firstTime ? tr('You\u2019ve discovered a new place on campus!', 'Anda telah menemui tempat baharu di kampus!') : tr('You\u2019re at ${nav.name}.', 'Anda berada di ${nav.name}.');
     final String follow;
     if (playable.length == 1) {
-      follow = 'A quest is waiting here. Complete it to earn XP, badges and rewards.';
+      follow = tr('A quest is waiting here. Complete it to earn XP, badges and rewards.', 'Satu misi sedang menanti di sini. Selesaikannya untuk meraih XP, lencana dan ganjaran.');
     } else if (playable.isNotEmpty) {
-      follow = '${playable.length} quests are waiting here. Complete them to earn XP, badges and rewards.';
+      follow = tr('${playable.length} quests are waiting here. Complete them to earn XP, badges and rewards.', '${playable.length} misi sedang menanti di sini. Selesaikannya untuk meraih XP, lencana dan ganjaran.');
     } else if (allDone) {
-      follow = 'You\u2019ve completed every quest here. Great exploring!';
+      follow = tr('You\u2019ve completed every quest here. Great exploring!', 'Anda telah menyelesaikan semua misi di sini. Hebat, penjelajah!');
     } else {
-      follow = 'Keep exploring to unlock more quests, badges and rewards.';
+      follow = tr('Keep exploring to unlock more quests, badges and rewards.', 'Teruskan meneroka untuk membuka lebih banyak misi, lencana dan ganjaran.');
     }
 
     return DiscoveryOverlay(
@@ -2075,10 +2108,10 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       thumb: nav.thumb,
       firstTime: discovery.firstTime,
       message: '$opening $follow',
-      rewardText: xp > 0 ? 'Up to +$xp XP here' : null,
+      rewardText: xp > 0 ? tr('Up to +$xp XP here', 'Sehingga +$xp XP di sini') : null,
       primaryLabel: bikeTo != null
-          ? 'Continue by bike to ${bikeTo.name}'
-          : (playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? 'View Quest' : 'View Quests')),
+          ? tr('Continue by bike to ${bikeTo.name}', 'Teruskan dengan basikal ke ${bikeTo.name}')
+          : (playable.isEmpty ? null : (playable.length == 1 || nav.quest != null ? tr('View Quest', 'Lihat Misi') : tr('View Quests', 'Lihat Misi'))),
       onPrimary: bikeTo != null
           // At the bike rental place: cycle on to where the player was going.
           ? () => _startNavigation(bikeTo, mode: TravelMode.cycling)
@@ -2086,13 +2119,22 @@ class _CampusMapScreenState extends State<CampusMapScreen>
               await _endNavigation();
               if (mounted) _openTargetCard(nav);
             },
-      continueLabel: bikeTo != null ? 'Not now' : 'Continue',
+      continueLabel: bikeTo != null ? tr('Not now', 'Bukan sekarang') : tr('Continue', 'Teruskan'),
       onContinue: _endNavigation,
     );
   }
 }
 
 /// A bike rental place's pin, redrawn when its badge changes.
+/// A pin and where its name comes from (the place or quest, in the app's
+/// current language).
+class _NamedPin {
+  _NamedPin(this.manager, this.annotation, this.name);
+  final PointAnnotationManager manager;
+  final PointAnnotation annotation;
+  final String Function() name;
+}
+
 class _RentalPin {
   _RentalPin(this.annotation, this.icon, this.style);
   final PointAnnotation annotation;

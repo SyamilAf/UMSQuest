@@ -2,14 +2,16 @@ import { useRef, useState } from 'react';
 import { GALLERY_MAX } from '../data/locationPhotos';
 import { imageSrc } from '../data/locationsData';
 import { compressCoverImage } from '../utils/image';
+import { BmRef } from './LangBits';
 
 let tempId = 0;
 
 /**
  * Extra photos for a location, shown after the cover in the app.
- * items: [{ id, isNew, thumb, full?, caption }] in display order.
+ * items: [{ id, isNew, thumb, full?, caption, captionMs }] in display order.
+ * lang 'ms': the captions are edited in Bahasa Melayu (English shown above).
  */
-export default function GalleryEditor({ items, onChange, disabled }) {
+export default function GalleryEditor({ items, onChange, disabled, lang = 'en' }) {
   const fileRef = useRef(null);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
@@ -138,14 +140,29 @@ export default function GalleryEditor({ items, onChange, disabled }) {
                   </button>
                 </span>
               </div>
-              <input
-                className="gallery-caption"
-                value={item.caption}
-                maxLength={80}
-                placeholder="Caption (optional)"
-                onChange={(e) => update(index, { caption: e.target.value })}
-                disabled={disabled}
-              />
+              {lang === 'ms' ? (
+                <>
+                  <BmRef text={item.caption} empty="No caption" compact />
+                  <input
+                    className="gallery-caption"
+                    value={item.captionMs ?? ''}
+                    maxLength={80}
+                    placeholder="Kapsyen (pilihan)"
+                    aria-label={`Malay caption for photo ${index + 1}`}
+                    onChange={(e) => update(index, { captionMs: e.target.value })}
+                    disabled={disabled}
+                  />
+                </>
+              ) : (
+                <input
+                  className="gallery-caption"
+                  value={item.caption}
+                  maxLength={80}
+                  placeholder="Caption (optional)"
+                  onChange={(e) => update(index, { caption: e.target.value })}
+                  disabled={disabled}
+                />
+              )}
             </li>
           ))}
         </ol>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'game_button.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// What a screen shows when its content couldn't load (DESIGN.md, "Errors"):
 /// a plain-words message (see friendlyError) and a "Try again" button, in
@@ -32,7 +33,7 @@ class GameErrorState extends StatelessWidget {
             ),
             if (retry != null) ...[
               const SizedBox(height: 12),
-              GameButton.compact(label: 'Try again', icon: Icons.refresh_rounded, onPressed: retry),
+              GameButton.compact(label: tr('Try again', 'Cuba lagi'), icon: Icons.refresh_rounded, onPressed: retry),
             ],
           ],
         ),

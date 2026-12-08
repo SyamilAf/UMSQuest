@@ -19,25 +19,24 @@ import '../widgets/game_header.dart';
 import '../widgets/event_bits.dart' show formatCount;
 import '../widgets/game_empty_state.dart';
 import '../widgets/game_error_state.dart';
+import '../utils/app_dates.dart';
 import '../utils/friendly_error.dart';
 import 'quest_detail_screen.dart';
 import 'quests_screen.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 String formatHistoryTimestamp(DateTime dt) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final date = DateTime(dt.year, dt.month, dt.day);
-  final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-  final minute = dt.minute.toString().padLeft(2, '0');
-  final ampm = dt.hour < 12 ? 'AM' : 'PM';
-  final time = '$hour12:$minute $ampm';
+  final time = AppDates.clock(dt.hour, dt.minute);
 
-  if (date == today) return 'Today, $time';
-  if (date == today.subtract(const Duration(days: 1))) return 'Yesterday, $time';
+  if (date == today) return tr('Today, $time', 'Hari ini, $time');
+  if (date == today.subtract(const Duration(days: 1))) return tr('Yesterday, $time', 'Semalam, $time');
 
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[dt.month - 1]} ${dt.day}, $time';
+  // "Jun 5, 9:00 AM" / "5 Jun, 9:00 PG"
+  return tr('${AppDates.monthShort(dt.month)} ${dt.day}, $time', '${dt.day} ${AppDates.monthShort(dt.month)}, $time');
 }
 
 /// A personal record of quests THIS user has completed and when -- unlike
@@ -102,7 +101,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
         final quest = questsById[progress.questId];
         for (final completion in completionsOf(progress, quest)) {
           entries.add(_HistoryEntry(
-            name: quest?.name ?? progress.questName ?? 'Removed quest',
+            name: quest?.name ?? progress.questName ?? tr('Removed quest', 'Misi telah dibuang'),
             completedAt: completion.completedAt,
             points: completion.points,
             xp: completion.xp,
@@ -124,7 +123,7 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
         _entries = entries;
       });
     } catch (error) {
-      setState(() => _error = 'Could not load your quest history. ${friendlyError(error)}');
+      setState(() => _error = tr('Could not load your quest history. ${friendlyError(error)}', 'Sejarah misi anda tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -138,9 +137,12 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Quest History',
+            title: tr('Quest History', 'Sejarah Misi'),
             onBack: () => Navigator.of(context).pop(),
-            subtitle: '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed · ${formatCount(_stats.totalPoints)} pts earned',
+            subtitle: tr(
+              '${_stats.questsCompletedCount} ${_stats.questsCompletedCount == 1 ? 'quest' : 'quests'} completed · ${formatCount(_stats.totalPoints)} pts earned',
+              '${_stats.questsCompletedCount} misi diselesaikan · ${formatCount(_stats.totalPoints)} mata diperoleh',
+            ),
           ),
           Expanded(
             child: Stack(
@@ -156,9 +158,9 @@ class _QuestHistoryScreenState extends State<QuestHistoryScreen> {
                         ? GameEmptyState(
                             icon: Icons.track_changes_rounded,
                             tone: AppColors.brandGreen,
-                            title: 'No quests completed yet',
-                            message: 'Every quest you finish shows up here, with the XP and points it gave you.',
-                            actionLabel: 'Find a quest',
+                            title: tr('No quests completed yet', 'Belum ada misi diselesaikan'),
+                            message: tr('Every quest you finish shows up here, with the XP and points it gave you.', 'Setiap misi yang anda selesaikan dipaparkan di sini, bersama XP dan mata yang diperoleh.'),
+                            actionLabel: tr('Find a quest', 'Cari misi'),
                             actionIcon: Icons.explore_rounded,
                             onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
@@ -223,8 +225,12 @@ class _HistoryRow extends StatelessWidget {
 
     return ParchmentCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-      semanticLabel: '${entry.name}. Completed ${formatHistoryTimestamp(entry.completedAt)}. '
-          '${entry.xp} XP and ${formatCount(entry.points)} points.${quest != null ? ' Open quest' : ''}',
+      semanticLabel: tr(
+        '${entry.name}. Completed ${formatHistoryTimestamp(entry.completedAt)}. '
+            '${entry.xp} XP and ${formatCount(entry.points)} points.${quest != null ? ' Open quest' : ''}',
+        '${entry.name}. Diselesaikan ${formatHistoryTimestamp(entry.completedAt)}. '
+            '${entry.xp} XP dan ${formatCount(entry.points)} mata.${quest != null ? ' Buka misi' : ''}',
+      ),
       onTap: quest == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuestDetailScreen(quest: quest))),
       child: Row(
         children: [
@@ -296,7 +302,7 @@ class _HistoryRow extends StatelessWidget {
                     GameCoinPill(icon: Icons.bolt_rounded, label: '+${formatCount(entry.xp)} XP', gem: colors.xpGem, ink: colors.xpText, wash: colors.xpBackground),
                     GameCoinPill(
                       icon: Icons.star_rounded,
-                      label: '+${formatCount(entry.points)} pts',
+                      label: tr('+${formatCount(entry.points)} pts', '+${formatCount(entry.points)} mata'),
                       gem: colors.pointsGem,
                       ink: colors.pointsText,
                       wash: colors.pointsBackground,

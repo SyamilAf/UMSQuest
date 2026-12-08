@@ -6,6 +6,8 @@ import { BadgeArt } from '../components/BadgeBits';
 import { EventIcon, PhaseChip, QuestMultiPicker } from '../components/LeaderboardBits';
 import { RewardThumb } from '../components/RewardBits';
 import { saveEvent } from '../data/leaderboardEventActions';
+import { BmRef, LangSwitch } from '../components/LangBits';
+import { cleanMs, text } from '../data/translations';
 import {
   DURATIONS,
   ELIGIBILITY,
@@ -72,6 +74,7 @@ const EMPTY = {
   prizeKind: 'badge',
   prizeBadgeId: '',
   prizeRewardId: '',
+  ms: { name: '', description: '' }, // Bahasa Melayu
 };
 
 /** The event's start and end from the form. */
@@ -89,6 +92,8 @@ function valuesFrom(e, { copy = false } = {}) {
   const v = {
     name: e.name,
     description: e.description,
+    // "Run again" keeps the Malay too.
+    ms: { name: text(e.ms?.name), description: text(e.ms?.description) },
     icon: e.icon,
     type: e.type,
     eligibility: e.eligibility,
@@ -177,6 +182,8 @@ export default function LeaderboardEventFormPage() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
 
   useEffect(() => {
     if (ready || loading) return;
@@ -199,6 +206,8 @@ export default function LeaderboardEventFormPage() {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined, ...(key.startsWith('prize') ? { prize: undefined } : {}) }));
   };
+  const setMs = (key) => (value) => setValues((v) => ({ ...v, ms: { ...v.ms, [key]: value } }));
+  const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(values.ms[f])).length;
   const setDate = (key) => (value) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, dates: undefined }));
@@ -249,6 +258,7 @@ export default function LeaderboardEventFormPage() {
     const errs = validate(values, { publishing, locks, now: Date.now(), start, end });
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) {
+      setLang('en'); // the errors are on the English fields
       setSaveError('Check the highlighted fields.');
       return;
     }
@@ -292,7 +302,7 @@ export default function LeaderboardEventFormPage() {
 
     try {
       const status = mode === 'save' ? undefined : mode;
-      const id = await saveEvent({ id: existing?.id, fields, status, adminId: admin?.uid });
+      const id = await saveEvent({ id: existing?.id, fields, ms: cleanMs(values.ms), status, adminId: admin?.uid });
       navigate(`/leaderboard/events/${id}`, {
         state: { toast: publishing ? 'Published. Players can see it in the app.' : mode === 'draft' ? 'Saved as a draft' : 'Changes saved' },
       });
@@ -339,6 +349,7 @@ export default function LeaderboardEventFormPage() {
           <h2>{isNew ? 'Create Leaderboard' : `Edit ${existing.name}`}</h2>
           {existing && <PhaseChip phase={phase} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       {locks.started && (
@@ -361,6 +372,30 @@ export default function LeaderboardEventFormPage() {
           <div className="form-side">
             <section className="panel form-card">
               <h3 className="form-card-title">Basics</h3>
+              {bm ? (
+                <>
+                  <label className="form-field">
+                    <span>Leaderboard Name</span>
+                    <BmRef text={values.name} />
+                    <input value={values.ms.name} maxLength={NAME_MAX} placeholder="cth. Peneroka EcoCampus" onChange={(e) => setMs('name')(e.target.value)} />
+                  </label>
+                  <label className="form-field">
+                    <span>Description</span>
+                    <BmRef text={values.description} empty="No description in English" />
+                    <textarea
+                      rows={3}
+                      maxLength={DESCRIPTION_MAX}
+                      value={values.ms.description}
+                      placeholder="Tentang apa, dipaparkan kepada pemain dalam aplikasi"
+                      onChange={(e) => setMs('description')(e.target.value)}
+                    />
+                    <small className="form-hint inline">
+                      {values.ms.description.trim().length}/{DESCRIPTION_MAX}
+                    </small>
+                  </label>
+                </>
+              ) : (
+                <>
               <label className="form-field">
                 <span>
                   Leaderboard Name <em>*</em>
@@ -384,6 +419,8 @@ export default function LeaderboardEventFormPage() {
                   </small>
                 )}
               </label>
+                </>
+              )}
               <div className="form-field">
                 <span>Icon</span>
                 <div className="lb-icon-picker">

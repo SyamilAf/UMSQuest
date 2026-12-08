@@ -6,15 +6,35 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 import '../models/campus_location.dart' show decodeBase64Image;
+import '../models/campus_quest.dart';
+import 'quests_service.dart';
 import 'rewards_service.dart';
+import '../models/localized_text.dart';
 
 /// One photo in a player's Memory Album.
 class MemoryPhoto {
   final String id;
   final String userId;
   final String? questId;
-  final String? questName;
-  final String? locationName;
+
+  /// The quest's English name and place, saved with the photo.
+  final String? questNameSaved;
+  final String? locationNameSaved;
+
+  /// The quest as it is now (null when it was deleted or couldn't be read),
+  /// so the album shows its current name in the player's language.
+  final CampusQuest? quest;
+
+  String? get questName => quest?.name ?? questNameSaved;
+
+  /// The quest's place in the player's language, while it's still the
+  /// place the photo was saved with.
+  String? get locationName {
+    final live = quest;
+    if (live != null && live.locationNameEn.trim() == (locationNameSaved ?? '').trim()) return live.locationName;
+    return locationNameSaved;
+  }
+
   final String caption;
   final DateTime takenAt;
   final String thumb;
@@ -25,10 +45,24 @@ class MemoryPhoto {
     required this.takenAt,
     required this.thumb,
     this.questId,
-    this.questName,
-    this.locationName,
+    String? questName,
+    String? locationName,
+    this.quest,
     this.caption = '',
-  });
+  })  : questNameSaved = questName,
+        locationNameSaved = locationName;
+
+  MemoryPhoto copyWith({String? caption, CampusQuest? quest}) => MemoryPhoto(
+        id: id,
+        userId: userId,
+        takenAt: takenAt,
+        thumb: thumb,
+        questId: questId,
+        questName: questNameSaved,
+        locationName: locationNameSaved,
+        quest: quest ?? this.quest,
+        caption: caption ?? this.caption,
+      );
 
   static final Map<String, Uint8List?> _thumbCache = {};
   Uint8List? get thumbBytes => _thumbCache.putIfAbsent(id, () => decodeBase64Image(thumb));
@@ -64,7 +98,9 @@ class _Prepared {
 _Prepared? _preparePhoto(Uint8List source) {
   final decoded = img.decodeImage(source);
   if (decoded == null) return null;
-  final upright = img.bakeOrientation(decoded);
+  // No metadata in the saved copies: package:image would otherwise write
+  // the original EXIF (GPS included) back into each JPEG.
+  final upright = img.bakeOrientation(decoded)..exif = img.ExifData();
 
   img.Image fit(img.Image image, int edge) {
     if (image.width <= edge && image.height <= edge) return image;
@@ -107,10 +143,19 @@ class MemoryAlbumService {
     return capacity;
   }
 
-  /// Newest first.
+  /// Newest first, each linked to its quest as it is now.
   Future<List<MemoryPhoto>> fetchPhotos(String userId) async {
     final snapshot = await _photos.where('userId', isEqualTo: userId).get();
-    final photos = snapshot.docs.map((d) => MemoryPhoto.fromFirestore(d.id, d.data())).toList();
+    var photos = snapshot.docs.map((d) => MemoryPhoto.fromFirestore(d.id, d.data())).toList();
+    if (photos.any((p) => p.questId != null)) {
+      try {
+        // The shared quest list (read once per session for every tab).
+        final quests = {for (final q in await QuestsService().fetchAllQuestsIncludingInactive()) q.id: q};
+        photos = [for (final p in photos) quests[p.questId] == null ? p : p.copyWith(quest: quests[p.questId])];
+      } catch (_) {
+        // The saved names show instead.
+      }
+    }
     photos.sort((a, b) => b.takenAt.compareTo(a.takenAt));
     return photos;
   }
@@ -138,11 +183,11 @@ class MemoryAlbumService {
   }) async {
     final count = (await _photos.where('userId', isEqualTo: userId).count().get()).count ?? 0;
     if (count >= capacity) {
-      throw StateError('Your album is full ($capacity photos). Delete a photo to make room.');
+      throw StateError(tr('Your album is full ($capacity photos). Delete a photo to make room.', 'Album anda sudah penuh ($capacity foto). Padam foto untuk memberi ruang.'));
     }
 
     final prepared = await compute(_preparePhoto, source);
-    if (prepared == null) throw StateError('This photo couldn\'t be read.');
+    if (prepared == null) throw StateError(tr('This photo couldn\'t be read.', 'Foto ini tidak dapat dibaca.'));
 
     final ref = _photos.doc();
     final takenAt = DateTime.now();

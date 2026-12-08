@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'localized_text.dart';
+
 /// A landmark/building on the UMS campus map, backed by Firestore's
 /// `locations` collection. Quests are a separate model/collection
 /// (see CampusQuest) -- this class only covers points of interest
@@ -21,11 +23,36 @@ import 'package:flutter/material.dart';
 /// Up to 12 more photos can sit in the location's gallery (LocationPhoto).
 class CampusLocation {
   final String id;
-  final String name;
+
+  // The English texts, exactly as stored (use these for anything saved or
+  // matched, e.g. the "Bike Rental" tag). The getters below give the
+  // app's language.
+  final String nameEn;
+  final String descriptionEn;
+  final String fullDescriptionEn;
+  final String addressEn;
+  final String openingHoursEn;
+  final List<String> tagsEn;
+
+  /// The location's Bahasa Melayu (translations.ms). Its tags line up with
+  /// the English tags by position.
+  final Map<String, dynamic> ms;
+
+  String get name => AppLanguage.pick(nameEn, ms['name']);
 
   /// The short description (one or two sentences) shown on the map card.
-  final String description;
-  final String fullDescription;
+  String get description => AppLanguage.pick(descriptionEn, ms['description']);
+  String get fullDescription => AppLanguage.pick(fullDescriptionEn, ms['fullDescription']);
+  String get address => AppLanguage.pick(addressEn, ms['address']);
+  String get openingHours => AppLanguage.pick(openingHoursEn, ms['openingHours']);
+
+  /// The tags to show, in the app's language.
+  List<String> get tags {
+    final malay = ms['tags'];
+    if (!AppLanguage.isMalay || malay is! List) return tagsEn;
+    return [for (var i = 0; i < tagsEn.length; i++) AppLanguage.pick(tagsEn[i], i < malay.length ? malay[i] : null)];
+  }
+
   final double latitude;
   final double longitude;
   final String type;
@@ -34,9 +61,6 @@ class CampusLocation {
   /// museum, nature, sports, dining, facilities. Older documents used
   /// 'exploration', which is treated as 'landmark'.
   final String category;
-  final String address;
-  final String openingHours;
-  final List<String> tags;
 
   /// 'active', 'draft' or 'inactive'. Only active locations reach players.
   final String status;
@@ -50,22 +74,28 @@ class CampusLocation {
 
   const CampusLocation({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.latitude,
     required this.longitude,
     required this.type,
     required this.category,
-    this.fullDescription = '',
-    this.address = '',
-    this.openingHours = '',
-    this.tags = const [],
+    String fullDescription = '',
+    String address = '',
+    String openingHours = '',
+    List<String> tags = const [],
     this.status = 'active',
     this.isActive = true,
     this.coverThumb,
     this.hasCoverImage = false,
     this.galleryCount = 0,
-  });
+    this.ms = const {},
+  })  : nameEn = name,
+        descriptionEn = description,
+        fullDescriptionEn = fullDescription,
+        addressEn = address,
+        openingHoursEn = openingHours,
+        tagsEn = tags;
 
   // The Mapbox `point` getter lives in lib/map/mapbox_points.dart
   // (mobile-only), so this model stays free of Mapbox for the web build.
@@ -103,21 +133,22 @@ class CampusLocation {
       coverThumb: data['coverThumb'] as String?,
       hasCoverImage: data['hasCoverImage'] as bool? ?? false,
       galleryCount: (data['galleryCount'] as num?)?.toInt() ?? 0,
+      ms: msOf(data),
     );
   }
 
   Map<String, dynamic> toFirestoreMap() {
     return {
-      'name': name,
-      'description': description,
-      'fullDescription': fullDescription,
+      'name': nameEn,
+      'description': descriptionEn,
+      'fullDescription': fullDescriptionEn,
       'latitude': latitude,
       'longitude': longitude,
       'type': type,
       'category': category,
-      'address': address,
-      'openingHours': openingHours,
-      'tags': tags,
+      'address': addressEn,
+      'openingHours': openingHoursEn,
+      'tags': tagsEn,
       'status': status,
       'isActive': isActive,
       'hasCoverImage': hasCoverImage,
@@ -129,20 +160,24 @@ class CampusLocation {
 /// Display label + icon for each category key used by the admin portal.
 class LocationCategory {
   final String key;
-  final String label;
+  final String labelEn;
+  final String labelMs;
   final IconData icon;
 
-  const LocationCategory(this.key, this.label, this.icon);
+  /// The name in the app's language.
+  String get label => tr(labelEn, labelMs);
+
+  const LocationCategory(this.key, this.labelEn, this.labelMs, this.icon);
 
   static const all = [
-    LocationCategory('landmark', 'Landmark', Icons.account_balance),
-    LocationCategory('cultural', 'Religious & Cultural', Icons.mosque),
-    LocationCategory('academic', 'Academic & Administrative', Icons.school),
-    LocationCategory('museum', 'Museum & Education', Icons.museum),
-    LocationCategory('nature', 'Nature & Outdoor', Icons.park),
-    LocationCategory('sports', 'Sports & Recreation', Icons.sports_soccer),
-    LocationCategory('dining', 'Food & Dining', Icons.restaurant),
-    LocationCategory('facilities', 'Facilities & Services', Icons.business),
+    LocationCategory('landmark', 'Landmark', 'Mercu Tanda', Icons.account_balance),
+    LocationCategory('cultural', 'Religious & Cultural', 'Keagamaan & Budaya', Icons.mosque),
+    LocationCategory('academic', 'Academic & Administrative', 'Akademik & Pentadbiran', Icons.school),
+    LocationCategory('museum', 'Museum & Education', 'Muzium & Pendidikan', Icons.museum),
+    LocationCategory('nature', 'Nature & Outdoor', 'Alam Semula Jadi & Luar', Icons.park),
+    LocationCategory('sports', 'Sports & Recreation', 'Sukan & Rekreasi', Icons.sports_soccer),
+    LocationCategory('dining', 'Food & Dining', 'Makanan & Minuman', Icons.restaurant),
+    LocationCategory('facilities', 'Facilities & Services', 'Kemudahan & Perkhidmatan', Icons.business),
   ];
 
   static LocationCategory of(String key) =>

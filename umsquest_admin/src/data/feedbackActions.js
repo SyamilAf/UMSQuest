@@ -22,12 +22,20 @@ export async function setFeedbackStatus(feedback, status, adminId, { notify = fa
         : status === 'In Progress'
           ? `We're working on your feedback “${quote(feedback.title)}”.`
           : `Your feedback “${quote(feedback.title)}” has been reviewed.`;
+    // Bahasa Melayu for players using the app in Malay (translations.js)
+    const bodyMs =
+      status === 'Resolved'
+        ? `Maklum balas anda “${quote(feedback.title)}” telah diselesaikan. Terima kasih kerana membantu menambah baik UMSQuest!`
+        : status === 'In Progress'
+          ? `Kami sedang meneliti maklum balas anda “${quote(feedback.title)}”.`
+          : `Maklum balas anda “${quote(feedback.title)}” telah disemak.`;
     batch.set(doc(collection(db, 'notifications')), {
       userId: feedback.userId,
       type: 'actionable',
       category: 'feedback_update',
       title: 'Feedback update',
       body,
+      translations: { ms: { title: 'Kemas kini maklum balas', body: bodyMs } },
       actionTarget: 'feedback_detail',
       actionId: feedback.id,
       isRead: false,
@@ -51,6 +59,9 @@ export async function replyToFeedback(feedback, text, adminId) {
       category: 'feedback_update',
       title: 'Reply to your feedback',
       body: `The UMSQuest team replied to “${quote(feedback.title)}”: ${quote(text)}`,
+      translations: {
+        ms: { title: 'Balasan kepada maklum balas anda', body: `Pasukan UMSQuest telah membalas “${quote(feedback.title)}”: ${quote(text)}` },
+      },
       actionTarget: 'feedback_detail',
       actionId: feedback.id,
       isRead: false,

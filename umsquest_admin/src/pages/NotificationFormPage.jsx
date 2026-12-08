@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { NotifPhaseChip, PhonePreview, audienceSize } from '../components/NotificationBits';
+import { BmRef, LangSwitch, PREVIEW_MS_NOTE, PreviewLang } from '../components/LangBits';
+import { cleanMs, text } from '../data/translations';
 import { saveAnnouncement } from '../data/notificationActions';
 import {
   ACTIONS,
@@ -37,6 +39,17 @@ const EMPTY = {
   publishAt: '',
   hasEnd: false,
   expireAt: '',
+  // Bahasa Melayu (optional; empty = the app shows the English)
+  ms: { title: '', body: '', actionLabel: '' },
+};
+
+const msTexts = (title = '', body = '') => ({ title: title.slice(0, TITLE_MAX), body, actionLabel: '' });
+const whenMs = (d, timeZone) => {
+  try {
+    return d.toLocaleString('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone });
+  } catch {
+    return d.toLocaleString('ms-MY');
+  }
 };
 
 const firstSentence = (text) => {
@@ -59,6 +72,9 @@ function validate(v, { publishing, scheduling, existingPhase }) {
   const action = actionOf(v.actionTarget);
   if (action.item && !v.actionId) e.action = `Choose the ${action.item === 'event' ? 'leaderboard' : action.item} it opens.`;
   if (v.actionLabel.trim().length > 24) e.action = 'Keep the button text under 24 characters.';
+  if (v.ms.title.trim().length > TITLE_MAX) e.titleMs = `Keep it under ${TITLE_MAX} characters.`;
+  if (v.ms.body.trim().length > BODY_MAX) e.bodyMs = `Keep it under ${BODY_MAX} characters.`;
+  if (v.actionTarget && v.ms.actionLabel.trim().length > 24) e.actionMs = 'Keep the button text under 24 characters.';
   const start = v.mode === 'schedule' ? parseDateTimeInput(v.publishAt) : null;
   if (v.mode === 'schedule') {
     if (!start) e.publishAt = 'Choose when it goes out.';
@@ -96,6 +112,9 @@ export default function NotificationFormPage() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [lang, setLang] = useState('en');
+  const [previewLang, setPreviewLang] = useState('en');
+  const bm = lang === 'ms';
   const fileRef = useRef(null);
 
   // Prefill: editing, or "Announce" from a quest, location, reward, leaderboard
@@ -120,6 +139,7 @@ export default function NotificationFormPage() {
           publishAt: toDateTimeInput(existing.publishAt),
           hasEnd: !!existing.expireAt,
           expireAt: toDateTimeInput(existing.expireAt),
+          ms: { title: text(existing.ms.title), body: text(existing.ms.body), actionLabel: text(existing.ms.actionLabel) },
         });
         if (phaseOf(existing) === 'scheduled') setValues((v) => ({ ...v, mode: 'schedule' }));
       }
@@ -138,6 +158,11 @@ export default function NotificationFormPage() {
           body:
             `${general.appName} will be unavailable from ${when(appStatus.startAt)}${endAt ? ` until ${when(endAt)}` : ''} while we carry out maintenance.` +
             (!endAt && expectedAt ? ` We expect to be back by ${when(expectedAt)}.` : ''),
+          ms: msTexts(
+            'Penyelenggaraan berjadual',
+            `${general.appName} tidak dapat digunakan ${endAt ? `dari ${whenMs(appStatus.startAt, general.timeZone)} hingga ${whenMs(endAt, general.timeZone)}` : `mulai ${whenMs(appStatus.startAt, general.timeZone)}`} kerana kerja penyelenggaraan.` +
+              (!endAt && expectedAt ? ` Kami jangka akan kembali menjelang ${whenMs(expectedAt, general.timeZone)}.` : ''),
+          ),
           pinned: true,
           // Players can't open the app once it starts, so stop showing it then.
           hasEnd: true,
@@ -154,6 +179,8 @@ export default function NotificationFormPage() {
       const l = targets.locations.find((x) => x.id === id);
       const r = targets.rewards.find((x) => x.id === id);
       const ev = targets.events.find((x) => x.id === id);
+      // The Malay is filled in too when the item has a Malay name.
+      const nm = (x) => text(x?.ms?.name);
       const preset = {
         quest: q && {
           category: 'quest_available',
@@ -161,12 +188,16 @@ export default function NotificationFormPage() {
           title: `New quest: ${q.name}`.slice(0, TITLE_MAX),
           body: firstSentence(q.description) || `${q.name} is now open. Complete it to earn ${q.points} points!`,
           audience: q.isStudentOnly ? 'student' : 'all',
+          ms: nm(q)
+            ? msTexts(`Misi baharu: ${nm(q)}`, firstSentence(q.ms.description) || `${nm(q)} kini dibuka. Selesaikannya untuk mendapat ${q.points} mata!`)
+            : EMPTY.ms,
         },
         location: l && {
           category: 'location_added',
           actionTarget: 'location_detail',
           title: `New place to explore: ${l.name}`.slice(0, TITLE_MAX),
           body: firstSentence(l.description) || `${l.name} has been added to the campus map.`,
+          ms: nm(l) ? msTexts(`Tempat baharu untuk diterokai: ${nm(l)}`, firstSentence(l.ms.description) || `${nm(l)} telah ditambah ke peta kampus.`) : EMPTY.ms,
         },
         reward: r && {
           category: 'reward_available',
@@ -174,6 +205,7 @@ export default function NotificationFormPage() {
           title: `New reward: ${r.name}`.slice(0, TITLE_MAX),
           body: firstSentence(r.description) || `Claim ${r.name} for ${r.pointsCost} points.`,
           audience: r.isStudentOnly ? 'student' : 'all',
+          ms: nm(r) ? msTexts(`Ganjaran baharu: ${nm(r)}`, firstSentence(r.ms.description) || `Tebus ${nm(r)} dengan ${r.pointsCost} mata.`) : EMPTY.ms,
         },
         event: ev && {
           category: 'special_event',
@@ -183,6 +215,12 @@ export default function NotificationFormPage() {
           audience: ev.eligibility === 'all' ? 'all' : ev.eligibility,
           hasEnd: !!ev.endAt,
           expireAt: toDateTimeInput(ev.endAt),
+          ms: nm(ev)
+            ? msTexts(
+                `${nm(ev)} sudah bermula!`,
+                text(ev.ms.description) || 'Carta kedudukan bermusim baharu telah bermula. Semua orang bermula dari kosong, jadi sertailah sekarang!',
+              )
+            : EMPTY.ms,
         },
       }[from];
       if (preset) setValues({ ...EMPTY, ...preset, actionId: id });
@@ -193,6 +231,10 @@ export default function NotificationFormPage() {
   const set = (key) => (value) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined, ...(key.startsWith('action') ? { action: undefined } : {}) }));
+  };
+  const setMs = (key) => (value) => {
+    setValues((v) => ({ ...v, ms: { ...v.ms, [key]: value } }));
+    setErrors((e) => ({ ...e, [key === 'actionLabel' ? 'actionMs' : `${key}Ms`]: undefined }));
   };
 
   async function pickImage(file) {
@@ -230,7 +272,19 @@ export default function NotificationFormPage() {
   const bannerSrc = image === null ? null : image ? imageSrc(image.full) : existingBanner ?? imageSrc(existing?.imageThumb);
   const reach = audienceSize(values.audience, users);
   const startDate = values.mode === 'schedule' ? parseDateTimeInput(values.publishAt) : null;
-  const previewN = { ...values, publishAt: startDate };
+  const previewMs = previewLang === 'ms';
+  const previewN = {
+    ...values,
+    publishAt: startDate,
+    ...(previewMs
+      ? {
+          title: text(values.ms.title) || values.title,
+          body: text(values.ms.body) || values.body,
+          actionLabel: text(values.ms.actionLabel) || values.actionLabel,
+        }
+      : {}),
+  };
+  const bmToDo = ['title', 'body'].filter((f) => text(values[f]) && !text(values.ms[f])).length;
 
   const handleCancel = () => navigate(existing ? `/notifications/${existing.id}` : '/notifications?tab=manage');
 
@@ -241,6 +295,9 @@ export default function NotificationFormPage() {
     if (imageError) errs.image = imageError;
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) {
+      // Show the language with the problem (English first)
+      if (errs.title || errs.body) setLang('en');
+      else if (errs.titleMs || errs.bodyMs || errs.actionMs) setLang('ms');
       setSaveError('Check the highlighted fields.');
       return;
     }
@@ -269,6 +326,7 @@ export default function NotificationFormPage() {
           publishAt,
           expireAt: values.hasEnd ? parseDateTimeInput(values.expireAt) : null,
         },
+        ms: cleanMs({ title: values.ms.title, body: values.ms.body, actionLabel: values.actionTarget ? values.ms.actionLabel : '' }),
         status: kind === 'draft' ? 'draft' : kind === 'publish' ? 'published' : undefined,
         image,
         adminId: admin?.uid,
@@ -299,6 +357,7 @@ export default function NotificationFormPage() {
           <h2>{isNew ? 'Create Notification' : `Edit ${existing?.title ?? ''}`}</h2>
           {existing && <NotifPhaseChip phase={phase} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       {routerLocation.search && from && ready && (
@@ -317,32 +376,63 @@ export default function NotificationFormPage() {
           <div className="form-side">
             <section className="panel form-card">
               <h3 className="form-card-title">Content</h3>
-              <label className="form-field">
-                <span>
-                  Notification Title <em>*</em>
-                </span>
-                <input value={values.title} maxLength={TITLE_MAX + 10} placeholder="e.g. Welcome to UMSQuest" onChange={(e) => set('title')(e.target.value)} />
-                {errors.title ? (
-                  <small className="field-error">{errors.title}</small>
-                ) : (
-                  <small className="form-hint inline">
-                    {values.title.trim().length}/{TITLE_MAX}
-                  </small>
-                )}
-              </label>
-              <label className="form-field">
-                <span>
-                  Message <em>*</em>
-                </span>
-                <textarea rows={5} value={values.body} placeholder="What players should know" onChange={(e) => set('body')(e.target.value)} />
-                {errors.body ? (
-                  <small className="field-error">{errors.body}</small>
-                ) : (
-                  <small className="form-hint inline">
-                    {values.body.trim().length}/{BODY_MAX} · The inbox shows the first two lines; the rest when tapped.
-                  </small>
-                )}
-              </label>
+              {bm ? (
+                <>
+                  <label className="form-field">
+                    <span>Notification Title</span>
+                    <BmRef text={values.title} />
+                    <input value={values.ms.title} maxLength={TITLE_MAX + 10} placeholder="cth. Selamat datang ke UMSQuest" onChange={(e) => setMs('title')(e.target.value)} />
+                    {errors.titleMs ? (
+                      <small className="field-error">{errors.titleMs}</small>
+                    ) : (
+                      <small className="form-hint inline">
+                        {values.ms.title.trim().length}/{TITLE_MAX}
+                      </small>
+                    )}
+                  </label>
+                  <label className="form-field">
+                    <span>Message</span>
+                    <BmRef text={values.body} />
+                    <textarea rows={5} value={values.ms.body} placeholder="Perkara yang perlu pemain tahu" onChange={(e) => setMs('body')(e.target.value)} />
+                    {errors.bodyMs ? (
+                      <small className="field-error">{errors.bodyMs}</small>
+                    ) : (
+                      <small className="form-hint inline">
+                        {values.ms.body.trim().length}/{BODY_MAX}
+                      </small>
+                    )}
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="form-field">
+                    <span>
+                      Notification Title <em>*</em>
+                    </span>
+                    <input value={values.title} maxLength={TITLE_MAX + 10} placeholder="e.g. Welcome to UMSQuest" onChange={(e) => set('title')(e.target.value)} />
+                    {errors.title ? (
+                      <small className="field-error">{errors.title}</small>
+                    ) : (
+                      <small className="form-hint inline">
+                        {values.title.trim().length}/{TITLE_MAX}
+                      </small>
+                    )}
+                  </label>
+                  <label className="form-field">
+                    <span>
+                      Message <em>*</em>
+                    </span>
+                    <textarea rows={5} value={values.body} placeholder="What players should know" onChange={(e) => set('body')(e.target.value)} />
+                    {errors.body ? (
+                      <small className="field-error">{errors.body}</small>
+                    ) : (
+                      <small className="form-hint inline">
+                        {values.body.trim().length}/{BODY_MAX} · The inbox shows the first two lines; the rest when tapped.
+                      </small>
+                    )}
+                  </label>
+                </>
+              )}
               <div className="form-field">
                 <span>Category</span>
                 <div className="criteria-tiles">
@@ -427,14 +517,23 @@ export default function NotificationFormPage() {
                   )}
                 </label>
               )}
-              {values.actionTarget && (
-                <label className="form-field">
-                  <span>Button text</span>
-                  <input value={values.actionLabel} placeholder={action.button} maxLength={30} onChange={(e) => set('actionLabel')(e.target.value)} />
-                  <small className="form-hint inline">Leave empty to use “{action.button}”.</small>
-                </label>
-              )}
+              {values.actionTarget &&
+                (bm ? (
+                  <label className="form-field">
+                    <span>Button text</span>
+                    <BmRef text={values.actionLabel} empty={`Empty: the app’s own button label (“${action.button}” in English)`} />
+                    <input value={values.ms.actionLabel} placeholder="cth. Lihat sekarang" maxLength={30} onChange={(e) => setMs('actionLabel')(e.target.value)} />
+                    <small className="form-hint inline">Leave empty to use the English text, or the app’s own label when that’s empty too.</small>
+                  </label>
+                ) : (
+                  <label className="form-field">
+                    <span>Button text</span>
+                    <input value={values.actionLabel} placeholder={action.button} maxLength={30} onChange={(e) => set('actionLabel')(e.target.value)} />
+                    <small className="form-hint inline">Leave empty to use “{action.button}”.</small>
+                  </label>
+                ))}
               {errors.action && <small className="field-error">{errors.action}</small>}
+              {bm && errors.actionMs && <small className="field-error">{errors.actionMs}</small>}
             </section>
           </div>
 
@@ -509,7 +608,9 @@ export default function NotificationFormPage() {
 
             <section className="panel form-card nt-live-preview">
               <h3 className="form-card-title">Preview</h3>
-              <PhonePreview n={previewN} bannerSrc={bannerSrc} targetName={action.item ? targets.nameOf(action.item, values.actionId) : null} />
+              <PreviewLang lang={previewLang} onChange={setPreviewLang} light />
+              <PhonePreview n={previewN} bannerSrc={bannerSrc} targetName={action.item ? targets.nameOf(action.item, values.actionId, previewLang) : null} />
+              {previewMs && <p className="form-hint nt-preview-ms">{PREVIEW_MS_NOTE}</p>}
             </section>
           </div>
         </div>

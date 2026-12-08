@@ -13,8 +13,10 @@ import '../services/rewards_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/certificate_renderer.dart';
 import '../widgets/game_header.dart';
+import '../utils/app_dates.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// A claimed Certificate reward: the admin's design with this player's
 /// name and claim date drawn on, viewable (pinch to zoom) and downloadable
@@ -53,7 +55,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
     try {
       final asset = await _rewardsService.fetchAsset(widget.reward.id);
       if (asset == null) {
-        if (mounted) setState(() => _error = 'This certificate isn\'t available right now. Please try again later.');
+        if (mounted) setState(() => _error = tr('This certificate isn\'t available right now. Please try again later.', 'Sijil ini tidak tersedia buat masa ini. Sila cuba lagi nanti.'));
         return;
       }
       final png = await renderCertificate(
@@ -64,7 +66,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       );
       if (mounted) setState(() => _png = png);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not prepare your certificate. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not prepare your certificate. ${friendlyError(error)}', 'Sijil anda tidak dapat disediakan. ${friendlyError(error)}'));
     }
   }
 
@@ -83,7 +85,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       final message = await saveCertificateInBrowser(png, 'UMSQuest_$safeName.png');
       if (message != null) _showMessage(message);
     } catch (error) {
-      _showMessage('Could not save the certificate. ${friendlyError(error)}');
+      _showMessage(tr('Could not save the certificate. ${friendlyError(error)}', 'Sijil tidak dapat disimpan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -98,15 +100,15 @@ class _CertificateScreenState extends State<CertificateScreen> {
       if (!await Gal.hasAccess()) {
         final granted = await Gal.requestAccess();
         if (!granted) {
-          _showMessage('Allow access to your photos to save the certificate.');
+          _showMessage(tr('Allow access to your photos to save the certificate.', 'Benarkan akses kepada foto anda untuk menyimpan sijil.'));
           return;
         }
       }
       final safeName = widget.reward.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
       await Gal.putImageBytes(png, name: 'UMSQuest_$safeName');
-      _showMessage('Certificate saved to your photos.');
+      _showMessage(tr('Certificate saved to your photos.', 'Sijil disimpan dalam foto anda.'));
     } catch (error) {
-      _showMessage('Could not save the certificate. ${friendlyError(error)}');
+      _showMessage(tr('Could not save the certificate. ${friendlyError(error)}', 'Sijil tidak dapat disimpan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -124,7 +126,10 @@ class _CertificateScreenState extends State<CertificateScreen> {
           GameHeader(
             title: widget.reward.name,
             onBack: () => Navigator.of(context).pop(),
-            subtitle: 'Awarded to $_name · ${certificateDate(widget.claim.claimedAt)}',
+            subtitle: tr(
+              'Awarded to $_name · ${certificateDate(widget.claim.claimedAt)}',
+              'Dianugerahkan kepada $_name · ${AppDates.dayMonthYearLong(widget.claim.claimedAt)}',
+            ),
           ),
           Expanded(
             child: _error != null
@@ -138,7 +143,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
                           const SizedBox(height: 12),
                           Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary)),
                           const SizedBox(height: 12),
-                          TextButton(onPressed: _prepare, child: const Text('Try again')),
+                          TextButton(onPressed: _prepare, child: Text(tr('Try again', 'Cuba lagi'))),
                         ],
                       ),
                     ),
@@ -150,7 +155,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
                           children: [
                             const CircularProgressIndicator(),
                             const SizedBox(height: 12),
-                            Text('Preparing your certificate…', style: TextStyle(color: colors.textSecondary)),
+                            Text(tr('Preparing your certificate…', 'Menyediakan sijil anda…'), style: TextStyle(color: colors.textSecondary)),
                           ],
                         ),
                       )
@@ -180,7 +185,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
                   icon: _saving
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const AppIcon(Icons.download, color: Colors.white),
-                  label: const Text('Download', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  label: Text(tr('Download', 'Muat turun'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandGreen,
                     disabledBackgroundColor: colors.progressTrack,

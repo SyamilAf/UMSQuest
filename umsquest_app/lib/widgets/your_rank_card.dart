@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'count_up_text.dart';
-import 'event_bits.dart' show formatCount;
+import 'event_bits.dart' show formatCount, unitLabel, unitWord;
 import 'framed_avatar.dart';
 import 'game_button.dart';
 import 'game_card.dart';
 import 'game_stat_tile.dart' show GameCoin;
 import 'rank_art.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// "Your rank" on the leaderboard (DESIGN.md, "Leaderboard"; Level 2): the
 /// player's place, avatar, name and score, how they compare with everyone
@@ -103,8 +104,8 @@ class YourRankCard extends StatelessWidget {
     // percentage to mean something; otherwise just the count.
     final percent = ((rank / total) * 100).ceil().clamp(1, 100);
     final standing = total >= 5
-        ? 'Top $percent% of ${formatCount(total)} explorers'
-        : 'Out of $total ${total == 1 ? 'explorer' : 'explorers'}';
+        ? tr('Top $percent% of ${formatCount(total)} explorers', '$percent% teratas daripada ${formatCount(total)} penjelajah')
+        : tr('Out of $total ${total == 1 ? 'explorer' : 'explorers'}', 'Daripada $total penjelajah');
     final movement = this.movement;
     final scoreStyle = TextStyle(color: colors.pointsText, fontWeight: FontWeight.w900, fontSize: 15);
 
@@ -118,12 +119,16 @@ class YourRankCard extends StatelessWidget {
       onTap: onTap,
       accent: champion ? AppColors.treasureGoldDeep : (medal ?? AppColors.brandGreen),
       padding: const EdgeInsets.all(14),
-      semanticLabel: 'Your rank: $rank. $score ${unit == 'pts' ? 'points' : unit}. $standing.'
-          '${movement == null || movement == 0 ? '' : ' ${movement > 0 ? 'Up' : 'Down'} ${movement.abs()} since your last visit.'}',
+      semanticLabel: tr(
+        'Your rank: $rank. $score ${unitWord(unit)}. $standing.'
+            '${movement == null || movement == 0 ? '' : ' ${movement > 0 ? 'Up' : 'Down'} ${movement.abs()} since your last visit.'}',
+        'Kedudukan anda: $rank. $score ${unitWord(unit)}. $standing.'
+            '${movement == null || movement == 0 ? '' : ' ${movement > 0 ? 'Naik' : 'Turun'} ${movement.abs()} sejak lawatan terakhir anda.'}',
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your rank', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 13)),
+          Text(tr('Your rank', 'Kedudukan anda'), style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 13)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -159,7 +164,7 @@ class YourRankCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'You · $name',
+                      tr('You · $name', 'Anda · $name'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14.5),
@@ -167,7 +172,7 @@ class YourRankCard extends StatelessWidget {
                     Row(
                       children: [
                         countUp ? CountUpText(score!, style: scoreStyle, format: formatCount) : Text(formatCount(score!), style: scoreStyle),
-                        Text(' $unit', style: scoreStyle.copyWith(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        Text(' ${unitLabel(unit)}', style: scoreStyle.copyWith(fontWeight: FontWeight.w700, fontSize: 12.5)),
                       ],
                     ),
                     Text(standing, style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 12)),
@@ -201,10 +206,10 @@ class YourRankCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Save your account to join the leaderboard', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    Text(tr('Save your account to join the leaderboard', 'Simpan akaun anda untuk menyertai carta kedudukan'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14.5)),
                     const SizedBox(height: 2),
                     Text(
-                      'Guests play without a rank. Link Google or an email and your points count here.',
+                      tr('Guests play without a rank. Link Google or an email and your points count here.', 'Tetamu bermain tanpa kedudukan. Pautkan Google atau e-mel dan mata anda akan dikira di sini.'),
                       style: TextStyle(color: colors.textSecondary, fontSize: 12, height: 1.35),
                     ),
                   ],
@@ -213,7 +218,7 @@ class YourRankCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GameButton(label: 'Save my progress', icon: Icons.cloud_upload_outlined, onPressed: onSave),
+          GameButton(label: tr('Save my progress', 'Simpan kemajuan saya'), icon: Icons.cloud_upload_outlined, onPressed: onSave),
         ],
       ),
     );
@@ -234,7 +239,7 @@ class YourRankCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Your rank', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 13)),
+                    Text(tr('Your rank', 'Kedudukan anda'), style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 13)),
                     Text(message!, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
                   ],
                 ),
@@ -245,7 +250,7 @@ class YourRankCard extends StatelessWidget {
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
-              child: GameButton.compact(label: 'Find a quest', icon: Icons.flag_rounded, onPressed: onFindQuest),
+              child: GameButton.compact(label: tr('Find a quest', 'Cari misi'), icon: Icons.flag_rounded, onPressed: onFindQuest),
             ),
           ],
         ],
@@ -276,7 +281,7 @@ class _MovementChip extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              '${up ? 'Up' : 'Down'} ${movement.abs()} since your last visit',
+              tr('${up ? 'Up' : 'Down'} ${movement.abs()} since your last visit', '${up ? 'Naik' : 'Turun'} ${movement.abs()} sejak lawatan terakhir anda'),
               style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12),
             ),
           ),

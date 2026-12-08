@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -12,10 +13,12 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
+import { msForCreate, msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Location photo gallery (on top of the single cover photo).
-//   locationPhotos/{photoId}       { locationId, thumb, caption, order, createdAt }  ~10-20 KB
+//   locationPhotos/{photoId}       { locationId, thumb, caption, order, createdAt,
+//                                    translations.ms.caption (optional Malay) }   ~10-20 KB
 //   locationPhotoImages/{photoId}  { image }                                        up to ~450 KB
 // The small docs give the app a fast thumbnail strip; full images are only
 // downloaded when someone opens the photo viewer. Sorted by `order` in the
@@ -32,7 +35,7 @@ export function useLocationPhotos(locationId) {
   const photos = useMemo(
     () =>
       live.docs
-        .map((d) => ({ id: d.id, thumb: d.thumb ?? null, caption: d.caption ?? '', order: d.order ?? 0 }))
+        .map((d) => ({ id: d.id, thumb: d.thumb ?? null, caption: d.caption ?? '', captionMs: msOf(d).caption ?? '', order: d.order ?? 0 }))
         .sort((a, b) => a.order - b.order),
     [live.docs],
   );
@@ -52,7 +55,7 @@ export async function fetchPhotoImage(photoId) {
 
 /**
  * Applies the gallery editor's changes for one location.
- * items: [{ id?, isNew, thumb, full?, caption }] in display order
+ * items: [{ id?, isNew, thumb, full?, caption, captionMs }] in display order
  * original: the photos as they were loaded (to find removals)
  * Returns the final photo count.
  */
@@ -89,6 +92,7 @@ export async function saveGallery(locationId, items, original, onProgress = () =
   let writes = 0;
   items.forEach((item, order) => {
     const caption = (item.caption ?? '').trim().slice(0, 80);
+    const captionMs = (item.captionMs ?? '').trim().slice(0, 80);
     if (item.isNew) {
       batch.set(doc(db, 'locationPhotos', idFor.get(item)), {
         locationId,
@@ -96,12 +100,18 @@ export async function saveGallery(locationId, items, original, onProgress = () =
         caption,
         order,
         createdAt: serverTimestamp(),
+        ...msForCreate(captionMs ? { caption: captionMs } : null),
       });
       writes += 1;
     } else {
       const before = originalById.get(item.id);
-      if (!before || before.order !== order || before.caption !== caption) {
-        batch.update(doc(db, 'locationPhotos', item.id), { caption, order });
+      if (!before || before.order !== order || before.caption !== caption || (before.captionMs ?? '') !== captionMs) {
+        // translations.ms holds only the caption on a photo, so it is replaced whole.
+        batch.update(doc(db, 'locationPhotos', item.id), {
+          caption,
+          order,
+          'translations.ms': captionMs ? { caption: captionMs } : deleteField(),
+        });
         writes += 1;
       }
     }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_layout.dart';
 import '../widgets/campus_scene.dart';
+import '../models/localized_text.dart';
 
 /// The game-style loading screen shown when the app starts: the animated
 /// campus, the UMSQuest badge and a "Loading your adventure" progress ring
@@ -23,13 +24,13 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  static const _tips = [
-    'Tip: GPS quests unlock when you are near the place.',
-    'Tip: Complete daily quests to keep earning points.',
-    'Tip: Spend your points on rewards like avatar frames.',
-    'Tip: Climb the leaderboard in seasonal events.',
-    'Tip: Badges unlock as you explore more of campus.',
-  ];
+  static List<String> get _tips => [
+        tr('Tip: GPS quests unlock when you are near the place.', 'Tip: Misi GPS dibuka apabila anda berada berhampiran tempatnya.'),
+        tr('Tip: Complete daily quests to keep earning points.', 'Tip: Selesaikan misi harian untuk terus mengumpul mata.'),
+        tr('Tip: Spend your points on rewards like avatar frames.', 'Tip: Tebus ganjaran seperti bingkai avatar dengan mata anda.'),
+        tr('Tip: Climb the leaderboard in seasonal events.', 'Tip: Naikkan kedudukan anda dalam acara bermusim.'),
+        tr('Tip: Badges unlock as you explore more of campus.', 'Tip: Lencana dibuka apabila anda meneroka lebih banyak kawasan kampus.'),
+      ];
 
   late final AnimationController _progress;
   late final AnimationController _intro;
@@ -104,14 +105,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         ScaleTransition(scale: pop, child: const UmsQuestLogo(size: 80)),
                         FadeTransition(
                           opacity: fade,
-                          child: const Column(
+                          child: Column(
                             children: [
-                              FittedBox(child: UmsQuestWordmark(fontSize: 46)),
-                              SizedBox(height: 6),
+                              const FittedBox(child: UmsQuestWordmark(fontSize: 46)),
+                              const SizedBox(height: 6),
                               Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 24),
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
                                 child: Text(
-                                  'Explore UMS. Earn Rewards. Be Part of the Journey.',
+                                  tr('Explore UMS. Earn Rewards. Be Part of the Journey.', 'Terokai UMS. Raih Ganjaran. Jadilah Sebahagian daripada Perjalanan.'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Color(0xFF0F5A43),
@@ -185,8 +186,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Loading your adventure...',
+              Text(
+                tr('Loading your adventure...', 'Memuatkan pengembaraan anda...'),
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF10231D)),
               ),
               const SizedBox(height: 6),

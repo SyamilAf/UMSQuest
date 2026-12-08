@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'campus_paths_service.dart';
 import 'directions_service.dart';
 import 'map_stairs.dart';
+import '../models/localized_text.dart';
 
 // Walking routes that use the admin-drawn campus shortcuts.
 //
@@ -218,9 +219,9 @@ class ShortcutRouter {
 
   /// "Shortcut via A", "Shortcut via A + B", "Shortcut via A + 2 more".
   static String label(List<String> names) {
-    if (names.length == 1) return 'Shortcut via ${names[0]}';
-    if (names.length == 2) return 'Shortcut via ${names[0]} + ${names[1]}';
-    return 'Shortcut via ${names[0]} + ${names.length - 1} more';
+    if (names.length == 1) return tr('Shortcut via ${names[0]}', 'Jalan pintas melalui ${names[0]}');
+    if (names.length == 2) return tr('Shortcut via ${names[0]} + ${names[1]}', 'Jalan pintas melalui ${names[0]} + ${names[1]}');
+    return tr('Shortcut via ${names[0]} + ${names.length - 1} more', 'Jalan pintas melalui ${names[0]} + ${names.length - 1} lagi');
   }
 
   /// The best [max] chains from [from] to [to], fastest estimate first, each

@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import LocationDetailDrawer from '../components/LocationDetailDrawer';
 import { LocationStatusChip, LocationThumb, QuestCountChip } from '../components/LocationBits';
+import { BmMissingChip } from '../components/LangBits';
+import { BM_FILTERS, bmMissing } from '../data/translations';
 import { importBuiltInLandmarks, missingBuiltIns } from '../data/locationActions';
 import {
   LOCATION_CATEGORIES,
@@ -33,6 +35,7 @@ export default function LocationsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
+  const [bmFilter, setBmFilter] = useState('all');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
@@ -69,6 +72,7 @@ export default function LocationsPage() {
     return locations.filter((l) => {
       if (status !== 'all' && l.status !== status) return false;
       if (category !== 'all' && l.category !== category) return false;
+      if (bmFilter === 'missing' && !bmMissing(l)) return false;
       if (!term) return true;
       return (
         l.name.toLowerCase().includes(term) ||
@@ -76,11 +80,12 @@ export default function LocationsPage() {
         l.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [locations, search, status, category]);
+  }, [locations, search, status, category, bmFilter]);
 
   const missing = loading ? [] : missingBuiltIns(locations);
   const selected = locationId ? locations.find((l) => l.id === locationId) : null;
-  const filtersActive = search || status !== 'all' || category !== 'all';
+  const filtersActive = search || status !== 'all' || category !== 'all' || bmFilter !== 'all';
+  const bmMissingCount = useMemo(() => locations.filter((l) => bmMissing(l)).length, [locations]);
   const resetPaging = (setter) => (value) => {
     setter(value);
     setVisible(PAGE_SIZE);
@@ -192,6 +197,13 @@ export default function LocationsPage() {
                 </option>
               ))}
             </select>
+            <select className="select" value={bmFilter} onChange={(e) => resetPaging(setBmFilter)(e.target.value)} aria-label="Bahasa Melayu">
+              {BM_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'missing' ? `${o.label} (${fmt(bmMissingCount)})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -221,6 +233,7 @@ export default function LocationsPage() {
                       <span className="loc-row-tags">
                         <LocationStatusChip status={l.status} />
                         {!quests.loading && <QuestCountChip count={questsByLocation[l.id]?.length ?? 0} />}
+                        {bmMissing(l) && <BmMissingChip />}
                       </span>
                     </span>
                     <span className="module-arrow">›</span>

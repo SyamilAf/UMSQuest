@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
 import 'count_up_text.dart';
-import 'event_bits.dart' show formatCount;
+import 'event_bits.dart' show formatCount, unitLabel, unitWord;
 import 'framed_avatar.dart';
 import 'game_card.dart';
 import 'game_pressable.dart';
 import 'game_sparkle.dart';
 import 'rank_art.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// One player standing on the podium.
 class PodiumPlace {
@@ -189,7 +190,10 @@ class _Standing extends StatelessWidget {
 
     return GamePressable(
       onTap: place.onTap,
-      semanticLabel: 'Rank $rank, ${place.name}, ${place.score} ${unit == 'pts' ? 'points' : unit}. Open profile',
+      semanticLabel: tr(
+        'Rank $rank, ${place.name}, ${place.score} ${unitWord(unit)}. Open profile',
+        'Kedudukan $rank, ${place.name}, ${place.score} ${unitWord(unit)}. Buka profil',
+      ),
       builder: (context, pressed) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -246,7 +250,7 @@ class _Standing extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       countUp ? CountUpText(place.score, style: scoreStyle, format: formatCount) : Text(formatCount(place.score), style: scoreStyle),
-                      Text(' $unit', style: scoreStyle.copyWith(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w700)),
+                      Text(' ${unitLabel(unit)}', style: scoreStyle.copyWith(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -269,7 +273,7 @@ class _OpenSpot extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = rank == 1 ? 56.0 : 44.0;
     return Semantics(
-      label: 'Rank $rank is still open',
+      label: tr('Rank $rank is still open', 'Kedudukan $rank masih kosong'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -298,7 +302,7 @@ class _OpenSpot extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'Open spot',
+                tr('Open spot', 'Tempat kosong'),
                 maxLines: 1,
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w800, fontSize: 12, height: 1.2),
               ),

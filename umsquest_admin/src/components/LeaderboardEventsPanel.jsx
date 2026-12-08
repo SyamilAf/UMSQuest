@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EventIcon, PhaseChip } from './LeaderboardBits';
+import { BmMissingChip } from './LangBits';
+import { BM_FILTERS, bmMissing } from '../data/translations';
 import { ELIGIBILITY, eligibilityOf, phaseOf, rangeText, scoringOf, useEventsLive, whenText } from '../data/leaderboardEvents';
 
 const fmt = (n) => (n ?? 0).toLocaleString('en-MY');
@@ -31,6 +33,7 @@ export default function LeaderboardEventsPanel() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [who, setWho] = useState('all');
+  const [bmFilter, setBmFilter] = useState('all');
 
   const withPhase = useMemo(() => events.map((e) => ({ ...e, phase: phaseOf(e, now) })), [events, now]);
 
@@ -51,6 +54,7 @@ export default function LeaderboardEventsPanel() {
         if (filter === 'ended' && !(e.phase === 'ended' || e.phase === 'finished')) return false;
         if (['live', 'upcoming', 'draft'].includes(filter) && e.phase !== filter) return false;
         if (who !== 'all' && e.eligibility !== who) return false;
+        if (bmFilter === 'missing' && !bmMissing(e)) return false;
         return !term || e.name.toLowerCase().includes(term) || e.description.toLowerCase().includes(term);
       })
       .sort((a, b) => {
@@ -60,9 +64,10 @@ export default function LeaderboardEventsPanel() {
         if (a.phase === 'upcoming') return (a.startAt?.getTime() ?? 0) - (b.startAt?.getTime() ?? 0);
         return (b.endAt?.getTime() ?? 0) - (a.endAt?.getTime() ?? 0);
       });
-  }, [withPhase, search, filter, who]);
+  }, [withPhase, search, filter, who, bmFilter]);
 
-  const filtersActive = search || filter !== 'all' || who !== 'all';
+  const filtersActive = search || filter !== 'all' || who !== 'all' || bmFilter !== 'all';
+  const bmMissingCount = useMemo(() => events.filter((e) => bmMissing(e)).length, [events]);
 
   return (
     <>
@@ -135,6 +140,13 @@ export default function LeaderboardEventsPanel() {
                 </option>
               ))}
             </select>
+            <select className="select" value={bmFilter} onChange={(e) => setBmFilter(e.target.value)} aria-label="Bahasa Melayu">
+              {BM_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'missing' ? `${o.label} (${fmt(bmMissingCount)})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -167,6 +179,7 @@ export default function LeaderboardEventsPanel() {
                         <PhaseChip phase={e.phase} />
                         {e.prizeEnabled && <span className="chip chip-tag">🎁 Top {e.prizeTopN} prize</span>}
                         {e.autoRepeat && <span className="chip chip-tag">↻ Repeats {e.duration === 'weekly' ? 'weekly' : 'monthly'}</span>}
+                        {bmMissing(e) && <BmMissingChip />}
                       </span>
                       <span className="quest-row-meta">
                         {rangeText(e.startAt, e.endAt)}

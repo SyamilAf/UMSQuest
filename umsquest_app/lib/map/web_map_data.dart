@@ -8,6 +8,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import 'map_pin_rules.dart';
 import '../utils/friendly_error.dart';
+import '../models/localized_text.dart';
 
 // Web maps only (CampusMapWebScreen and its flat fallback): the campus
 // places and quests, kept up to date while the map is open.
@@ -71,7 +72,7 @@ class WebMapData {
             .toList();
         _emit();
       },
-      onError: (Object error) => onError('Could not load campus locations. ${friendlyError(error)}'),
+      onError: (Object error) => onError(tr('Could not load campus locations. ${friendlyError(error)}', 'Lokasi kampus tidak dapat dimuatkan. ${friendlyError(error)}')),
     );
 
     _questsSub = _db.collection('quests').snapshots(includeMetadataChanges: true).listen(
@@ -93,7 +94,7 @@ class WebMapData {
         _questsFromServer = cameFromServer;
         if (changed || justOnline) _applyProgress();
       },
-      onError: (Object error) => onError('Could not load campus quests. ${friendlyError(error)}'),
+      onError: (Object error) => onError(tr('Could not load campus quests. ${friendlyError(error)}', 'Misi kampus tidak dapat dimuatkan. ${friendlyError(error)}')),
     );
   }
 
@@ -109,7 +110,7 @@ class WebMapData {
       if (_disposed || run != _progressRun) return;
       // Still show the quests' places, just without this player's progress.
       _quests = raw;
-      onError('Could not load your quest progress. ${friendlyError(error)}');
+      onError(tr('Could not load your quest progress. ${friendlyError(error)}', 'Kemajuan misi anda tidak dapat dimuatkan. ${friendlyError(error)}'));
     }
     _emit();
   }

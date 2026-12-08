@@ -19,6 +19,8 @@ import '../widgets/game_pressable.dart';
 import '../widgets/game_header.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../utils/photo_metadata.dart';
+import '../models/localized_text.dart';
 
 /// Lets the user change their display name, bio, and profile photo.
 /// Changes here appear on this screen's own Profile, and (name + photo
@@ -99,9 +101,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
               child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: colors.textPrimary)),
             ),
-            option(sheetContext, Icons.photo_camera_outlined, 'Take Photo', _Source.camera),
-            option(sheetContext, Icons.photo_library_outlined, 'Choose from Gallery', _Source.gallery),
-            if (canRemove) option(sheetContext, Icons.delete_outline_rounded, 'Remove banner', _Source.remove, danger: true),
+            option(sheetContext, Icons.photo_camera_outlined, tr('Take Photo', 'Ambil Foto'), _Source.camera),
+            option(sheetContext, Icons.photo_library_outlined, tr('Choose from Gallery', 'Pilih dari Galeri'), _Source.gallery),
+            if (canRemove) option(sheetContext, Icons.delete_outline_rounded, tr('Remove banner', 'Buang sepanduk'), _Source.remove, danger: true),
             const SizedBox(height: 8),
           ],
         ),
@@ -110,7 +112,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final choice = await _chooseSource('Profile photo');
+    final choice = await _chooseSource(tr('Profile photo', 'Foto profil'));
     final source = switch (choice) {
       _Source.camera => ImageSource.camera,
       _Source.gallery => ImageSource.gallery,
@@ -132,10 +134,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (photo == null) return; // Cancelled.
 
       // XFile works on Android, iOS and the web alike.
-      final bytes = await photo.readAsBytes();
+      // Without the hidden metadata (GPS above all): the photo is shown to
+      // other players.
+      final bytes = stripPhotoMetadata(await photo.readAsBytes());
       setState(() => _photoBase64 = base64Encode(bytes));
     } catch (error) {
-      _showMessage('Could not set that photo. ${friendlyError(error)}');
+      _showMessage(tr('Could not set that photo. ${friendlyError(error)}', 'Foto itu tidak dapat ditetapkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isPickingPhoto = false);
     }
@@ -147,10 +151,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _pickBanner() async {
     final auth = context.read<AuthService>();
     if (auth.isGuest) {
-      _showMessage('Save your progress first to add a banner.');
+      _showMessage(tr('Save your progress first to add a banner.', 'Simpan kemajuan anda dahulu untuk menambah sepanduk.'));
       return;
     }
-    final choice = await _chooseSource('Profile banner', canRemove: _hasBanner(auth.userProfile?.bannerVersion));
+    final choice = await _chooseSource(tr('Profile banner', 'Sepanduk profil'), canRemove: _hasBanner(auth.userProfile?.bannerVersion));
     if (choice == null || !mounted) return;
     if (choice == _Source.remove) {
       setState(() {
@@ -171,14 +175,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         imageQuality: 65,
       );
       if (picture == null) return; // Cancelled.
-      final bytes = await picture.readAsBytes();
+      final bytes = stripPhotoMetadata(await picture.readAsBytes());
       if (!mounted) return;
       setState(() {
         _bannerChanged = true;
         _bannerBytes = bytes;
       });
     } catch (error) {
-      _showMessage('Could not set that banner. ${friendlyError(error)}');
+      _showMessage(tr('Could not set that banner. ${friendlyError(error)}', 'Sepanduk itu tidak dapat ditetapkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isPickingBanner = false);
     }
@@ -187,7 +191,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      _showMessage('Please enter a display name.');
+      _showMessage(tr('Please enter a display name.', 'Sila masukkan nama paparan.'));
       return;
     }
 
@@ -204,7 +208,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _bannerChanged = false;
       }
       if (mounted) {
-        _showMessage('Profile updated.');
+        _showMessage(tr('Profile updated.', 'Profil dikemas kini.'));
         Navigator.of(context).pop();
       }
     } catch (error) {
@@ -234,13 +238,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           GameHeader(
-            title: 'Edit Profile',
+            title: tr('Edit Profile', 'Sunting Profil'),
             onBack: () => Navigator.of(context).pop(),
             background: _bannerChanged
                 ? (_bannerBytes == null ? null : ProfileBanner(bytes: _bannerBytes))
                 : (profile?.bannerVersion == null || userId == null ? null : ProfileBanner(userId: userId, version: profile!.bannerVersion)),
             trailing: GameHeaderTextButton(
-              label: _isPickingBanner ? 'Loading…' : 'Banner',
+              label: _isPickingBanner ? tr('Loading…', 'Memuatkan…') : tr('Banner', 'Sepanduk'),
               icon: Icons.wallpaper_rounded,
               onPressed: _isPickingBanner ? null : _pickBanner,
             ),
@@ -290,7 +294,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             child: Semantics(
                               header: true,
                               child: Text(
-                                'Explorer Details',
+                                tr('Explorer Details', 'Butiran Penjelajah'),
                                 style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: -0.2),
                               ),
                             ),
@@ -298,7 +302,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      _FieldLabel('Display Name'),
+                      _FieldLabel(tr('Display Name', 'Nama Paparan')),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _nameController,
@@ -306,7 +310,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         maxLength: 40,
                         textCapitalization: TextCapitalization.words,
                         style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
-                        decoration: _fieldDecoration(colors, hint: 'Your name or in-game handle').copyWith(counterText: ''),
+                        decoration: _fieldDecoration(colors, hint: tr('Your name or in-game handle', 'Nama anda atau nama dalam permainan')).copyWith(counterText: ''),
                       ),
                       const SizedBox(height: 18),
                       _FieldLabel('Bio'),
@@ -317,7 +321,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
                         style: TextStyle(color: colors.textPrimary, fontSize: 14.5, height: 1.4),
-                        decoration: _fieldDecoration(colors, hint: 'Tell other explorers a bit about yourself...').copyWith(
+                        decoration: _fieldDecoration(colors, hint: tr('Tell other explorers a bit about yourself...', 'Ceritakan sedikit tentang diri anda kepada penjelajah lain...')).copyWith(
                           counterStyle: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -332,7 +336,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Your name, photo and banner also appear on the public leaderboard. Your bio only shows on your own profile.',
+                              tr('Your name, photo and banner also appear on the public leaderboard. Your bio only shows on your own profile.', 'Nama, foto dan sepanduk anda juga dipaparkan dalam carta kedudukan awam. Bio anda hanya dipaparkan pada profil anda sendiri.'),
                               style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
                             ),
                           ),
@@ -343,7 +347,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 const SizedBox(height: 24),
                 GameButton(
-                  label: 'Save Changes',
+                  label: tr('Save Changes', 'Simpan Perubahan'),
                   icon: Icons.check_rounded,
                   loading: _isSaving,
                   onPressed: _isSaving ? null : _save,
@@ -405,7 +409,7 @@ class _PhotoButton extends StatelessWidget {
     final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3);
     return GamePressable(
       onTap: busy ? null : onTap,
-      semanticLabel: 'Change profile photo',
+      semanticLabel: tr('Change profile photo', 'Tukar foto profil'),
       builder: (context, pressed) => SizedBox(
         width: 48,
         height: 48,

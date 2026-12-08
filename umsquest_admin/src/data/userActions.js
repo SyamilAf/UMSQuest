@@ -3,6 +3,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   query,
   serverTimestamp,
@@ -32,7 +33,9 @@ const BATCH_SIZE = 200;
  *    out (same watcher as suspension) and the rules block their writes, so
  *    nothing new appears while we clean up. deletionPending keeps the account
  *    visible in the portal until the job finishes.
- * 2. Erase every record that belongs to them; feedback is kept but anonymised.
+ * 2. Erase every record that belongs to them (profile banner included);
+ *    feedback is kept but anonymised, and their name in saved event results
+ *    becomes "Deleted player".
  * 3. Replace the profile with a bare marker: no name, email or photo. The app
  *    shows "Account Removed" if the old sign-in is ever used again.
  *
@@ -63,6 +66,9 @@ export async function deleteUserAccount(userId, { adminId, onProgress = () => {}
   feedback.forEach((d) =>
     operations.push({ kind: 'update', ref: d.ref, data: { userName: 'Deleted user', userDeleted: true } }),
   );
+  // Their profile banner lives in its own document, keyed by their id.
+  operations.push({ kind: 'delete', ref: doc(db, 'profileBanners', userId) });
+  operations.push(...(await eventResultRenames(userId)));
 
   for (let i = 0; i < operations.length; i += BATCH_SIZE) {
     onProgress(`Deleting records… ${Math.min(i + BATCH_SIZE, operations.length)} of ${operations.length}`);
@@ -83,6 +89,43 @@ export async function deleteUserAccount(userId, { adminId, onProgress = () => {}
   });
 
   return { recordsRemoved: operations.length };
+}
+
+const DELETED_PLAYER = 'Deleted player';
+
+/**
+ * Saved event standings (leaderboardEventResults/{eventId}) keep each
+ * player's name in their rows and prize list, and the event keeps its
+ * leader's name. The rank and score stay so nobody else moves; only the
+ * name is replaced. Live events would drop the player at the next
+ * recalculation anyway, finished ones are never recalculated.
+ */
+async function eventResultRenames(userId) {
+  const operations = [];
+  const rename = (row) => (row?.userId === userId ? { ...row, name: DELETED_PLAYER } : row);
+  const results = await getDocs(collection(db, 'leaderboardEventResults'));
+  for (const d of results.docs) {
+    const data = d.data();
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+    const prizes = Array.isArray(data.prizes) ? data.prizes : [];
+    const named = (list) => list.some((r) => r?.userId === userId && r?.name !== DELETED_PLAYER);
+    if (named(rows) || named(prizes)) {
+      operations.push({
+        kind: 'update',
+        ref: d.ref,
+        data: { rows: rows.map(rename), ...(prizes.length > 0 ? { prizes: prizes.map(rename) } : {}) },
+      });
+    }
+    if (rows[0]?.userId === userId) {
+      // The results document has the event's id. Skip events that were deleted.
+      const eventRef = doc(db, 'leaderboardEvents', d.id);
+      const event = await getDoc(eventRef);
+      if (event.exists() && event.data().leaderName !== DELETED_PLAYER) {
+        operations.push({ kind: 'update', ref: eventRef, data: { leaderName: DELETED_PLAYER } });
+      }
+    }
+  }
+  return operations;
 }
 
 /**

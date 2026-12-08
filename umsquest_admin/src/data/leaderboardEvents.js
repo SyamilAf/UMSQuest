@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
+import { msOf } from './translations';
 
 // Seasonal / time-limited leaderboards ("events").
 //   leaderboardEvents/{id}        the event, written by the admin portal
@@ -75,6 +76,7 @@ export function normalizeEvent(d) {
     leaderName: d.leaderName ?? null,
     calculatedAt: toDate(d.calculatedAt),
     createdAt: toDate(d.createdAt),
+    ms: msOf(d), // Bahasa Melayu { name, description } (translations.js)
   };
 }
 

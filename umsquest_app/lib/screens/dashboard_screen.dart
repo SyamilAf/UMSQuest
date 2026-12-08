@@ -41,6 +41,7 @@ import 'quest_history_screen.dart';
 import 'rewards_screen.dart';
 import 'app_tabs.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 // ---------------------------------------------------------------------------
 // Everything on the dashboard is real: points, quests, badges, XP and level
@@ -68,12 +69,15 @@ class _FeaturedPlace {
 }
 
 class _QuickAction {
+  /// The English name, also the action's key (see onTap).
   final String label;
+  final String labelMs;
+  String get shown => tr(label, labelMs);
   final IconData icon;
 
   /// Each action's own colour (DESIGN.md, "Action tile colours").
   final Color Function(AppColors colors) color;
-  const _QuickAction(this.label, this.icon, this.color);
+  const _QuickAction(this.label, this.labelMs, this.icon, this.color);
 }
 
 Color _exploreColor(AppColors c) => c.actionExplore;
@@ -84,16 +88,16 @@ Color _ranksColor(AppColors c) => c.actionRanks;
 // Every action opens a real screen. A "Student" action comes back once the
 // student features it would open exist.
 const _quickActions = [
-  _QuickAction('Explore', Icons.explore, _exploreColor),
-  _QuickAction('Quests', Icons.bolt, _questsColor),
-  _QuickAction('Rewards', Icons.emoji_events_rounded, _rewardsColor),
-  _QuickAction('Ranks', Icons.leaderboard_rounded, _ranksColor),
+  _QuickAction('Explore', 'Teroka', Icons.explore, _exploreColor),
+  _QuickAction('Quests', 'Misi', Icons.bolt, _questsColor),
+  _QuickAction('Rewards', 'Ganjaran', Icons.emoji_events_rounded, _rewardsColor),
+  _QuickAction('Ranks', 'Kedudukan', Icons.leaderboard_rounded, _ranksColor),
 ];
 
 String _toDisplayFirstName(String? fullName) {
   final parts = (fullName ?? '').trim().split(RegExp(r'\s+'));
   final first = parts.isNotEmpty ? parts.first : '';
-  if (first.isEmpty) return 'Explorer';
+  if (first.isEmpty) return tr('Explorer', 'Penjelajah');
   return first[0].toUpperCase() + first.substring(1).toLowerCase();
 }
 
@@ -105,9 +109,9 @@ class _Greeting {
 
 _Greeting _getTimeGreeting() {
   final hour = DateTime.now().hour;
-  if (hour < 12) return const _Greeting('Good Morning', Icons.wb_sunny_outlined);
-  if (hour < 18) return const _Greeting('Good Afternoon', Icons.wb_sunny_outlined);
-  return const _Greeting('Good Evening', Icons.nightlight_outlined);
+  if (hour < 12) return _Greeting(tr('Good Morning', 'Selamat Pagi'), Icons.wb_sunny_outlined);
+  if (hour < 18) return _Greeting(tr('Good Afternoon', 'Selamat Petang'), Icons.wb_sunny_outlined);
+  return _Greeting(tr('Good Evening', 'Selamat Malam'), Icons.nightlight_outlined);
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -251,6 +255,9 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
       // doc comment for the full reasoning.
       // Guests never get a leaderboard entry (Firestore rules block it too);
       // it is created here as soon as they save their account.
+      // Once per player: re-saves an old photo/banner without its GPS
+      // metadata, before the sync below copies the photo to the entry.
+      await auth.cleanPhotoMetadataOnce();
       final displayName = auth.userProfile?.displayName;
       if (displayName != null && displayName.isNotEmpty && !auth.isGuest) {
         await _leaderboardService.syncMyEntry(
@@ -393,8 +400,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     final firstName = isStudent
         ? _toDisplayFirstName(profile?.displayName)
         : auth.isGuest
-            ? 'Guest Explorer'
-            : 'Campus Visitor';
+            ? tr('Guest Explorer', 'Penjelajah Tetamu')
+            : tr('Campus Visitor', 'Pelawat Kampus');
     final avatarInitial = isStudent ? firstName[0].toUpperCase() : (auth.isGuest ? 'G' : 'V');
 
     final studentFeaturesUnlocked = stats.totalPoints >= _studentFeatureThreshold;
@@ -535,7 +542,7 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
     setState(() => _isResending = true);
     try {
       await context.read<AuthService>().resendExternalVerificationEmail();
-      _showSnack('Verification email sent to ${widget.email}. Check your Spam or Junk folder too.');
+      _showSnack(tr('Verification email sent to ${widget.email}. Check your Spam or Junk folder too.', 'E-mel pengesahan dihantar ke ${widget.email}. Semak juga folder Spam atau Junk anda.'));
     } catch (err) {
       _showSnack(err.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -549,9 +556,9 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
       final verified = await context.read<AuthService>().refreshExternalVerificationStatus();
       if (!mounted) return;
       if (verified) {
-        _showSnack('Email verified. Thank you!');
+        _showSnack(tr('Email verified. Thank you!', 'E-mel telah disahkan. Terima kasih!'));
       } else if (context.read<AuthService>().currentUser != null) {
-        _showSnack('Not verified yet. Open the link in the email first, then tap this again.');
+        _showSnack(tr('Not verified yet. Open the link in the email first, then tap this again.', 'Belum disahkan. Buka pautan dalam e-mel itu dahulu, kemudian ketik ini sekali lagi.'));
       }
     } catch (err) {
       if (mounted) _showSnack(err.toString().replaceFirst('Exception: ', ''));
@@ -590,10 +597,11 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Verify your email', style: TextStyle(fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                Text(tr('Verify your email', 'Sahkan e-mel anda'), style: TextStyle(fontWeight: FontWeight.w800, color: colors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(
-                  "We sent a link to ${widget.email}. Can't find it? Check your Spam or Junk folder.",
+                  tr("We sent a link to ${widget.email}. Can't find it? Check your Spam or Junk folder.",
+                      'Kami telah menghantar pautan ke ${widget.email}. Tidak menjumpainya? Semak folder Spam atau Junk anda.'),
                   style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
                 ),
                 Wrap(
@@ -605,16 +613,16 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
                         style: actionStyle,
                         onPressed: (secondsLeft > 0 || _isResending) ? null : _resend,
                         child: Text(_isResending
-                            ? 'Sending...'
+                            ? tr('Sending...', 'Menghantar...')
                             : secondsLeft > 0
-                                ? 'Resend in ${secondsLeft}s'
-                                : 'Resend'),
+                                ? tr('Resend in ${secondsLeft}s', 'Hantar semula dalam ${secondsLeft}s')
+                                : tr('Resend', 'Hantar semula')),
                       ),
                     ),
                     TextButton(
                       style: actionStyle,
                       onPressed: _isChecking ? null : _checkVerified,
-                      child: Text(_isChecking ? 'Checking...' : "I've verified"),
+                      child: Text(_isChecking ? tr('Checking...', 'Menyemak...') : tr("I've verified", 'Saya sudah sahkan')),
                     ),
                   ],
                 ),
@@ -622,7 +630,7 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
             ),
           ),
           IconButton(
-            tooltip: 'Dismiss',
+            tooltip: tr('Dismiss', 'Tutup'),
             visualDensity: VisualDensity.compact,
             icon: AppIcon(Icons.close, size: 18, color: colors.textSecondary),
             onPressed: () => context.read<AuthService>().dismissVerifyBanner(),
@@ -671,7 +679,7 @@ class _DashboardHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        isStudent ? greeting.text : 'Welcome Back',
+                        isStudent ? greeting.text : tr('Welcome Back', 'Selamat Kembali'),
                         style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                     ),
@@ -688,7 +696,7 @@ class _DashboardHeader extends StatelessWidget {
                 // The streak on a raised pill with its flame coin (the
                 // stat tiles' look, small).
                 Semantics(
-                  label: 'Streak $streak',
+                  label: tr('Streak $streak', 'Rentetan $streak'),
                   excludeSemantics: true,
                   child: GameCoinPill(
                     icon: Icons.local_fire_department_rounded,
@@ -705,7 +713,7 @@ class _DashboardHeader extends StatelessWidget {
               // 38 px to look at, 48 px to tap.
               Semantics(
                 button: true,
-                label: notifications > 0 ? 'Notifications, $notifications unread' : 'Notifications',
+                label: notifications > 0 ? tr('Notifications, $notifications unread', 'Pemberitahuan, $notifications belum dibaca') : tr('Notifications', 'Pemberitahuan'),
                 excludeSemantics: true,
                 child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -827,10 +835,10 @@ class _LevelCard extends StatelessWidget {
                     child: GameStatTile(
                       onDark: true,
                       icon: Icons.star_rounded,
-                      label: 'Points',
+                      label: tr('Points', 'Mata'),
                       value: stats.totalPoints,
                       gem: colors.pointsGem,
-                      semanticLabel: 'Points ${stats.totalPoints}. Open Rewards',
+                      semanticLabel: tr('Points ${stats.totalPoints}. Open Rewards', 'Mata ${stats.totalPoints}. Buka Ganjaran'),
                       onTap: () => onOpenStat(const RewardsScreen()),
                     ),
                   ),
@@ -839,10 +847,10 @@ class _LevelCard extends StatelessWidget {
                     child: GameStatTile(
                       onDark: true,
                       icon: Icons.flag_rounded,
-                      label: 'Quests',
+                      label: tr('Quests', 'Misi'),
                       value: stats.questsCompletedCount,
                       gem: AppColors.brandGreen,
-                      semanticLabel: 'Quests ${stats.questsCompletedCount}. Open Quest History',
+                      semanticLabel: tr('Quests ${stats.questsCompletedCount}. Open Quest History', 'Misi ${stats.questsCompletedCount}. Buka Sejarah Misi'),
                       onTap: () => onOpenStat(const QuestHistoryScreen()),
                     ),
                   ),
@@ -851,11 +859,11 @@ class _LevelCard extends StatelessWidget {
                     child: GameStatTile(
                       onDark: true,
                       icon: Icons.military_tech_rounded,
-                      label: 'Badges',
+                      label: tr('Badges', 'Lencana'),
                       value: stats.badgesEarnedCount,
                       gem: AppColors.treasureGold,
                       gold: true,
-                      semanticLabel: 'Badges ${stats.badgesEarnedCount}. Open My Badges',
+                      semanticLabel: tr('Badges ${stats.badgesEarnedCount}. Open My Badges', 'Lencana ${stats.badgesEarnedCount}. Buka Lencana Saya'),
                       onTap: () => onOpenStat(const BadgeHistoryScreen()),
                     ),
                   ),
@@ -864,7 +872,7 @@ class _LevelCard extends StatelessWidget {
             ),
             if (quest != null) ...[
               const SizedBox(height: 18),
-              NextQuestPanel(quest: quest, onTap: () => onOpenQuest(quest), eyebrow: 'RECOMMENDED QUEST'),
+              NextQuestPanel(quest: quest, onTap: () => onOpenQuest(quest), eyebrow: tr('RECOMMENDED QUEST', 'MISI DICADANGKAN')),
             ],
           ],
         ),
@@ -891,7 +899,7 @@ class _QuickActions extends StatelessWidget {
           Expanded(
             child: ActionTile(
               icon: actions[i].icon,
-              label: actions[i].label,
+              label: actions[i].shown,
               color: actions[i].color(colors),
               onTap: () => onTap(actions[i].label),
             ),
@@ -929,20 +937,20 @@ class _StudentFeaturesCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text('Student Features', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
+                          child: Text(tr('Student Features', 'Ciri Pelajar'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: colors.textPrimary)),
                         ),
                         if (unlocked) ...[
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(color: colors.successBackground, borderRadius: BorderRadius.circular(999)),
-                            child: Text('Unlocked', style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 11)),
+                            child: Text(tr('Unlocked', 'Dibuka'), style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 11)),
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('Unlock student features at 1,000 points.', style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                    Text(tr('Unlock student features at 1,000 points.', 'Buka ciri pelajar pada 1,000 mata.'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                   ],
                 ),
               ),
@@ -955,7 +963,7 @@ class _StudentFeaturesCard extends StatelessWidget {
                 child: GameProgressBar(value: percent / 100, color: colors.studentGem, chunky: true),
               ),
               const SizedBox(width: 10),
-              Text('$points pts', style: TextStyle(color: colors.studentText, fontWeight: FontWeight.w800, fontSize: 13)),
+              Text(tr('$points pts', '$points mata'), style: TextStyle(color: colors.studentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ],
           ),
         ],
@@ -975,7 +983,7 @@ class _DailyChallengeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // A secondary GameCard (DESIGN.md: one hero per screen) glowing in the
     // streak amber; once the goal is met it turns to the success green.
-    final resetsLabel = dailyResetLabel().replaceFirst('New daily quests', 'New');
+    final resetsLabel = dailyResetLabel().replaceFirst(tr('New daily quests', 'Misi harian baharu'), tr('New', 'Baharu'));
     final progress = (completedToday / _dailyGoal).clamp(0, 1).toDouble();
     final goalReached = completedToday >= _dailyGoal;
     final accent = goalReached ? colors.successText : colors.warningText;
@@ -995,7 +1003,7 @@ class _DailyChallengeCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text('Daily Challenge', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
+                child: Text(tr('Daily Challenge', 'Cabaran Harian'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -1010,8 +1018,8 @@ class _DailyChallengeCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             goalReached
-                ? 'Nice work! You completed $_dailyGoal quests today.'
-                : 'Complete $_dailyGoal quests today to finish this daily goal.',
+                ? tr('Nice work! You completed $_dailyGoal quests today.', 'Syabas! Anda telah menyelesaikan $_dailyGoal misi hari ini.')
+                : tr('Complete $_dailyGoal quests today to finish this daily goal.', 'Selesaikan $_dailyGoal misi hari ini untuk mencapai matlamat harian ini.'),
             style: TextStyle(color: colors.textSecondary, fontSize: 13.5, height: 1.4),
           ),
           const SizedBox(height: 12),
@@ -1052,14 +1060,14 @@ class _FeaturedLocationsSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: Text('Featured Locations', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              child: Text(tr('Featured Locations', 'Lokasi Pilihan'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             ),
             const SizedBox(width: 8),
             TextButton(
               onPressed: onOpenMap,
               // 48 px tall tap area; the label still lines up with the heading.
               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 48)),
-              child: Text('Open Map →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
+              child: Text(tr('Open Map →', 'Buka Peta →'), style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],
         ),
@@ -1077,12 +1085,12 @@ class _FeaturedLocationsSection extends StatelessWidget {
             itemBuilder: (context, index) {
               final place = places[index];
               final style = campusThemeStyle(place.theme);
-              final questsLabel = place.questCount == 1 ? '1 quest' : '${place.questCount} quests';
+              final questsLabel = place.questCount == 1 ? tr('1 quest', '1 misi') : tr('${place.questCount} quests', '${place.questCount} misi');
               // No entrance animation here: this strip scrolls sideways and
               // builds lazily, so it would replay while scrolling.
               return GamePressable(
                 onTap: () => onOpenPlace(place.locationId),
-                semanticLabel: '${place.name}, $questsLabel. Open on the map.',
+                semanticLabel: tr('${place.name}, $questsLabel. Open on the map.', '${place.name}, $questsLabel. Buka pada peta.'),
                 builder: (context, pressed) => AnimatedContainer(
                   duration: GameMotion.of(context, GameMotion.press),
                   width: 136,
@@ -1157,14 +1165,14 @@ class _TodaysQuestsSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: Text('Today\'s Quests', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              child: Text(tr('Today\'s Quests', 'Misi Hari Ini'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             ),
             const SizedBox(width: 8),
             TextButton(
               onPressed: onSeeAll,
               // 48 px tall tap area; the label still lines up with the heading.
               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 48)),
-              child: Text('See All →', style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
+              child: Text(tr('See All →', 'Lihat Semua →'), style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w800, fontSize: 13)),
             ),
           ],
         ),
@@ -1177,7 +1185,7 @@ class _TodaysQuestsSection extends StatelessWidget {
         else if (quests.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text('No quests yet -- check back soon!', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
+            child: Text(tr('No quests yet -- check back soon!', 'Belum ada misi -- semak semula nanti!'), style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
           )
         else
           for (var i = 0; i < quests.length; i++)
@@ -1185,7 +1193,7 @@ class _TodaysQuestsSection extends StatelessWidget {
               index: i,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: QuestCard(quest: quests[i], onTap: () => onOpenQuest(quests[i]), actionLabel: 'Go'),
+                child: QuestCard(quest: quests[i], onTap: () => onOpenQuest(quests[i]), actionLabel: tr('Go', 'Pergi')),
               ),
             ),
       ],

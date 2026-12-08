@@ -11,6 +11,7 @@ import 'game_button.dart';
 import 'map_card.dart';
 import 'user_avatar.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// On-map panels for navigation mode: the "Head to ..." banner, the
 /// distance card, the "nearby" place card, the "Location Discovered!"
@@ -128,7 +129,7 @@ class NavigationBanner extends StatelessWidget {
           ),
           if (menuActions.isNotEmpty)
             PopupMenuButton<int>(
-              tooltip: 'More options',
+              tooltip: tr('More options', 'Lagi pilihan'),
               icon: const AppIcon(Icons.more_vert_rounded, color: Colors.white),
               onSelected: (index) => menuActions[index].onTap(),
               itemBuilder: (context) => [
@@ -146,7 +147,7 @@ class NavigationBanner extends StatelessWidget {
               ],
             ),
           IconButton(
-            tooltip: 'End navigation',
+            tooltip: tr('End navigation', 'Tamatkan navigasi'),
             onPressed: onClose,
             icon: const AppIcon(Icons.close_rounded, color: Colors.white),
           ),
@@ -196,7 +197,7 @@ class NavDistanceCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: colors.textPrimary),
                 ),
                 Text(
-                  straightLine ? '~$time · direct line' : '~$time',
+                  straightLine ? tr('~$time · direct line', '~$time · garis lurus') : '~$time',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
@@ -324,12 +325,12 @@ class ParkAndWalkCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'You’re close. Park and walk the rest of the way',
+                      tr('You’re close. Park and walk the rest of the way', 'Anda sudah dekat. Letak kenderaan dan berjalan kaki selebihnya'),
                       style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.3, color: colors.textPrimary),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$name is $distance away',
+                      tr('$name is $distance away', '$distance lagi ke $name'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: colors.textSecondary),
@@ -340,7 +341,7 @@ class ParkAndWalkCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GameButton(label: 'Walk the rest of the way', icon: Icons.directions_walk_rounded, onPressed: onWalk),
+          GameButton(label: tr('Walk the rest of the way', 'Berjalan kaki selebihnya'), icon: Icons.directions_walk_rounded, onPressed: onWalk),
         ],
       ),
     );
@@ -383,7 +384,7 @@ class PlayerPlaceChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('You', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary)),
+                Text(tr('You', 'Anda'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: colors.textPrimary)),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 170),
                   child: Text(
@@ -415,7 +416,7 @@ class DiscoveryOverlay extends StatefulWidget {
     this.rewardText,
     this.primaryLabel,
     this.onPrimary,
-    this.continueLabel = 'Continue',
+    this.continueLabel,
   });
 
   final String name;
@@ -423,7 +424,7 @@ class DiscoveryOverlay extends StatefulWidget {
   final bool firstTime;
 
   /// The outlined button under the primary one.
-  final String continueLabel;
+  final String? continueLabel;
   final String message;
   final VoidCallback onContinue;
   final Uint8List? thumb;
@@ -566,7 +567,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                                           child: FittedBox(
                                             fit: BoxFit.scaleDown,
                                             child: Text(
-                                              widget.firstTime ? 'Location Discovered!' : 'You’ve Arrived!',
+                                              widget.firstTime ? tr('Location Discovered!', 'Lokasi Ditemui!') : tr('You’ve Arrived!', 'Anda Sudah Tiba!'),
                                               maxLines: 1,
                                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _deepGreen, fontStyle: FontStyle.italic),
                                             ),
@@ -638,7 +639,7 @@ class _DiscoveryOverlayState extends State<DiscoveryOverlay> with TickerProvider
                                 padding: const EdgeInsets.symmetric(vertical: 15),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                               ),
-                              child: Text(widget.continueLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                              child: Text(widget.continueLabel ?? tr('Continue', 'Teruskan'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
                             ),
                           ),
                           const SizedBox(height: 20),

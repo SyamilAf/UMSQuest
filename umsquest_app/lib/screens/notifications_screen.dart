@@ -29,12 +29,17 @@ import 'quests_screen.dart';
 import 'rewards_screen.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 class _CategoryStyle {
   final IconData icon;
   final Color color;
-  final String label;
-  const _CategoryStyle(this.icon, this.color, this.label);
+  final String labelEn;
+  final String labelMs;
+  const _CategoryStyle(this.icon, this.color, this.labelEn, this.labelMs);
+
+  /// The category's name in the app's language.
+  String get label => tr(labelEn, labelMs);
 
   /// The category colour, darkened or lightened just enough to read on
   /// [surface] with a [tint] of itself behind it (4.5:1), in light and dark.
@@ -43,52 +48,52 @@ class _CategoryStyle {
 }
 
 const _categoryStyles = {
-  'quest_completed': _CategoryStyle(Icons.celebration, Color(0xFF22C55E), 'Quest completed'),
-  'streak_updated': _CategoryStyle(Icons.local_fire_department, Color(0xFFEA580C), 'Streak'),
-  'system_update': _CategoryStyle(Icons.build_circle_outlined, Color(0xFF2563EB), 'Maintenance'),
-  'quest_available': _CategoryStyle(Icons.track_changes, Color(0xFF14A06E), 'New quest'),
-  'badge_unlocked': _CategoryStyle(Icons.emoji_events, Color(0xFFCA8A04), 'Badge'),
-  'student_features_unlocked': _CategoryStyle(Icons.school, Color(0xFF6D28D9), 'Student'),
-  'location_added': _CategoryStyle(Icons.map, Color(0xFF0891B2), 'New location'),
-  'reward_available': _CategoryStyle(Icons.card_giftcard, Color(0xFFDB2777), 'New reward'),
-  'reward_claimed': _CategoryStyle(Icons.card_giftcard, Color(0xFFDB2777), 'Reward'),
-  'milestone_reached': _CategoryStyle(Icons.stars, Color(0xFFF2A93B), 'Level up'),
-  'special_event': _CategoryStyle(Icons.celebration_outlined, Color(0xFFE11D48), 'Event'),
-  'announcement': _CategoryStyle(Icons.campaign, Color(0xFF475569), 'Announcement'),
-  'feedback_update': _CategoryStyle(Icons.forum, Color(0xFF2563EB), 'Feedback'),
+  'quest_completed': _CategoryStyle(Icons.celebration, Color(0xFF22C55E), 'Quest completed', 'Misi selesai'),
+  'streak_updated': _CategoryStyle(Icons.local_fire_department, Color(0xFFEA580C), 'Streak', 'Rentetan'),
+  'system_update': _CategoryStyle(Icons.build_circle_outlined, Color(0xFF2563EB), 'Maintenance', 'Penyelenggaraan'),
+  'quest_available': _CategoryStyle(Icons.track_changes, Color(0xFF14A06E), 'New quest', 'Misi baharu'),
+  'badge_unlocked': _CategoryStyle(Icons.emoji_events, Color(0xFFCA8A04), 'Badge', 'Lencana'),
+  'student_features_unlocked': _CategoryStyle(Icons.school, Color(0xFF6D28D9), 'Student', 'Pelajar'),
+  'location_added': _CategoryStyle(Icons.map, Color(0xFF0891B2), 'New location', 'Lokasi baharu'),
+  'reward_available': _CategoryStyle(Icons.card_giftcard, Color(0xFFDB2777), 'New reward', 'Ganjaran baharu'),
+  'reward_claimed': _CategoryStyle(Icons.card_giftcard, Color(0xFFDB2777), 'Reward', 'Ganjaran'),
+  'milestone_reached': _CategoryStyle(Icons.stars, Color(0xFFF2A93B), 'Level up', 'Naik tahap'),
+  'special_event': _CategoryStyle(Icons.celebration_outlined, Color(0xFFE11D48), 'Event', 'Acara'),
+  'announcement': _CategoryStyle(Icons.campaign, Color(0xFF475569), 'Announcement', 'Pengumuman'),
+  'feedback_update': _CategoryStyle(Icons.forum, Color(0xFF2563EB), 'Feedback', 'Maklum balas'),
 };
 
 _CategoryStyle _styleFor(String category) =>
-    _categoryStyles[category] ?? const _CategoryStyle(Icons.notifications, Color(0xFF94A49E), 'Notification');
+    _categoryStyles[category] ?? const _CategoryStyle(Icons.notifications, Color(0xFF94A49E), 'Notification', 'Pemberitahuan');
 
 /// Default button text for an announcement's action.
 String _buttonFor(String? target) {
   switch (target) {
     case 'quest_detail':
-      return 'View quest';
+      return tr('View quest', 'Lihat misi');
     case 'location_detail':
-      return 'View on map';
+      return tr('View on map', 'Lihat pada peta');
     case 'reward_detail':
-      return 'View reward';
+      return tr('View reward', 'Lihat ganjaran');
     case 'leaderboard_event':
-      return 'View leaderboard';
+      return tr('View leaderboard', 'Lihat carta kedudukan');
     case 'quests_tab':
-      return 'Browse quests';
+      return tr('Browse quests', 'Lihat misi lain');
     case 'map':
-      return 'Open map';
+      return tr('Open map', 'Buka peta');
     case 'rewards':
-      return 'See rewards';
+      return tr('See rewards', 'Lihat ganjaran');
     case 'leaderboard':
-      return 'Open leaderboard';
+      return tr('Open leaderboard', 'Buka carta kedudukan');
     case 'badges':
     case 'badge_detail':
-      return 'See badges';
+      return tr('See badges', 'Lihat lencana');
     case 'feedback':
-      return 'Send feedback';
+      return tr('Send feedback', 'Hantar maklum balas');
     case 'feedback_detail':
-      return 'View my feedback';
+      return tr('View my feedback', 'Lihat maklum balas saya');
     default:
-      return 'Open';
+      return tr('Open', 'Buka');
   }
 }
 
@@ -143,7 +148,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final items = await _notificationsService.fetchNotifications(userId, isStudent: _isStudent);
       if (mounted) setState(() => _notifications = items);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load notifications. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load notifications. ${friendlyError(error)}', 'Pemberitahuan tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -189,8 +194,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
-  void _notAvailable(String what) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('This $what is no longer available.')));
+  void _notAvailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('This quest is no longer available.', 'Misi ini tidak lagi tersedia.'))),
+    );
   }
 
   /// Where each kind of notification leads.
@@ -202,7 +209,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final matches = quests.where((q) => q.id == id);
         if (!mounted) return;
         if (matches.isEmpty) {
-          _notAvailable('quest');
+          _notAvailable();
           return;
         }
         return _push(QuestDetailScreen(quest: matches.first));
@@ -255,9 +262,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Notifications',
+            title: tr('Notifications', 'Pemberitahuan'),
             onBack: () => Navigator.of(context).pop(),
-            trailing: hasUnread ? GameHeaderTextButton(label: 'Mark all read', onPressed: _markAllRead) : null,
+            trailing: hasUnread ? GameHeaderTextButton(label: tr('Mark all read', 'Tanda semua dibaca'), onPressed: _markAllRead) : null,
           ),
           Expanded(
             child: _isLoading
@@ -271,7 +278,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       )
                     : _notifications.isEmpty
                         ? Center(
-                            child: Text('No notifications yet.', style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
+                            child: Text(tr('No notifications yet.', 'Belum ada pemberitahuan.'), style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600)),
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
@@ -283,8 +290,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    if (index == 0 && pinnedCount > 0) _SectionLabel(colors: colors, icon: Icons.push_pin, text: 'Pinned'),
-                                    if (pinnedCount > 0 && index == pinnedCount) _SectionLabel(colors: colors, icon: Icons.notifications_none, text: 'Latest'),
+                                    if (index == 0 && pinnedCount > 0) _SectionLabel(colors: colors, icon: Icons.push_pin, text: tr('Pinned', 'Disematkan')),
+                                    if (pinnedCount > 0 && index == pinnedCount) _SectionLabel(colors: colors, icon: Icons.notifications_none, text: tr('Latest', 'Terkini')),
                                     GameEntrance(
                                       index: index,
                                       id: item.id,
@@ -395,9 +402,9 @@ class _NotificationRow extends StatelessWidget {
                       children: [
                         Text(formatHistoryTimestamp(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 11)),
                         if (opens)
-                          Text('Tap to view →', style: TextStyle(color: style.inkOn(surface), fontSize: 11, fontWeight: FontWeight.w700))
+                          Text(tr('Tap to view →', 'Ketik untuk lihat →'), style: TextStyle(color: style.inkOn(surface), fontSize: 11, fontWeight: FontWeight.w700))
                         else if (item.isBroadcast)
-                          Text('Tap to read', style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+                          Text(tr('Tap to read', 'Ketik untuk baca'), style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ],
@@ -495,7 +502,7 @@ class _AnnouncementSheet extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: Text('Close', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
+                      child: Text(tr('Close', 'Tutup'), style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
                     ),
             ),
           ],

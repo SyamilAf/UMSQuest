@@ -3,19 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/leaderboard_event.dart';
 import '../theme/app_colors.dart';
 import 'app_icon.dart';
+import '../utils/app_dates.dart';
+import '../models/localized_text.dart';
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const _monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/// "Mon 26 Oct" / "Isn 26 Okt".
+String _day(DateTime d) => '${AppDates.weekdayShort(d.weekday)} ${d.day} ${AppDates.monthShort(d.month)}';
 
-String _day(DateTime d) => '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
-
+/// "5:30 pm" / "5:30 PTG".
 String clockText(DateTime d) {
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
+  final clock = AppDates.clock(d.hour, d.minute);
+  return AppLanguage.isMalay ? clock : clock.toLowerCase();
 }
 
 bool _isMidnight(DateTime d) => d.hour == 0 && d.minute == 0;
@@ -39,30 +36,32 @@ String spanText(Duration d) {
   if (minutes < 60) return '${minutes < 1 ? 1 : minutes} min';
   if (minutes < 24 * 60) {
     final h = (minutes / 60).round();
-    return '$h ${h == 1 ? 'hour' : 'hours'}';
+    return tr('$h ${h == 1 ? 'hour' : 'hours'}', '$h jam');
   }
   final days = (minutes / (24 * 60)).round();
-  return '$days ${days == 1 ? 'day' : 'days'}';
+  return tr('$days ${days == 1 ? 'day' : 'days'}', '$days hari');
 }
 
 /// "Ends in 3 days", "Starts in 5 hours", "Ended 2 days ago".
 String eventWhenText(LeaderboardEvent e, DateTime now) {
   switch (e.phaseAt(now)) {
     case EventPhase.upcoming:
-      return 'Starts in ${spanText(e.startAt.difference(now))}';
+      return tr('Starts in ${spanText(e.startAt.difference(now))}', 'Bermula dalam ${spanText(e.startAt.difference(now))}');
     case EventPhase.live:
-      return 'Ends in ${spanText(e.endAt.difference(now))}';
+      return tr('Ends in ${spanText(e.endAt.difference(now))}', 'Berakhir dalam ${spanText(e.endAt.difference(now))}');
     case EventPhase.ended:
       final ago = now.difference(e.endAt);
-      return ago.inDays > 7 ? 'Ended ${e.endAt.day} ${_months[e.endAt.month - 1]} ${e.endAt.year}' : 'Ended ${spanText(ago)} ago';
+      return ago.inDays > 7
+          ? tr('Ended ${AppDates.dayMonthYear(e.endAt)}', 'Berakhir ${AppDates.dayMonthYear(e.endAt)}')
+          : tr('Ended ${spanText(ago)} ago', 'Berakhir ${spanText(ago)} yang lalu');
   }
 }
 
 String agoText(DateTime t, DateTime now) {
   final d = now.difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inDays >= 7) return 'on ${t.day} ${_months[t.month - 1]}';
-  return '${spanText(d)} ago';
+  if (d.inMinutes < 1) return tr('just now', 'baru sahaja');
+  if (d.inDays >= 7) return tr('on ${t.day} ${AppDates.monthShort(t.month)}', 'pada ${t.day} ${AppDates.monthShort(t.month)}');
+  return tr('${spanText(d)} ago', '${spanText(d)} yang lalu');
 }
 
 /// "This week · Mon 19 – Sun 25 Oct" / "October 2026".
@@ -70,11 +69,22 @@ String weekCaption(DateTime now) {
   final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
   final sunday = DateTime(monday.year, monday.month, monday.day + 6);
   final sameMonth = monday.month == sunday.month;
-  final from = sameMonth ? '${_weekdays[0]} ${monday.day}' : _day(monday);
-  return 'This week · $from – ${_day(sunday)} · resets Monday';
+  final from = sameMonth ? '${AppDates.weekdayShort(1)} ${monday.day}' : _day(monday);
+  return tr('This week · $from – ${_day(sunday)} · resets Monday', 'Minggu ini · $from – ${_day(sunday)} · set semula hari Isnin');
 }
 
-String monthCaption(DateTime now) => '${_monthNames[now.month - 1]} ${now.year} · resets on the 1st';
+String monthCaption(DateTime now) =>
+    tr('${AppDates.monthLong(now.month)} ${now.year} · resets on the 1st', '${AppDates.monthLong(now.month)} ${now.year} · set semula pada 1hb');
+
+/// A score unit key ('pts' or 'quests') as shown beside a score.
+String unitLabel(String unit) => switch (unit) {
+      'pts' => tr('pts', 'mata'),
+      'quests' => tr('quests', 'misi'),
+      _ => unit,
+    };
+
+/// The same unit spelt out, for screen readers.
+String unitWord(String unit) => unit == 'pts' ? tr('points', 'mata') : unitLabel(unit);
 
 String formatCount(int n) {
   final s = n.abs().toString();
@@ -119,9 +129,9 @@ class EventPhaseChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final (label, bg, fg) = switch (phase) {
-      EventPhase.live => ('Live', colors.successBackground, colors.successText),
-      EventPhase.upcoming => ('Upcoming', colors.infoBackground, colors.infoText),
-      EventPhase.ended => ('Ended', colors.cardBackgroundSubtle, colors.textSecondary),
+      EventPhase.live => (tr('Live', 'Berlangsung'), colors.successBackground, colors.successText),
+      EventPhase.upcoming => (tr('Upcoming', 'Akan Datang'), colors.infoBackground, colors.infoText),
+      EventPhase.ended => (tr('Ended', 'Tamat'), colors.cardBackgroundSubtle, colors.textSecondary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

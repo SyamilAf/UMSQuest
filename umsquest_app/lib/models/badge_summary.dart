@@ -67,6 +67,10 @@ class BadgeSummary {
     );
   }
 
+  /// The entry fields [toEntryFields] writes (removed for a private
+  /// player, LeaderboardEntry.isPrivate).
+  static const entryFieldNames = ['badgeCount', 'recentBadges', 'badgeIds'];
+
   Map<String, dynamic> toEntryFields() => {
         'badgeCount': count,
         'recentBadges': [for (final badge in recent) badge.toMap()],

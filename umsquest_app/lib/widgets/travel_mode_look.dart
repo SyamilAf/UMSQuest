@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../services/directions_service.dart';
+import '../models/localized_text.dart';
 
 /// How each travel mode looks and moves on the map: names, icons, and the
 /// 2.5D navigation camera and trail. Walking keeps the original values.
 extension TravelModeLook on TravelMode {
   String get label => switch (this) {
-        TravelMode.walking => 'Walk',
-        TravelMode.cycling => 'Bike',
-        TravelMode.driving => 'Car',
+        TravelMode.walking => tr('Walk', 'Jalan Kaki'),
+        TravelMode.cycling => tr('Bike', 'Basikal'),
+        TravelMode.driving => tr('Car', 'Kereta'),
       };
 
   IconData get icon => switch (this) {
@@ -19,16 +20,16 @@ extension TravelModeLook on TravelMode {
 
   /// "walking route", "bike route", "car route".
   String get routeNoun => switch (this) {
-        TravelMode.walking => 'walking route',
-        TravelMode.cycling => 'bike route',
-        TravelMode.driving => 'car route',
+        TravelMode.walking => tr('walking route', 'laluan pejalan kaki'),
+        TravelMode.cycling => tr('bike route', 'laluan basikal'),
+        TravelMode.driving => tr('car route', 'laluan kereta'),
       };
 
   /// The web map's reminder when navigation starts.
   String get keepScreenOpenText => switch (this) {
-        TravelMode.walking => 'Keep this screen open while walking',
-        TravelMode.cycling => 'Keep this screen open while cycling',
-        TravelMode.driving => 'Keep this screen open. Let a passenger navigate',
+        TravelMode.walking => tr('Keep this screen open while walking', 'Biarkan skrin ini terbuka semasa berjalan'),
+        TravelMode.cycling => tr('Keep this screen open while cycling', 'Biarkan skrin ini terbuka semasa berbasikal'),
+        TravelMode.driving => tr('Keep this screen open. Let a passenger navigate', 'Biarkan skrin ini terbuka. Biar penumpang yang menavigasi'),
       };
 
   /// Added to the follow camera's zoom: a little further out on a bike and

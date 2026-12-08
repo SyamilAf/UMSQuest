@@ -21,6 +21,7 @@ import 'quest_detail_screen.dart';
 import '../utils/friendly_error.dart';
 import 'app_tabs.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The full Quests tab: a list of all quests grouped into Daily/Weekly/
 /// Special, matching the reference design. Now reflects each quest's real
@@ -77,7 +78,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
       _lastSeen[userKey] = resolvedQuests;
       if (mounted) setState(() => _quests = resolvedQuests);
     } catch (error) {
-      if (mounted && _quests.isEmpty) setState(() => _error = 'Could not load quests. ${friendlyError(error)}');
+      if (mounted && _quests.isEmpty) setState(() => _error = tr('Could not load quests. ${friendlyError(error)}', 'Misi tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -142,12 +143,12 @@ class _QuestsScreenState extends State<QuestsScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Quests',
+            title: tr('Quests', 'Misi'),
             bottom: GameTabs<String>(
-              tabs: const [
-                GameTab(value: 'daily', label: 'Daily', icon: Icons.bolt),
-                GameTab(value: 'weekly', label: 'Weekly', icon: Icons.calendar_today),
-                GameTab(value: 'special', label: 'Special', icon: Icons.auto_awesome),
+              tabs: [
+                GameTab(value: 'daily', label: tr('Daily', 'Harian'), icon: Icons.bolt),
+                GameTab(value: 'weekly', label: tr('Weekly', 'Mingguan'), icon: Icons.calendar_today),
+                GameTab(value: 'special', label: tr('Special', 'Istimewa'), icon: Icons.auto_awesome),
               ],
               selected: _selectedFrequency,
               onChanged: (value) => setState(() => _selectedFrequency = value),
@@ -179,7 +180,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '$completedCount/${visibleQuests.length} done',
+                            tr('$completedCount/${visibleQuests.length} done', '$completedCount/${visibleQuests.length} selesai'),
                             style: TextStyle(color: colors.successText, fontWeight: FontWeight.w800, fontSize: 12.5),
                           ),
                         ],
@@ -200,7 +201,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
                       padding: const EdgeInsets.only(top: 60),
                       child: Center(
                         child: Text(
-                          'No ${_selectedFrequency} quests yet.\nCheck back soon!',
+                          tr('No $_selectedFrequency quests yet.\nCheck back soon!',
+                              'Belum ada misi ${frequencyLabel(_selectedFrequency).toLowerCase()}.\nSemak semula nanti!'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w600),
                         ),

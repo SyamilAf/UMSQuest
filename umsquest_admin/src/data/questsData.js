@@ -4,6 +4,7 @@ import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
 import { distanceMeters } from './locationsData';
+import { msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: quests/{id}. Fields the mobile app already reads are kept
@@ -17,6 +18,9 @@ import { distanceMeters } from './locationsData';
 //   photoRequirements, requireLocation, requiredCheckpoints,
 //   orderedCheckpoints, quiz { questions[], passingScore, shuffleQuestions },
 //   rulesVersion, createdAt/By, updatedAt/By.
+// Bahasa Melayu (optional): translations.ms { name, description, instructions,
+//   photoRequirements, locationName, checkpoints[{ id, name }],
+//   quiz { questions[{ id, question, options[], explanation }] } } (translations.js).
 // ---------------------------------------------------------------------------
 
 export const QUEST_TYPES = [
@@ -111,6 +115,7 @@ export function normalizeQuest(d) {
     },
     rulesVersion: typeof d.rulesVersion === 'number' ? d.rulesVersion : 1,
     badgeName: d.badgeName ?? null,
+    ms: msOf(d),
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   };

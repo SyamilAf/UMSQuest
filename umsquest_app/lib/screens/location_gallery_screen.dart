@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// One photo in the viewer: the small thumbnail is shown straight away, and
 /// the full-size image (loadFull) replaces it as soon as it has downloaded.
@@ -180,7 +181,7 @@ class _LocationGalleryScreenState extends State<LocationGalleryScreen> {
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const AppIcon(Icons.close, color: Colors.white),
                           style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.14)),
-                          tooltip: 'Close',
+                          tooltip: tr('Close', 'Tutup'),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

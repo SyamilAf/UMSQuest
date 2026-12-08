@@ -3,6 +3,7 @@ import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
+import { msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: badges/{id}. Fields the mobile app already reads stay as
@@ -151,6 +152,7 @@ export function normalizeBadge(d) {
     displayOrder: typeof d.displayOrder === 'number' ? d.displayOrder : null,
     hasImage: d.hasImage === true,
     imageThumb: d.imageThumb ?? null,
+    ms: msOf(d),
     animated: d.animated === true,
     isLegacy: !d.status,
     createdAt: toDate(d.createdAt),

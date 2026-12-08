@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteField, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from 'firebase/auth';
 import { auth, db } from '../firebase';
 
@@ -21,15 +21,27 @@ export async function saveGeneralSettings(fields, admin) {
 }
 
 /**
+ * Malay keys inside translations.ms for a merge write: empty text removes
+ * its key, and all empty removes translations.ms. Other keys stay as they are.
+ */
+function msMerge(fields) {
+  const entries = Object.entries(fields).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]);
+  if (entries.every(([, v]) => !v)) return { translations: { ms: deleteField() } };
+  return { translations: { ms: Object.fromEntries(entries.map(([k, v]) => [k, v || deleteField()])) } };
+}
+
+/**
  * Writes the maintenance document the mobile app listens to.
  * `on` true + no startAt = players are locked out immediately.
  * maintenanceMessage keeps its old name so older app versions still show it.
+ * titleMs / messageMs: the Bahasa Melayu (empty = the app shows the English).
  */
-export async function saveMaintenance({ on, title, message, startAt, endAt, expectedAt, wasOn }, admin) {
+export async function saveMaintenance({ on, title, message, titleMs = '', messageMs = '', startAt, endAt, expectedAt, wasOn }, admin) {
   const data = {
     maintenanceMode: on,
     maintenanceTitle: title.trim(),
     maintenanceMessage: message.trim(),
+    ...msMerge({ maintenanceTitle: titleMs, maintenanceMessage: messageMs }),
     maintenanceStartAt: startAt ?? null,
     maintenanceEndAt: endAt ?? null,
     maintenanceExpectedAt: endAt ? null : expectedAt ?? null,
@@ -44,13 +56,28 @@ export async function turnOffMaintenance(admin) {
   await setDoc(doc(db, 'appConfig', 'status'), { maintenanceMode: false, deactivatedAt: serverTimestamp(), ...by(admin) }, { merge: true });
 }
 
-export async function saveLegalDoc(kind, text, admin) {
+/**
+ * Saves the Terms or the Privacy Policy. en / ms: the new text in that
+ * language, or undefined to leave it as it is. Each language has its own
+ * "last updated" date, set only when that language's text changes:
+ *   English: termsOfService + termsUpdatedAt (the fields the app reads today)
+ *   Malay:   translations.ms.termsOfService + translations.ms.termsUpdatedAt
+ * (privacyPolicy / privacyUpdatedAt the same way). Removing the Malay text
+ * removes its date too; the other document's Malay is never touched.
+ */
+export async function saveLegalDoc(kind, { en, ms }, admin) {
   const field = kind === 'terms' ? 'termsOfService' : 'privacyPolicy';
-  await setDoc(
-    doc(db, 'appConfig', 'legal'),
-    { [field]: text.trim(), [`${kind}UpdatedAt`]: serverTimestamp(), ...by(admin) },
-    { merge: true },
-  );
+  const dateField = `${kind}UpdatedAt`;
+  const data = { ...by(admin) };
+  if (typeof en === 'string') {
+    data[field] = en.trim();
+    data[dateField] = serverTimestamp();
+  }
+  if (typeof ms === 'string') {
+    const t = ms.trim();
+    data.translations = { ms: { [field]: t || deleteField(), [dateField]: t ? serverTimestamp() : deleteField() } };
+  }
+  await setDoc(doc(db, 'appConfig', 'legal'), data, { merge: true });
 }
 
 /** Firebase needs a recent sign-in before a password change, so confirm the current one first. */

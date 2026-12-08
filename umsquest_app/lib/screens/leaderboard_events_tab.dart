@@ -15,6 +15,7 @@ import '../widgets/game_error_state.dart';
 import 'event_leaderboard_screen.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The Events tab of the leaderboard: seasonal / time-limited leaderboards
 /// this player can take part in -- live, coming up, and past results.
@@ -75,7 +76,7 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
         _quests = quests;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load events. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load events. ${friendlyError(error)}', 'Acara tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -115,13 +116,13 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
             ),
             const SizedBox(height: 14),
             Text(
-              'No events right now',
+              tr('No events right now', 'Tiada acara buat masa ini'),
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 6),
             Text(
-              'Weekly, monthly and special competitions will show up here. Everyone starts from zero!',
+              tr('Weekly, monthly and special competitions will show up here. Everyone starts from zero!', 'Pertandingan mingguan, bulanan dan istimewa akan dipaparkan di sini. Semua orang bermula dari kosong!'),
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.textSecondary, fontSize: 13),
             ),
@@ -163,9 +164,9 @@ class _LeaderboardEventsTabState extends State<LeaderboardEventsTab> {
       child: ListView(
         padding: EdgeInsets.fromLTRB(AppLayout.pagePadding(context), 12, AppLayout.pagePadding(context), 24),
         children: [
-          section('Live now', live),
-          section('Coming up', upcoming),
-          section('Past results', past),
+          section(tr('Live now', 'Sedang berlangsung'), live),
+          section(tr('Coming up', 'Akan datang'), upcoming),
+          section(tr('Past results', 'Keputusan lalu'), past),
         ],
       ),
     );
@@ -201,15 +202,15 @@ class LeaderboardEventCard extends StatelessWidget {
     String? mine;
     if (phase == EventPhase.live && score != null) {
       mine = score.score > 0
-          ? 'You: ${formatCount(score.score)} ${event.unit} · about #${LeaderboardEventsService.estimateRank(results, userId, score.score)}'
-          : 'You haven\'t scored yet';
+          ? tr('You: ${formatCount(score.score)} ${unitLabel(event.unit)} · about #${LeaderboardEventsService.estimateRank(results, userId, score.score)}', 'Anda: ${formatCount(score.score)} ${unitLabel(event.unit)} · kira-kira #${LeaderboardEventsService.estimateRank(results, userId, score.score)}')
+          : tr('You haven\'t scored yet', 'Anda belum mendapat skor');
     } else if (phase == EventPhase.ended) {
       if (finalRow != null) {
-        mine = 'You finished #${finalRow.rank} with ${formatCount(finalRow.score)} ${event.unit}';
+        mine = tr('You finished #${finalRow.rank} with ${formatCount(finalRow.score)} ${unitLabel(event.unit)}', 'Anda menduduki tempat #${finalRow.rank} dengan ${formatCount(finalRow.score)} ${unitLabel(event.unit)}');
       } else if (results?.isFinal != true && score != null && score.score > 0) {
-        mine = 'You scored ${formatCount(score.score)} ${event.unit} · final results soon';
+        mine = tr('You scored ${formatCount(score.score)} ${unitLabel(event.unit)} · final results soon', 'Skor anda ${formatCount(score.score)} ${unitLabel(event.unit)} · keputusan akhir akan menyusul');
       } else {
-        mine = 'You didn\'t take part';
+        mine = tr('You didn\'t take part', 'Anda tidak menyertai acara ini');
       }
     }
     final winner = results?.isFinal == true && results!.rows.isNotEmpty ? results!.rows.first : null;
@@ -217,7 +218,10 @@ class LeaderboardEventCard extends StatelessWidget {
     final live = phase == EventPhase.live;
     final winnerName = winner != null && winner.userId != userId ? winner.name : null;
     final prize = event.prizeEnabled
-        ? '${event.prizeTopN == 1 ? 'Winner gets' : 'Top ${event.prizeTopN} win'} a ${event.prizeKind == 'badge' ? 'badge' : 'reward'}'
+        ? tr(
+            '${event.prizeTopN == 1 ? 'Winner gets' : 'Top ${event.prizeTopN} win'} a ${event.prizeKind == 'badge' ? 'badge' : 'reward'}',
+            '${event.prizeTopN == 1 ? 'Pemenang mendapat' : '${event.prizeTopN} teratas memenangi'} ${event.prizeKind == 'badge' ? 'lencana' : 'ganjaran'}',
+          )
         : null;
 
     return GameCard(
@@ -227,13 +231,17 @@ class LeaderboardEventCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       semanticLabel: [
         event.title,
-        switch (phase) { EventPhase.live => 'Live', EventPhase.upcoming => 'Upcoming', EventPhase.ended => 'Ended' },
+        switch (phase) {
+          EventPhase.live => tr('Live', 'Berlangsung'),
+          EventPhase.upcoming => tr('Upcoming', 'Akan Datang'),
+          EventPhase.ended => tr('Ended', 'Tamat'),
+        },
         eventWhenText(event, now),
         eventDateRange(event.startAt, event.endAt),
         ?prize,
         ?mine,
-        if (winnerName != null) 'Winner: $winnerName',
-        'Open the event',
+        if (winnerName != null) tr('Winner: $winnerName', 'Pemenang: $winnerName'),
+        tr('Open the event', 'Buka acara'),
       ].join('. '),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,7 +322,7 @@ class LeaderboardEventCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Winner: $winnerName',
+                    tr('Winner: $winnerName', 'Pemenang: $winnerName'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),

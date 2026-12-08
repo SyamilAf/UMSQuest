@@ -1,5 +1,6 @@
 import { Timestamp, collection, deleteField, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
+import { copyTranslations, msForCreate, msForUpdate } from './translations';
 
 /**
  * Creates or updates an announcement.
@@ -7,8 +8,9 @@ import { db } from '../firebase';
  *   pinned, publishAt (Date | null), expireAt (Date | null)
  * status: 'draft' | 'published' | undefined (unchanged)
  * image: undefined = unchanged, null = remove, { full, thumb } = new banner
+ * ms: the Bahasa Melayu { title, body, actionLabel } (cleaned), or null for none
  */
-export async function saveAnnouncement({ id, fields, status, image, adminId }) {
+export async function saveAnnouncement({ id, fields, ms = null, status, image, adminId }) {
   const ref = id ? doc(db, 'broadcastNotifications', id) : doc(collection(db, 'broadcastNotifications'));
   const isNew = !id;
   const data = {
@@ -41,9 +43,9 @@ export async function saveAnnouncement({ id, fields, status, image, adminId }) {
   const batch = writeBatch(db);
   if (isNew) {
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null));
-    batch.set(ref, { status: 'draft', isActive: false, hasImage: false, ...clean, createdAt: serverTimestamp(), createdBy: adminId ?? null });
+    batch.set(ref, { status: 'draft', isActive: false, hasImage: false, ...clean, ...msForCreate(ms), createdAt: serverTimestamp(), createdBy: adminId ?? null });
   } else {
-    batch.update(ref, data);
+    batch.update(ref, { ...data, ...msForUpdate(ms) });
   }
   if (image) batch.set(doc(db, 'broadcastImages', ref.id), { image: image.full, updatedAt: serverTimestamp() });
   if (image === null && !isNew) batch.delete(doc(db, 'broadcastImages', ref.id));
@@ -81,10 +83,12 @@ export async function duplicateAnnouncement(id, adminId) {
   const src = await getDoc(doc(db, 'broadcastNotifications', id));
   if (!src.exists()) throw new Error('Not found');
   const ref = doc(collection(db, 'broadcastNotifications'));
-  const { publishAt, expireAt, ...rest } = src.data(); // eslint-disable-line no-unused-vars
+  const { publishAt, expireAt, translations, ...rest } = src.data(); // eslint-disable-line no-unused-vars
+  const copiedMs = copyTranslations(translations, 60, 'title'); // the Malay too, "Salinan …"
   const batch = writeBatch(db);
   batch.set(ref, {
     ...rest,
+    ...(copiedMs ? { translations: copiedMs } : {}),
     title: `Copy of ${rest.title ?? 'notification'}`.slice(0, 60),
     status: 'draft',
     isActive: false,

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { localize, msOf, text } from '../data/translations';
+import { PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
 import { CertificateCanvas, FramedAvatar, ThemeMock, certificateDate } from './RewardBits';
 import { rewardTypeOf } from '../data/rewardsData';
 
@@ -12,8 +14,11 @@ const SAMPLE_NAME = 'Nur Aisyah binti Ahmad';
  *   thumbSrc, assetSrc, asset { width, height }: images to show
  *   unlockedQuests: [{ id, name }] for Challenge Access
  */
-export default function RewardPreview({ reward, thumbSrc, assetSrc, asset, unlockedQuests = [], onClose }) {
+export default function RewardPreview({ reward: base, thumbSrc, assetSrc, asset, unlockedQuests = [], onClose }) {
   const [view, setView] = useState('catalogue');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
+  const reward = bm ? localize(base) : base;
   const type = rewardTypeOf(reward.rewardType);
   const c = reward.config;
 
@@ -51,6 +56,8 @@ export default function RewardPreview({ reward, thumbSrc, assetSrc, asset, unloc
             {reward.status === 'draft' ? 'Draft: players won’t see this yet' : 'Inactive: hidden from the catalogue'}
           </span>
         )}
+
+        <PreviewLang lang={lang} onChange={setLang} />
 
         <div className="phone">
           <div className="phone-notch" />
@@ -128,7 +135,7 @@ export default function RewardPreview({ reward, thumbSrc, assetSrc, asset, unloc
                     unlockedQuests.map((q) => (
                       <div key={q.id} className="rp-quest">
                         <span>🔓</span>
-                        <strong>{q.name}</strong>
+                        <strong>{(bm && text(q.ms?.name ?? msOf(q).name)) || q.name}</strong>
                         <em>Open</em>
                       </div>
                     ))
@@ -164,6 +171,7 @@ export default function RewardPreview({ reward, thumbSrc, assetSrc, asset, unloc
             </div>
           )}
         </div>
+        {bm && <p className="preview-note">{PREVIEW_MS_NOTE}</p>}
       </div>
     </div>
   );

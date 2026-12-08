@@ -16,6 +16,7 @@ import '../widgets/game_header.dart';
 import '../widgets/game_progress_bar.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 const int _pageSize = 50;
 
@@ -82,7 +83,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
       });
       await _loadEntries(userId);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not load this leaderboard. ${friendlyError(error)}');
+      if (mounted) setState(() => _error = tr('Could not load this leaderboard. ${friendlyError(error)}', 'Carta kedudukan ini tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -113,7 +114,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
     final entry = _entries[row.userId];
     if (entry == null) return;
     final isMe = row.userId == context.read<AuthService>().currentUser?.uid;
-    showPlayerProfileDialog(context, entry, rank: row.rank, rankLabel: 'Event', isMe: isMe);
+    showPlayerProfileDialog(context, entry, rank: row.rank, rankLabel: tr('Event', 'Acara'), isMe: isMe);
   }
 
   @override
@@ -187,37 +188,52 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
 
     switch (phase) {
       case EventPhase.upcoming:
-        headline = 'Starting soon';
+        headline = tr('Starting soon', 'Akan bermula');
         big = '0';
-        notes.add('Complete quests from ${eventDateRange(event.startAt, event.endAt).split(' – ').first} to start scoring.');
+        final from = eventDateRange(event.startAt, event.endAt).split(' – ').first;
+        notes.add(tr('Complete quests from $from to start scoring.', 'Selesaikan misi mulai $from untuk mula mengumpul skor.'));
       case EventPhase.live:
-        headline = 'Your score';
+        headline = tr('Your score', 'Skor anda');
         big = formatCount(_mine.score);
         if (_mine.score > 0) {
           final total = results?.participants ?? 0;
-          notes.add('About #${LeaderboardEventsService.estimateRank(results, userId, _mine.score)}${total > 0 ? ' of $total players' : ''}');
+          final about = LeaderboardEventsService.estimateRank(results, userId, _mine.score);
+          notes.add(tr(
+            'About #$about${total > 0 ? ' of $total players' : ''}',
+            'Kira-kira #$about${total > 0 ? ' daripada $total pemain' : ''}',
+          ));
         } else {
-          notes.add('Complete a quest${event.scoring == 'challenges' ? ' from the challenges below' : ''} to get on the board.');
+          notes.add(tr(
+            'Complete a quest${event.scoring == 'challenges' ? ' from the challenges below' : ''} to get on the board.',
+            'Selesaikan misi${event.scoring == 'challenges' ? ' daripada cabaran di bawah' : ''} untuk masuk ke carta.',
+          ));
         }
         notes.add(
-          'Your score updates straight away. Rankings are recalculated about every 30 minutes'
-          '${results?.calculatedAt != null ? ' (last ${agoText(results!.calculatedAt!, now)})' : ''}.',
+          tr(
+            'Your score updates straight away. Rankings are recalculated about every 30 minutes'
+                '${results?.calculatedAt != null ? ' (last ${agoText(results!.calculatedAt!, now)})' : ''}.',
+            'Skor anda dikemas kini serta-merta. Kedudukan dikira semula kira-kira setiap 30 minit'
+                '${results?.calculatedAt != null ? ' (kali terakhir ${agoText(results!.calculatedAt!, now)})' : ''}.',
+          ),
         );
       case EventPhase.ended:
         if (finalRow != null) {
-          headline = 'You finished';
+          headline = tr('You finished', 'Kedudukan akhir anda');
           big = '#${finalRow.rank}';
-          notes.add('${formatCount(finalRow.score)} ${event.unit} · out of ${results!.participants} players');
-          if (prize == 'awarded') notes.add('🎁 You won the prize! Find it in Rewards.');
-          if (prize == 'alreadyHad') notes.add('🎁 You were a prize winner (you already had this prize).');
+          notes.add(tr(
+            '${formatCount(finalRow.score)} ${unitLabel(event.unit)} · out of ${results!.participants} players',
+            '${formatCount(finalRow.score)} ${unitLabel(event.unit)} · daripada ${results.participants} pemain',
+          ));
+          if (prize == 'awarded') notes.add(tr('🎁 You won the prize! Find it in Rewards.', '🎁 Anda memenangi hadiah! Lihat di Ganjaran.'));
+          if (prize == 'alreadyHad') notes.add(tr('🎁 You were a prize winner (you already had this prize).', '🎁 Anda pemenang hadiah (anda sudah memiliki hadiah ini).'));
         } else if (results == null || !results.isFinal) {
-          headline = 'Event over';
+          headline = tr('Event over', 'Acara tamat');
           big = formatCount(_mine.score);
-          notes.add('Final results are being saved. Check back soon.');
+          notes.add(tr('Final results are being saved. Check back soon.', 'Keputusan akhir sedang disimpan. Semak semula sebentar lagi.'));
         } else {
-          headline = 'Event over';
+          headline = tr('Event over', 'Acara tamat');
           big = '–';
-          notes.add('You didn\'t score in this one. There\'s always the next!');
+          notes.add(tr('You didn\'t score in this one. There\'s always the next!', 'Anda tidak mendapat skor kali ini. Cuba lagi dalam acara seterusnya!'));
         }
     }
 
@@ -282,24 +298,31 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('How it works', style: TextStyle(color: colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          Text(tr('How it works', 'Cara ia berfungsi'), style: TextStyle(color: colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           if (event.description.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(event.description, style: TextStyle(color: colors.textSecondary, fontSize: 13, height: 1.4)),
           ],
-          row(Icons.flag_outlined, 'Everyone starts at zero. Your total points and the General leaderboard aren\'t affected.'),
+          row(Icons.flag_outlined, tr('Everyone starts at zero. Your total points and the General leaderboard aren\'t affected.', 'Semua orang bermula dari kosong. Jumlah mata anda dan carta kedudukan Umum tidak terjejas.')),
           row(Icons.star_outline, event.scoringText),
           if (event.scoring == 'challenges')
-            row(Icons.checklist, challengeNames.isEmpty ? 'Selected challenges only' : 'Challenges: ${challengeNames.join(', ')}'),
+            row(Icons.checklist, challengeNames.isEmpty ? tr('Selected challenges only', 'Cabaran terpilih sahaja') : tr('Challenges: ${challengeNames.join(', ')}', 'Cabaran: ${challengeNames.join(', ')}')),
           row(Icons.groups_outlined, event.eligibilityText),
           if (event.prizeEnabled)
             row(
               Icons.card_giftcard,
-              '${event.prizeTopN == 1 ? 'The winner gets' : 'The top ${event.prizeTopN} get'} a special '
-              '${event.prizeKind == 'badge' ? 'badge' : 'reward'} when it ends.',
+              tr(
+                '${event.prizeTopN == 1 ? 'The winner gets' : 'The top ${event.prizeTopN} get'} a special '
+                    '${event.prizeKind == 'badge' ? 'badge' : 'reward'} when it ends.',
+                '${event.prizeTopN == 1 ? 'Pemenang' : '${event.prizeTopN} pemain teratas'} akan menerima '
+                    '${event.prizeKind == 'badge' ? 'lencana' : 'ganjaran'} istimewa apabila acara tamat.',
+              ),
             ),
-          row(Icons.timer_outlined, 'Ties go to whoever reached the score first.'),
-          if (event.autoRepeat) row(Icons.autorenew, 'A new ${event.duration == 'weekly' ? 'week' : 'month'}\'s season starts when this one ends.'),
+          row(Icons.timer_outlined, tr('Ties go to whoever reached the score first.', 'Jika seri, pemain yang mencapai skor itu dahulu akan menang.')),
+          if (event.autoRepeat) row(Icons.autorenew, tr(
+                  'A new ${event.duration == 'weekly' ? 'week' : 'month'}\'s season starts when this one ends.',
+                  'Musim ${event.duration == 'weekly' ? 'mingguan' : 'bulanan'} baharu bermula apabila musim ini tamat.',
+                )),
         ],
       ),
     );
@@ -309,18 +332,18 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
     final results = _results;
     final userId = context.read<AuthService>().currentUser?.uid ?? '';
     final title = Text(
-      results?.isFinal == true ? 'Final standings' : 'Standings',
+      results?.isFinal == true ? tr('Final standings', 'Kedudukan akhir') : tr('Standings', 'Kedudukan'),
       style: TextStyle(color: colors.textPrimary, fontSize: 16, fontWeight: FontWeight.w800),
     );
 
     if (phase == EventPhase.upcoming) {
-      return [title, const SizedBox(height: 8), _empty(colors, 'The standings appear once it starts.')];
+      return [title, const SizedBox(height: 8), _empty(colors, tr('The standings appear once it starts.', 'Kedudukan akan dipaparkan sebaik sahaja acara bermula.'))];
     }
     if (results == null || results.rows.isEmpty) {
       return [
         title,
         const SizedBox(height: 8),
-        _empty(colors, results == null ? 'The first rankings are on their way.' : 'Nobody has scored yet. Be the first!'),
+        _empty(colors, results == null ? tr('The first rankings are on their way.', 'Kedudukan pertama sedang disediakan.') : tr('Nobody has scored yet. Be the first!', 'Belum ada sesiapa yang mendapat skor. Jadilah yang pertama!')),
       ];
     }
 
@@ -334,7 +357,10 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
         children: [
           Expanded(child: title),
           Text(
-            '${formatCount(results.participants)} ${results.participants == 1 ? 'player' : 'players'}',
+            tr(
+              '${formatCount(results.participants)} ${results.participants == 1 ? 'player' : 'players'}',
+              '${formatCount(results.participants)} pemain',
+            ),
             style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
         ],
@@ -342,7 +368,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
       if (!results.isFinal && results.calculatedAt != null)
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Text('Updated ${agoText(results.calculatedAt!, now)}', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+          child: Text(tr('Updated ${agoText(results.calculatedAt!, now)}', 'Dikemas kini ${agoText(results.calculatedAt!, now)}'), style: TextStyle(color: colors.textMuted, fontSize: 12)),
         ),
       const SizedBox(height: 14),
       if (rows.length >= 2) _podium(colors, rows.take(3).toList()),
@@ -356,7 +382,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
         Center(
           child: TextButton(
             onPressed: _showMore,
-            child: Text('Show more (${formatCount(rows.length - shown.length)} more)'),
+            child: Text(tr('Show more (${formatCount(rows.length - shown.length)} more)', 'Tunjuk lagi (${formatCount(rows.length - shown.length)} lagi)')),
           ),
         ),
       if (me != null && !meShown) ...[
@@ -396,7 +422,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
             _avatar(r, r.rank == 1 ? 26 : 22),
             const SizedBox(height: 6),
             Text(r.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: colors.textPrimary)),
-            Text('${formatCount(r.score)} ${_event.unit}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+            Text('${formatCount(r.score)} ${unitLabel(_event.unit)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: colors.textSecondary)),
             const SizedBox(height: 6),
             Container(
               height: height,
@@ -431,8 +457,8 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
   Widget _row(AppColors colors, EventStanding r, {required bool isMe, required int topScore, required bool winner}) {
     final progress = topScore <= 0 ? 0.0 : (r.score / topScore).clamp(0, 1).toDouble();
     final detail = _event.countsQuests
-        ? '${formatCount(r.points)} points'
-        : '${r.quests} ${r.quests == 1 ? 'quest' : 'quests'}';
+        ? tr('${formatCount(r.points)} points', '${formatCount(r.points)} mata')
+        : tr('${r.quests} ${r.quests == 1 ? 'quest' : 'quests'}', '${r.quests} misi');
 
     return InkWell(
       onTap: () => _openPlayer(r),
@@ -461,7 +487,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          isMe ? 'You (${r.name.split(' ').first})' : r.name,
+                          isMe ? tr('You (${r.name.split(' ').first})', 'Anda (${r.name.split(' ').first})') : r.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: colors.textPrimary),
@@ -484,7 +510,7 @@ class _EventLeaderboardScreenState extends State<EventLeaderboardScreen> {
               TextSpan(
                 children: [
                   TextSpan(text: formatCount(r.score), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: colors.textPrimary)),
-                  TextSpan(text: _event.countsQuests ? ' quests' : 'pts', style: TextStyle(fontSize: 11, color: colors.textMuted)),
+                  TextSpan(text: ' ${unitLabel(_event.unit)}', style: TextStyle(fontSize: 11, color: colors.textMuted)),
                 ],
               ),
             ),

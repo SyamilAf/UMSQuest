@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'campus_location.dart' show decodeBase64Image;
+import 'localized_text.dart';
 import 'quest_quiz.dart';
 
 /// A single visitable step within an "explore" mode quest (e.g. the
@@ -16,7 +17,14 @@ import 'quest_quiz.dart';
 /// as CampusQuest.state.
 class QuestCheckpoint {
   final String id;
-  final String name;
+
+  /// The English name (saved back as it is) and its Bahasa Melayu, if any.
+  final String nameEn;
+  final String? nameMs;
+
+  /// The name in the app's language (see AppLanguage).
+  String get name => AppLanguage.pick(nameEn, nameMs);
+
   final double latitude;
   final double longitude;
   final bool isCompleted;
@@ -26,17 +34,19 @@ class QuestCheckpoint {
 
   const QuestCheckpoint({
     required this.id,
-    required this.name,
+    required String name,
     required this.latitude,
     required this.longitude,
     this.isCompleted = false,
     this.locationId,
-  });
+    this.nameMs,
+  }) : nameEn = name;
 
   QuestCheckpoint copyWith({bool? isCompleted}) {
     return QuestCheckpoint(
       id: id,
-      name: name,
+      name: nameEn,
+      nameMs: nameMs,
       latitude: latitude,
       longitude: longitude,
       isCompleted: isCompleted ?? this.isCompleted,
@@ -44,10 +54,12 @@ class QuestCheckpoint {
     );
   }
 
-  factory QuestCheckpoint.fromMap(Map<String, dynamic> map) {
+  /// [ms]: this checkpoint's item from translations.ms.checkpoints, if any.
+  factory QuestCheckpoint.fromMap(Map<String, dynamic> map, {Map<String, dynamic>? ms}) {
     return QuestCheckpoint(
       id: map['id'] as String? ?? '',
       name: map['name'] as String? ?? '',
+      nameMs: ms == null ? null : msText(ms, 'name'),
       latitude: (map['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (map['longitude'] as num?)?.toDouble() ?? 0,
       isCompleted: map['isCompleted'] as bool? ?? false,
@@ -58,7 +70,7 @@ class QuestCheckpoint {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'name': name,
+      'name': nameEn,
       'latitude': latitude,
       'longitude': longitude,
       'isCompleted': isCompleted,
@@ -77,14 +89,34 @@ class QuestCheckpoint {
 /// quests created before the portal existed still load exactly as before.
 class CampusQuest {
   final String id;
-  final String name;
-  final String description;
-  final double latitude;
-  final double longitude;
+
+  // The English texts, exactly as stored (use these for anything saved
+  // back to Firestore). The getters below give the app's language.
+  final String nameEn;
+  final String descriptionEn;
+  final String locationNameEn;
+  final String instructionsEn;
+  final String photoRequirementsEn;
+
+  /// The quest's Bahasa Melayu (translations.ms). Checkpoint and quiz
+  /// Malay is applied to those items when the quest is read.
+  final Map<String, dynamic> ms;
+
+  String get name => AppLanguage.pick(nameEn, ms['name']);
+  String get description => AppLanguage.pick(descriptionEn, ms['description']);
 
   /// Display label for where this quest happens, e.g. "Pantai UMS" or
   /// "Eco Trail, UMS" -- shown directly in the UI.
-  final String locationName;
+  String get locationName => AppLanguage.pick(locationNameEn, ms['locationName']);
+
+  /// Step-by-step "how to complete" text.
+  String get instructions => AppLanguage.pick(instructionsEn, ms['instructions']);
+
+  /// Photo challenge: what the photo should show.
+  String get photoRequirements => AppLanguage.pick(photoRequirementsEn, ms['photoRequirements']);
+
+  final double latitude;
+  final double longitude;
 
   /// The location document this quest belongs to (Location Management).
   final String? locationId;
@@ -137,9 +169,6 @@ class CampusQuest {
   /// nature, culture, education, landmark, sports, food, eco.
   final String? category;
 
-  /// Step-by-step "how to complete" text.
-  final String instructions;
-
   final String? coverThumb;
   final bool hasCoverImage;
 
@@ -158,9 +187,6 @@ class CampusQuest {
 
   /// How close (metres) players must be to check in. Default 100.
   final double gpsRadiusMeters;
-
-  /// Photo challenge: what the photo should show.
-  final String photoRequirements;
 
   /// Exploration: how many checkpoints complete the quest (null = all).
   final int? requiredCheckpoints;
@@ -184,11 +210,11 @@ class CampusQuest {
 
   const CampusQuest({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.latitude,
     required this.longitude,
-    required this.locationName,
+    required String locationName,
     required this.mode,
     required this.frequency,
     required this.difficulty,
@@ -204,7 +230,7 @@ class CampusQuest {
     this.locationId,
     this.status = 'active',
     this.category,
-    this.instructions = '',
+    String instructions = '',
     this.coverThumb,
     this.hasCoverImage = false,
     this.startAt,
@@ -212,14 +238,19 @@ class CampusQuest {
     this.maxAttempts,
     this.timeLimitMinutes,
     this.gpsRadiusMeters = 100,
-    this.photoRequirements = '',
+    String photoRequirements = '',
     this.requiredCheckpoints,
     this.orderedCheckpoints = false,
     this.rulesVersion = 1,
     this.quiz,
     this.requireLocation = false,
     this.requiresRewardId,
-  });
+    this.ms = const {},
+  })  : nameEn = name,
+        descriptionEn = description,
+        locationNameEn = locationName,
+        instructionsEn = instructions,
+        photoRequirementsEn = photoRequirements;
 
   // The Mapbox `point` getter lives in lib/map/mapbox_points.dart
   // (mobile-only), so this model stays free of Mapbox for the web build.
@@ -269,11 +300,11 @@ class CampusQuest {
   CampusQuest copyWith({String? state, List<QuestCheckpoint>? checkpoints}) {
     return CampusQuest(
       id: id,
-      name: name,
-      description: description,
+      name: nameEn,
+      description: descriptionEn,
       latitude: latitude,
       longitude: longitude,
-      locationName: locationName,
+      locationName: locationNameEn,
       mode: mode,
       frequency: frequency,
       difficulty: difficulty,
@@ -289,7 +320,7 @@ class CampusQuest {
       locationId: locationId,
       status: status,
       category: category,
-      instructions: instructions,
+      instructions: instructionsEn,
       coverThumb: coverThumb,
       hasCoverImage: hasCoverImage,
       startAt: startAt,
@@ -297,13 +328,14 @@ class CampusQuest {
       maxAttempts: maxAttempts,
       timeLimitMinutes: timeLimitMinutes,
       gpsRadiusMeters: gpsRadiusMeters,
-      photoRequirements: photoRequirements,
+      photoRequirements: photoRequirementsEn,
       requiredCheckpoints: requiredCheckpoints,
       orderedCheckpoints: orderedCheckpoints,
       rulesVersion: rulesVersion,
       quiz: quiz,
       requireLocation: requireLocation,
       requiresRewardId: requiresRewardId,
+      ms: ms,
     );
   }
 
@@ -335,6 +367,8 @@ class CampusQuest {
     final isActive = data['isActive'] as bool? ?? true;
     final rawStatus = data['status'] as String?;
     final category = data['category'] as String?;
+    final ms = msOf(data);
+    final checkpointsMs = msById(ms['checkpoints']);
     return CampusQuest(
       id: id,
       name: data['name'] as String? ?? '',
@@ -353,7 +387,10 @@ class CampusQuest {
       estimatedMinutes: (data['estimatedMinutes'] as num?)?.toInt() ?? 10,
       badgeName: data['badgeName'] as String?,
       checkpoints: (data['checkpoints'] as List<dynamic>?)
-              ?.map((c) => QuestCheckpoint.fromMap(Map<String, dynamic>.from(c as Map)))
+              ?.map((c) {
+                final map = Map<String, dynamic>.from(c as Map);
+                return QuestCheckpoint.fromMap(map, ms: checkpointsMs[map['id']]);
+              })
               .toList() ??
           const [],
       isStudentOnly: data['isStudentOnly'] as bool? ?? false,
@@ -374,20 +411,21 @@ class CampusQuest {
       requiredCheckpoints: (data['requiredCheckpoints'] as num?)?.toInt(),
       orderedCheckpoints: data['orderedCheckpoints'] as bool? ?? false,
       rulesVersion: (data['rulesVersion'] as num?)?.toInt() ?? 1,
-      quiz: QuestQuiz.fromData(data['quiz']),
+      quiz: QuestQuiz.fromData(data['quiz'], ms: ms['quiz']),
       requireLocation: data['requireLocation'] as bool? ?? true,
       requiresRewardId: data['requiresRewardId'] as String?,
+      ms: ms,
     );
   }
 
   /// This quest as a Firestore map (the admin portal is what normally writes quests).
   Map<String, dynamic> toFirestoreMap() {
     return {
-      'name': name,
-      'description': description,
+      'name': nameEn,
+      'description': descriptionEn,
       'latitude': latitude,
       'longitude': longitude,
-      'locationName': locationName,
+      'locationName': locationNameEn,
       'mode': mode,
       'frequency': frequency,
       'difficulty': difficulty,

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'campus_broadcast.dart';
+import 'localized_text.dart';
 
 /// A single notification shown in NotificationsScreen -- merges two
 /// genuinely different underlying sources into one unified list:
@@ -31,16 +32,29 @@ class NotificationItem {
   final String userId;
   final String type;
   final String category;
-  final String title;
-  final String body;
+
+  /// The English, and the Malay (`translations.ms.title` / `body` /
+  /// `actionLabel`, {} when none). Notifications from before the app was
+  /// bilingual have English only.
+  final String titleEn;
+  final String bodyEn;
+  final Map<String, dynamic> ms;
+
   final String? actionTarget;
   final String? actionId;
   final bool isRead;
   final DateTime createdAt;
   final String source;
 
-  /// Admin announcements only: button text, pinned to the top, banner.
-  final String? actionLabel;
+  /// Admin announcements only: button text (English), pinned to the top,
+  /// banner.
+  final String? actionLabelEn;
+
+  /// The texts in the app's language.
+  String get title => AppLanguage.pick(titleEn, ms['title']);
+  String get body => AppLanguage.pick(bodyEn, ms['body']);
+  String? get actionLabel => actionLabelEn == null ? null : AppLanguage.pick(actionLabelEn!, ms['actionLabel']);
+
   final bool pinned;
   final bool hasImage;
   final String? imageThumb;
@@ -50,32 +64,36 @@ class NotificationItem {
     required this.userId,
     required this.type,
     required this.category,
-    required this.title,
-    required this.body,
+    required String title,
+    required String body,
+    this.ms = const {},
     this.actionTarget,
     this.actionId,
     this.isRead = false,
     required this.createdAt,
     this.source = 'personal',
-    this.actionLabel,
+    String? actionLabel,
     this.pinned = false,
     this.hasImage = false,
     this.imageThumb,
-  });
+  })  : titleEn = title,
+        bodyEn = body,
+        actionLabelEn = actionLabel;
 
   NotificationItem copyWith({bool? isRead}) => NotificationItem(
         id: id,
         userId: userId,
         type: type,
         category: category,
-        title: title,
-        body: body,
+        title: titleEn,
+        body: bodyEn,
+        ms: ms,
         actionTarget: actionTarget,
         actionId: actionId,
         isRead: isRead ?? this.isRead,
         createdAt: createdAt,
         source: source,
-        actionLabel: actionLabel,
+        actionLabel: actionLabelEn,
         pinned: pinned,
         hasImage: hasImage,
         imageThumb: imageThumb,
@@ -92,6 +110,7 @@ class NotificationItem {
       category: data['category'] as String? ?? 'system_update',
       title: data['title'] as String? ?? '',
       body: data['body'] as String? ?? '',
+      ms: msOf(data),
       actionTarget: data['actionTarget'] as String?,
       actionId: data['actionId'] as String?,
       isRead: data['isRead'] as bool? ?? false,
@@ -108,14 +127,15 @@ class NotificationItem {
       userId: userId,
       type: broadcast.actionTarget != null ? 'actionable' : 'informational',
       category: broadcast.category,
-      title: broadcast.title,
-      body: broadcast.body,
+      title: broadcast.titleEn,
+      body: broadcast.bodyEn,
+      ms: broadcast.ms,
       actionTarget: broadcast.actionTarget,
       actionId: broadcast.actionId,
       isRead: isRead,
       createdAt: broadcast.sentAt,
       source: 'broadcast',
-      actionLabel: broadcast.actionLabel,
+      actionLabel: broadcast.actionLabelEn,
       pinned: broadcast.pinned,
       hasImage: broadcast.hasImage,
       imageThumb: broadcast.imageThumb,
@@ -127,8 +147,9 @@ class NotificationItem {
       'userId': userId,
       'type': type,
       'category': category,
-      'title': title,
-      'body': body,
+      'title': titleEn,
+      'body': bodyEn,
+      if (ms.isNotEmpty) 'translations': {'ms': ms},
       if (actionTarget != null) 'actionTarget': actionTarget,
       if (actionId != null) 'actionId': actionId,
       'isRead': isRead,

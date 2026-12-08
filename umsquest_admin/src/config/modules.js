@@ -8,6 +8,7 @@ export const MODULES = [
   { key: 'quests', label: 'Quests', title: 'Quest Management', path: '/quests', icon: '🎯', tint: '#fff6e5' },
   { key: 'rewards', label: 'Rewards', title: 'Reward Management', path: '/rewards', icon: '🎁', tint: '#ffeef0' },
   { key: 'badges', label: 'Badges', title: 'Badge Management', path: '/badges', icon: '🏅', tint: '#f4efff' },
+  { key: 'titles', label: 'Titles', title: 'Title Management', path: '/titles', icon: '🎖️', tint: '#fdf3e7' },
   { key: 'leaderboard', label: 'Leaderboard', title: 'Leaderboard Management', path: '/leaderboard', icon: '🏆', tint: '#fff8e1' },
   { key: 'insights', label: 'Insights & Reports', title: 'Insights & Reports', path: '/insights', icon: '📊', tint: '#eaf4ff' },
   { key: 'notifications', label: 'Notifications', title: 'Notification Management', path: '/notifications', icon: '🔔', tint: '#fff2e8' },

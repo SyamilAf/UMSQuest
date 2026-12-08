@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import BadgePreview from '../components/BadgePreview';
+import { BmRef, LangSwitch } from '../components/LangBits';
+import { cleanMs, text } from '../data/translations';
 import { BadgeArt, BadgeStatusChip } from '../components/BadgeBits';
 import { criteriaFields, nextBadgeOrder, saveBadge } from '../data/badgeActions';
 import {
@@ -91,6 +93,9 @@ export default function BadgeFormPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
+  const [lang, setLang] = useState('en');
+  const [ms, setMsValues] = useState({ name: '', description: '' }); // Bahasa Melayu
+  const bm = lang === 'ms';
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -124,6 +129,7 @@ export default function BadgeFormPage() {
       isSecret: existing.isSecret,
       displayOrder: String(existing.displayOrder ?? badges.findIndex((b) => b.id === existing.id) + 1),
     });
+    setMsValues({ name: text(existing.ms.name), description: text(existing.ms.description) });
     setInitialised(true);
   }, [isNew, initialised, existing, badges]);
 
@@ -142,6 +148,12 @@ export default function BadgeFormPage() {
     setDirty(true);
     setErrors((e) => (e[field] || (field.startsWith('criteria') && e.criteria) ? { ...e, [field]: undefined, criteria: undefined } : e));
   };
+
+  const setMs = (field) => (value) => {
+    setMsValues((m) => ({ ...m, [field]: value }));
+    setDirty(true);
+  };
+  const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(ms[f])).length;
 
   async function handleFile(file) {
     if (!file) return;
@@ -187,6 +199,7 @@ export default function BadgeFormPage() {
     });
     setErrors(e);
     if (Object.values(e).some(Boolean)) {
+      setLang('en'); // the errors are on the English fields
       setSaveError('Please fix the highlighted fields.');
       return;
     }
@@ -206,6 +219,7 @@ export default function BadgeFormPage() {
       const id = await saveBadge({
         id: isNew ? undefined : badgeId,
         fields,
+        ms: cleanMs(ms),
         status: isNew && !status ? 'draft' : status,
         image,
         adminId: admin?.uid ?? null,
@@ -244,7 +258,7 @@ export default function BadgeFormPage() {
 
   const status = existing?.status ?? 'draft';
   const showDraftPublish = isNew || status === 'draft';
-  const previewBadge = { ...values, icon: existing?.icon, status: isNew ? 'draft' : status, imageThumb: image === null ? null : image?.thumb ?? existing?.imageThumb };
+  const previewBadge = { ...values, ms, icon: existing?.icon, status: isNew ? 'draft' : status, imageThumb: image === null ? null : image?.thumb ?? existing?.imageThumb };
 
   return (
     <div className="form-page">
@@ -256,6 +270,7 @@ export default function BadgeFormPage() {
           <h2>{isNew ? 'Create Badge' : `Edit ${existing.name}`}</h2>
           {!isNew && <BadgeStatusChip status={status} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       {!isNew && stats.earned > 0 && (
@@ -271,6 +286,32 @@ export default function BadgeFormPage() {
         <div className="form-side">
           <section className="panel form-card">
             <h3 className="form-card-title">Basics</h3>
+            {bm ? (
+              <>
+                <label className="form-field">
+                  <span>Badge name</span>
+                  <BmRef text={values.name} />
+                  <input value={ms.name} onChange={(e) => setMs('name')(e.target.value)} maxLength={50} placeholder="cth. Pengembara Kampus" />
+                </label>
+                <label className="form-field">
+                  <span>
+                    Description
+                    <i className="counter">
+                      {ms.description.trim().length}/{DESCRIPTION_MAX}
+                    </i>
+                  </span>
+                  <BmRef text={values.description} />
+                  <textarea
+                    rows={2}
+                    maxLength={DESCRIPTION_MAX}
+                    value={ms.description}
+                    onChange={(e) => setMs('description')(e.target.value)}
+                    placeholder="Dipaparkan apabila pemain membuka lencana"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
             <label className="form-field">
               <span>
                 Badge name <em>*</em>
@@ -293,6 +334,8 @@ export default function BadgeFormPage() {
               />
               {errors.description && <small className="field-error">{errors.description}</small>}
             </label>
+              </>
+            )}
             <div className="form-row">
               <label className="form-field">
                 <span>Category</span>

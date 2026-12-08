@@ -7,6 +7,7 @@ import '../models/badge_summary.dart';
 import '../models/campus_location.dart' show decodeBase64Image;
 import '../models/campus_quest.dart';
 import '../models/campus_title.dart';
+import '../models/localized_text.dart';
 import '../models/quest_progress.dart';
 import '../models/user_badge.dart';
 import '../models/user_stats.dart';
@@ -216,7 +217,7 @@ class BadgesService {
         // Best-effort -- a notification failing to send should never
         // block the badge itself from being genuinely awarded.
         try {
-          await _notificationsService.notifyBadgeUnlocked(userId: userId, badgeId: badge.id, badgeName: badge.name);
+          await _notificationsService.notifyBadgeUnlocked(userId: userId, badgeId: badge.id, badgeName: badge.nameEn, badgeNameMs: msText(badge.ms, 'name'));
         } catch (_) {
           // Not critical.
         }
@@ -328,12 +329,13 @@ class BadgesService {
       if (quest.checkpoints.isNotEmpty) {
         for (final checkpoint in quest.checkpoints) {
           if (!p.completedCheckpointIds.contains(checkpoint.id)) continue;
-          places.add(checkpoint.locationId ?? 'name:${checkpoint.name.trim().toLowerCase()}');
+          places.add(checkpoint.locationId ?? 'name:${checkpoint.nameEn.trim().toLowerCase()}');
         }
       } else if (quest.locationId != null) {
         places.add(quest.locationId!);
-      } else if (quest.locationName.trim().isNotEmpty && quest.hasMapPosition) {
-        places.add('name:${quest.locationName.trim().toLowerCase()}');
+      } else if (quest.locationNameEn.trim().isNotEmpty && quest.hasMapPosition) {
+        // Matched on the English, so the count never depends on the language.
+        places.add('name:${quest.locationNameEn.trim().toLowerCase()}');
       }
     }
     return places;

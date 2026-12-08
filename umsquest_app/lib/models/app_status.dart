@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'localized_text.dart';
+
 /// The app's system-wide status, backed by the single admin-owned Firestore
 /// document `appConfig/status` (Settings > System & Maintenance in the admin
 /// portal).
@@ -12,9 +14,22 @@ class AppStatus {
   static const defaultMessage =
       'UMSQuest is temporarily unavailable while we carry out maintenance. Please check back later.';
 
+  /// The admin portal's Malay defaults (DEFAULT_MAINTENANCE_MS).
+  static const defaultTitleMs = 'Kami akan kembali sebentar lagi';
+  static const defaultMessageMs =
+      'UMSQuest tidak dapat digunakan buat sementara waktu kerana kerja penyelenggaraan. Sila cuba lagi nanti.';
+
   final bool maintenanceMode;
-  final String title;
-  final String message;
+
+  /// The English, and the Malay (null = show the English).
+  final String titleEn;
+  final String messageEn;
+  final String? titleMs;
+  final String? messageMs;
+
+  /// The title and message in the app's language.
+  String get title => AppLanguage.pick(titleEn, titleMs);
+  String get message => AppLanguage.pick(messageEn, messageMs);
 
   /// When the lockout begins. Null = as soon as the admin turns it on.
   final DateTime? startAt;
@@ -27,12 +42,15 @@ class AppStatus {
 
   const AppStatus({
     this.maintenanceMode = false,
-    this.title = defaultTitle,
-    this.message = defaultMessage,
+    String title = defaultTitle,
+    String message = defaultMessage,
+    this.titleMs = defaultTitleMs,
+    this.messageMs = defaultMessageMs,
     this.startAt,
     this.endAt,
     this.expectedAt,
-  });
+  })  : titleEn = title,
+        messageEn = message;
 
   factory AppStatus.fromFirestore(Map<String, dynamic> data) {
     String text(String key, String fallback) {
@@ -40,10 +58,17 @@ class AppStatus {
       return value is String && value.trim().isNotEmpty ? value.trim() : fallback;
     }
 
+    // Same rule as the admin portal: until a title or message was saved,
+    // both languages use the defaults; after that, Malay left empty shows
+    // the English.
+    final ms = msOf(data);
+    final saved = text('maintenanceTitle', '').isNotEmpty || text('maintenanceMessage', '').isNotEmpty;
     return AppStatus(
       maintenanceMode: data['maintenanceMode'] as bool? ?? false,
       title: text('maintenanceTitle', defaultTitle),
       message: text('maintenanceMessage', defaultMessage),
+      titleMs: msText(ms, 'maintenanceTitle') ?? (saved ? null : defaultTitleMs),
+      messageMs: msText(ms, 'maintenanceMessage') ?? (saved ? null : defaultMessageMs),
       startAt: _date(data['maintenanceStartAt']),
       endAt: _date(data['maintenanceEndAt']),
       expectedAt: _date(data['maintenanceExpectedAt']),
@@ -79,7 +104,10 @@ class AppGeneralInfo {
   final String appName;
   final String supportEmail;
 
-  const AppGeneralInfo({this.appName = 'UMSQuest', this.supportEmail = ''});
+  /// The language the app starts in until a player picks one: 'en' or 'ms'.
+  final String defaultLanguage;
+
+  const AppGeneralInfo({this.appName = 'UMSQuest', this.supportEmail = '', this.defaultLanguage = 'en'});
 
   factory AppGeneralInfo.fromFirestore(Map<String, dynamic> data) {
     final name = data['appName'];
@@ -87,16 +115,30 @@ class AppGeneralInfo {
     return AppGeneralInfo(
       appName: name is String && name.trim().isNotEmpty ? name.trim() : 'UMSQuest',
       supportEmail: email is String ? email.trim() : '',
+      defaultLanguage: data['defaultLanguage'] == 'ms' ? 'ms' : 'en',
     );
   }
 }
 
-/// Terms of Service or Privacy Policy, written by an admin in Settings > About.
+/// Terms of Service or Privacy Policy from `appConfig/legal`, as an admin
+/// wrote it in the admin portal (Markdown, see LegalMarkdown). The Malay
+/// version has its own "last updated" date; without Malay, the English
+/// shows with the English date.
 class LegalDocument {
-  final String text;
-  final DateTime? updatedAt;
+  final String textEn;
+  final DateTime? updatedAtEn;
+  final String textMs;
+  final DateTime? updatedAtMs;
 
-  const LegalDocument({this.text = '', this.updatedAt});
+  const LegalDocument({String text = '', DateTime? updatedAt, this.textMs = '', this.updatedAtMs})
+      : textEn = text,
+        updatedAtEn = updatedAt;
+
+  bool get _showMalay => AppLanguage.isMalay && textMs.trim().isNotEmpty;
+
+  /// The text in the app's language, and that version's date.
+  String get text => _showMalay ? textMs : textEn;
+  DateTime? get updatedAt => _showMalay ? updatedAtMs : updatedAtEn;
 
   bool get isEmpty => text.trim().isEmpty;
 }

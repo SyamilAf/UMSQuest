@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' show Color;
 
 import 'campus_location.dart' show decodeBase64Image;
+import 'localized_text.dart';
 
 /// A reward from the `rewards` collection, created in the admin portal's
 /// Reward Management. Claiming one spends points from the player's single
@@ -20,8 +21,15 @@ import 'campus_location.dart' show decodeBase64Image;
 /// their old `icon` instead, so they keep working.
 class CampusReward {
   final String id;
-  final String name;
-  final String description;
+
+  // The English as stored (use it for anything saved back) and the
+  // Bahasa Melayu (translations.ms); the getters give the app's language.
+  final String nameEn;
+  final String descriptionEn;
+  final Map<String, dynamic> ms;
+
+  String get name => AppLanguage.pick(nameEn, ms['name']);
+  String get description => AppLanguage.pick(descriptionEn, ms['description']);
 
   /// Old subtitle field (e.g. "Downloadable"); the portal keeps it set to
   /// the type's label.
@@ -56,8 +64,8 @@ class CampusReward {
 
   const CampusReward({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.type,
     required this.pointsCost,
     required this.icon,
@@ -70,7 +78,9 @@ class CampusReward {
     this.assetThumb,
     this.hasAsset = false,
     this.config = const {},
-  });
+    this.ms = const {},
+  })  : nameEn = name,
+        descriptionEn = description;
 
   static const _typeByIcon = {
     'certificate': 'certificate',
@@ -94,15 +104,15 @@ class CampusReward {
   String get typeLabel {
     switch (rewardType) {
       case 'profile_frame':
-        return 'Profile Frame';
+        return tr('Profile Frame', 'Bingkai Profil');
       case 'challenge_access':
-        return 'Challenge Access';
+        return tr('Challenge Access', 'Akses Cabaran');
       case 'memory_album':
-        return 'Memory Album';
+        return tr('Memory Album', 'Album Kenangan');
       case 'app_theme':
-        return 'App Theme';
+        return tr('App Theme', 'Tema Aplikasi');
       default:
-        return 'Certificate';
+        return tr('Certificate', 'Sijil');
     }
   }
 
@@ -159,13 +169,14 @@ class CampusReward {
       assetThumb: data['assetThumb'] as String?,
       hasAsset: data['hasAsset'] as bool? ?? false,
       config: data['config'] is Map ? Map<String, dynamic>.from(data['config'] as Map) : const {},
+      ms: msOf(data),
     );
   }
 
   Map<String, dynamic> toFirestoreMap() {
     return {
-      'name': name,
-      'description': description,
+      'name': nameEn,
+      'description': descriptionEn,
       'type': type,
       'pointsCost': pointsCost,
       'icon': icon,

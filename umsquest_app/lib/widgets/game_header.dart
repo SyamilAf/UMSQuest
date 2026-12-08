@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import 'app_layout.dart';
 import 'campus_artwork.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The header at the top of every game screen (DESIGN.md, "App header"):
 /// the theme's forest-to-deep-sea gradient with soft contour lines (seeded
@@ -96,7 +97,7 @@ class GameHeader extends StatelessWidget {
               Row(
                 children: [
                   if (onBack != null) ...[
-                    GameHeaderButton(icon: Icons.arrow_back, tooltip: 'Back', onPressed: onBack!),
+                    GameHeaderButton(icon: Icons.arrow_back, tooltip: tr('Back', 'Kembali'), onPressed: onBack!),
                     const SizedBox(width: 4),
                   ],
                   if (leading != null) ...[leading!, const SizedBox(width: 12)],

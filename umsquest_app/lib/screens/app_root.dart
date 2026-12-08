@@ -13,6 +13,7 @@ import 'splash_screen.dart';
 import 'student_register_screen.dart';
 import 'visitor_register_screen.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 enum _AuthScreen { login, chooseType, studentRegister, visitorRegister, forgotPassword }
 
@@ -110,17 +111,21 @@ class _AppRootState extends State<AppRoot> {
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         icon: AppIcon(Icons.school_rounded, color: AppColors.brandGreen, size: 32),
-        title: const Text('Register as a UMS Student'),
+        title: Text(tr('Register as a UMS Student', 'Daftar sebagai Pelajar UMS')),
         content: Text(
-          'UMS Student accounts are created with your @iluv.ums.edu.my student email. '
-          'You will be signed out of ${email.isEmpty ? 'this account' : email} first.',
+          tr(
+            'UMS Student accounts are created with your @iluv.ums.edu.my student email. '
+                'You will be signed out of ${email.isEmpty ? 'this account' : email} first.',
+            'Akaun Pelajar UMS dibuat dengan e-mel pelajar @iluv.ums.edu.my anda. '
+                'Anda akan dilog keluar daripada ${email.isEmpty ? 'akaun ini' : email} terlebih dahulu.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Cancel', 'Batal'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brandGreen),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out and continue'),
+            child: Text(tr('Sign out and continue', 'Log keluar dan teruskan')),
           ),
         ],
       ),
@@ -163,23 +168,23 @@ class _AppRootState extends State<AppRoot> {
           color: AppColors.of(dialogContext).errorText,
           size: 32,
         ),
-        title: Text(isRemoved ? 'Account Removed' : 'Account Suspended'),
+        title: Text(isRemoved ? tr('Account Removed', 'Akaun Dipadam') : tr('Account Suspended', 'Akaun Digantung')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               isRemoved
-                  ? 'This UMSQuest account has been removed by an administrator.'
-                  : 'Your UMSQuest account has been suspended by an administrator, so you have been signed out.',
+                  ? tr('This UMSQuest account has been removed by an administrator.', 'Akaun UMSQuest ini telah dipadam oleh pentadbir.')
+                  : tr('Your UMSQuest account has been suspended by an administrator, so you have been signed out.', 'Akaun UMSQuest anda telah digantung oleh pentadbir, jadi anda telah dilog keluar.'),
             ),
             if (reason != null) ...[
               const SizedBox(height: 12),
-              Text('Reason: $reason', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(tr('Reason: $reason', 'Sebab: $reason'), style: const TextStyle(fontWeight: FontWeight.w600)),
             ],
             if (!isRemoved) ...[
               const SizedBox(height: 12),
-              const Text('If you think this is a mistake, please contact the UMSQuest team.'),
+              Text(tr('If you think this is a mistake, please contact the UMSQuest team.', 'Jika anda rasa ini satu kesilapan, sila hubungi pasukan UMSQuest.')),
             ],
           ],
         ),

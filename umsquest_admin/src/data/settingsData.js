@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
+import { msOf } from './translations';
 
 /*
  * App-wide settings live in three small admin-owned documents:
  *   appConfig/general  - system name, contact, language, time zone
  *   appConfig/status   - maintenance mode (read live by the mobile app)
  *   appConfig/legal    - Terms of Service and Privacy Policy text
+ * The player-facing texts have their Bahasa Melayu in translations.ms
+ * (see translations.js).
  */
 
 export const DEFAULT_GENERAL = {
@@ -23,9 +26,15 @@ export const DEFAULT_MAINTENANCE = {
   message: 'UMSQuest is temporarily unavailable while we carry out maintenance. Please check back later.',
 };
 
+/** The same defaults in Bahasa Melayu, filled in until the first save. */
+export const DEFAULT_MAINTENANCE_MS = {
+  title: 'Kami akan kembali sebentar lagi',
+  message: 'UMSQuest tidak dapat digunakan buat sementara waktu kerana kerja penyelenggaraan. Sila cuba lagi nanti.',
+};
+
 export const LANGUAGES = [
   { key: 'en', label: 'English' },
-  { key: 'ms', label: 'Bahasa Melayu', disabled: true, note: 'not translated yet' },
+  { key: 'ms', label: 'Bahasa Melayu' },
 ];
 
 export const TIME_ZONES = [
@@ -76,10 +85,16 @@ export function useGeneralSettings() {
 }
 
 export function normalizeStatus(d) {
+  const ms = msOf(d);
+  // Before anything was saved, both languages start from the defaults; after
+  // that, Malay left empty stays empty (the app then shows the English).
+  const saved = !!(d?.maintenanceTitle || d?.maintenanceMessage);
   return {
     on: d?.maintenanceMode === true,
     title: d?.maintenanceTitle || DEFAULT_MAINTENANCE.title,
     message: d?.maintenanceMessage || DEFAULT_MAINTENANCE.message,
+    titleMs: ms.maintenanceTitle || (saved ? '' : DEFAULT_MAINTENANCE_MS.title),
+    messageMs: ms.maintenanceMessage || (saved ? '' : DEFAULT_MAINTENANCE_MS.message),
     startAt: toDate(d?.maintenanceStartAt),
     endAt: toDate(d?.maintenanceEndAt),
     expectedAt: toDate(d?.maintenanceExpectedAt),
@@ -112,12 +127,18 @@ export function useAppStatus() {
 
 export function useLegalDocs() {
   const { data, loading, error } = useConfigDoc('legal');
+  const ms = msOf(data);
   return {
     legal: {
       terms: data?.termsOfService ?? '',
       privacy: data?.privacyPolicy ?? '',
       termsUpdatedAt: toDate(data?.termsUpdatedAt),
       privacyUpdatedAt: toDate(data?.privacyUpdatedAt),
+      // Bahasa Melayu, each with its own "last updated" date
+      termsMs: typeof ms.termsOfService === 'string' ? ms.termsOfService : '',
+      privacyMs: typeof ms.privacyPolicy === 'string' ? ms.privacyPolicy : '',
+      termsMsUpdatedAt: toDate(ms.termsUpdatedAt),
+      privacyMsUpdatedAt: toDate(ms.privacyUpdatedAt),
     },
     loading,
     error,

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// An illustrated, gently animated UMS campus used behind the splash screen
 /// and every sign-in / registration screen: sky, Mount Kinabalu, the sea,
@@ -579,7 +580,7 @@ class CampusScenePainter extends CustomPainter {
 
   void _signpost(Canvas canvas, double px, double base, double s) {
     _rect(canvas, px - 2.5 * s, base - 70 * s, 5 * s, 70 * s, const Color(0xFF7A5A3A));
-    final boards = const ['MASJID UMS', 'BEACH', 'LIBRARY'];
+    final boards = ['MASJID UMS', tr('BEACH', 'PANTAI'), tr('LIBRARY', 'PERPUSTAKAAN')];
     for (var i = 0; i < boards.length; i++) {
       final y = base - 66 * s + i * 16 * s;
       final bw = 58 * s;

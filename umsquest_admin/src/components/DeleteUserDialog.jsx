@@ -96,7 +96,7 @@ export default function DeleteUserDialog({ user, adminId, recordCounts, resuming
               This permanently erases their profile and progress from UMSQuest. It can't be undone.
             </p>
             <ul className="delete-summary">
-              <li>Profile, photo and student details</li>
+              <li>Profile, photo, banner and student details</li>
               {recordCounts && (
                 <li>
                   {plural(recordCounts.quests, 'completed quest', 'completed quests')},{' '}
@@ -106,6 +106,7 @@ export default function DeleteUserDialog({ user, adminId, recordCounts, resuming
               )}
               <li>Notifications and leaderboard entry</li>
               <li className="keep">Feedback they sent is kept, without their name</li>
+              <li className="keep">Past event results keep their rank, shown as “Deleted player”</li>
             </ul>
             <label className="field modal-field">
               <span>

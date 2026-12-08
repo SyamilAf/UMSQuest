@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'auth_widgets.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// "This email already has a UMSQuest account with a password": asks for
 /// that password, then connects Google to the same account. Shown on the
@@ -65,35 +66,41 @@ class _LinkGoogleDialogState extends State<_LinkGoogleDialog> {
     return AlertDialog(
       scrollable: true,
       icon: const AppIcon(Icons.link_rounded, color: kBrandGreen, size: 32),
-      title: const Text('Connect Google to your account'),
+      title: Text(tr('Connect Google to your account', 'Sambungkan Google ke akaun anda')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${email ?? 'This email'} already has a UMSQuest account that signs in with a password. '
-              'Enter that password to connect Google to it, so you can use either one. '
-              'You keep one account and all your progress.',
+              tr(
+                '${email ?? 'This email'} already has a UMSQuest account that signs in with a password. '
+                    'Enter that password to connect Google to it, so you can use either one. '
+                    'You keep one account and all your progress.',
+                '${email ?? 'E-mel ini'} sudah mempunyai akaun UMSQuest yang log masuk dengan kata laluan. '
+                    'Masukkan kata laluan itu untuk menyambungkan Google kepadanya, supaya anda boleh menggunakan '
+                    'mana-mana satu. Anda kekal dengan satu akaun dan semua kemajuan anda.',
+              ),
               style: const TextStyle(color: kTextMuted, fontSize: 13.5, height: 1.4),
             ),
             const SizedBox(height: 16),
             if (email == null)
               AuthTextField(
-                label: 'Email address',
+                label: tr('Email address', 'Alamat e-mel'),
                 controller: _emailController,
                 hint: 'your@email.com',
                 keyboardType: TextInputType.emailAddress,
               ),
             AuthTextField(
-              label: 'Password',
+              label: tr('Password', 'Kata laluan'),
               controller: _passwordController,
-              hint: 'Your UMSQuest password',
+              hint: tr('Your UMSQuest password', 'Kata laluan UMSQuest anda'),
               obscureText: true,
             ),
             if (_error.isNotEmpty) ErrorText(_error),
-            const Text(
-              'Forgot it? Tap Cancel, then use "Forgot Password?" on the sign-in screen.',
+            Text(
+              tr('Forgot it? Tap Cancel, then use "Forgot Password?" on the sign-in screen.',
+                  'Terlupa? Ketik Batal, kemudian gunakan "Lupa Kata Laluan?" pada skrin log masuk.'),
               style: TextStyle(color: kTextMuted, fontSize: 12),
             ),
           ],
@@ -102,14 +109,14 @@ class _LinkGoogleDialogState extends State<_LinkGoogleDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel', 'Batal')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: kBrandGreen),
           onPressed: _busy ? null : _connect,
           child: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Text('Connect'),
+              : Text(tr('Connect', 'Sambung')),
         ),
       ],
     );

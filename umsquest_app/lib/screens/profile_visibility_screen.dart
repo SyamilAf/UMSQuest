@@ -10,6 +10,7 @@ import '../widgets/game_nav_tile.dart' show GameIconTile;
 import '../widgets/game_pressable.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Lets the user choose whether other players can see their profile
 /// details (photo, level, badges, bio) when they tap this account from
@@ -39,7 +40,9 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
       await context.read<AuthService>().updateProfile(profileVisibility: _selected);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Profile visibility set to ${_selected == 'public' ? 'Public' : 'Private'}.')),
+          SnackBar(content: Text(_selected == 'public'
+              ? tr('Profile visibility set to Public.', 'Keterlihatan profil ditetapkan kepada Awam.')
+              : tr('Profile visibility set to Private.', 'Keterlihatan profil ditetapkan kepada Peribadi.'))),
         );
         Navigator.of(context).pop();
       }
@@ -62,7 +65,7 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Profile Visibility',
+            title: tr('Profile Visibility', 'Keterlihatan Profil'),
             onBack: () => Navigator.of(context).pop(),
           ),
           Expanded(
@@ -70,15 +73,15 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Text(
-                  'Choose who can see your full profile when they tap you on the leaderboard.',
+                  tr('Choose who can see your full profile when they tap you on the leaderboard.', 'Pilih siapa yang boleh melihat profil penuh anda apabila mereka mengetik nama anda dalam carta kedudukan.'),
                   style: TextStyle(color: colors.textSecondary, fontSize: 13.5, height: 1.4),
                 ),
                 const SizedBox(height: 20),
                 _VisibilityOption(
                   colors: colors,
                   icon: Icons.public_rounded,
-                  title: 'Public',
-                  description: 'Other players can see your profile photo, level, badges, and bio.',
+                  title: tr('Public', 'Awam'),
+                  description: tr('Other players can see your profile photo, level, badges, and bio.', 'Pemain lain boleh melihat foto profil, tahap, lencana dan bio anda.'),
                   selected: _selected == 'public',
                   onTap: () => setState(() => _selected = 'public'),
                 ),
@@ -86,14 +89,14 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                 _VisibilityOption(
                   colors: colors,
                   icon: Icons.lock_rounded,
-                  title: 'Private',
-                  description: 'Other players see only your name, photo, banner, rank and points. Your level, badges and bio stay hidden.',
+                  title: tr('Private', 'Peribadi'),
+                  description: tr('Other players see only your name, photo, banner, rank and points. Your level, badges and bio stay hidden.', 'Pemain lain hanya melihat nama, foto, sepanduk, kedudukan dan mata anda. Tahap, lencana dan bio anda kekal tersembunyi.'),
                   selected: _selected == 'private',
                   onTap: () => setState(() => _selected = 'private'),
                 ),
                 const SizedBox(height: 24),
                 GameButton(
-                  label: 'Save',
+                  label: tr('Save', 'Simpan'),
                   icon: Icons.check_rounded,
                   loading: _isSaving,
                   onPressed: _isSaving ? null : _save,

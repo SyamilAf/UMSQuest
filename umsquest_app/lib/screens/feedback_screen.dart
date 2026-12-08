@@ -15,6 +15,7 @@ import '../widgets/game_header.dart';
 import 'my_feedback_screen.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 const int _titleMax = 80;
 const int _messageMax = 1000;
@@ -98,11 +99,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   String get _platform => kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
 
+  // Saved with the feedback for the admins, so in English.
   String? _questName(String? id) {
     if (id == null) return null;
     if (id == widget.questId && widget.questName != null) return widget.questName;
     for (final q in _quests ?? const <CampusQuest>[]) {
-      if (q.id == id) return q.name;
+      if (q.id == id) return q.nameEn;
     }
     return null;
   }
@@ -111,7 +113,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (id == null) return null;
     if (id == widget.locationId && widget.locationName != null) return widget.locationName;
     for (final l in _locations ?? const <CampusLocation>[]) {
-      if (l.id == id) return l.name;
+      if (l.id == id) return l.nameEn;
     }
     return null;
   }
@@ -124,11 +126,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final title = _titleController.text.trim();
     final message = _messageController.text.trim();
     if (title.isEmpty) {
-      _snack('Please add a short title.');
+      _snack(tr('Please add a short title.', 'Sila tambah tajuk ringkas.'));
       return;
     }
     if (message.isEmpty) {
-      _snack('Please describe your feedback before submitting.');
+      _snack(tr('Please describe your feedback before submitting.', 'Sila terangkan maklum balas anda sebelum menghantar.'));
       return;
     }
 
@@ -163,7 +165,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       ));
       if (mounted) setState(() => _submitted = true);
     } catch (error) {
-      if (mounted) _snack('Could not submit feedback. ${friendlyError(error)}');
+      if (mounted) _snack(tr('Could not submit feedback. ${friendlyError(error)}', 'Maklum balas tidak dapat dihantar. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -181,9 +183,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Feedback',
+            title: tr('Feedback', 'Maklum Balas'),
             onBack: () => Navigator.of(context).pop(),
-            trailing: GameHeaderTextButton(label: 'My Feedback', icon: Icons.history, onPressed: _openMyFeedback),
+            trailing: GameHeaderTextButton(label: tr('My Feedback', 'Maklum Balas Saya'), icon: Icons.history, onPressed: _openMyFeedback),
           ),
           Expanded(
             child: _submitted ? _buildSuccessView(colors) : _buildFormView(colors),
@@ -207,10 +209,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: AppIcon(Icons.check_circle, color: colors.successText, size: 40),
             ),
             const SizedBox(height: 20),
-            Text('Feedback Submitted', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            Text(tr('Feedback Submitted', 'Maklum Balas Dihantar'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             const SizedBox(height: 8),
             Text(
-              'Thank you for helping us improve UMSQuest! You can follow its status and our reply under My Feedback.',
+              tr('Thank you for helping us improve UMSQuest! You can follow its status and our reply under My Feedback.', 'Terima kasih kerana membantu kami menambah baik UMSQuest! Anda boleh mengikuti status dan balasan kami di Maklum Balas Saya.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.textSecondary, fontSize: 14, height: 1.4),
             ),
@@ -224,13 +226,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text('Done', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                child: Text(tr('Done', 'Selesai'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const MyFeedbackScreen())),
-              child: Text('View My Feedback', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
+              child: Text(tr('View My Feedback', 'Lihat Maklum Balas Saya'), style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -267,7 +269,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        _label(colors, 'What is it about?'),
+        _label(colors, tr('What is it about?', 'Tentang apa?')),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = (constraints.maxWidth - 10) / 2;
@@ -295,16 +297,16 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           },
         ),
         const SizedBox(height: 20),
-        _label(colors, 'Title'),
+        _label(colors, tr('Title', 'Tajuk')),
         TextField(
           controller: _titleController,
           maxLength: _titleMax,
           textCapitalization: TextCapitalization.sentences,
           style: TextStyle(color: colors.textPrimary),
-          decoration: _inputDecoration(colors, 'A short summary, e.g. "GPS check-in did not work"'),
+          decoration: _inputDecoration(colors, tr('A short summary, e.g. "GPS check-in did not work"', 'Ringkasan pendek, cth. "Daftar masuk GPS tidak berfungsi"')),
         ),
         const SizedBox(height: 8),
-        _label(colors, 'Details'),
+        _label(colors, tr('Details', 'Butiran')),
         TextField(
           controller: _messageController,
           maxLines: 6,
@@ -314,10 +316,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           decoration: _inputDecoration(colors, type.hint),
         ),
         const SizedBox(height: 12),
-        _label(colors, 'Related to (optional)'),
+        _label(colors, tr('Related to (optional)', 'Berkaitan dengan (pilihan)')),
         _buildRelatedPicker(colors),
         const SizedBox(height: 20),
-        _label(colors, 'Rate UMSQuest (optional)'),
+        _label(colors, tr('Rate UMSQuest (optional)', 'Nilai UMSQuest (pilihan)')),
         Row(
           children: List.generate(5, (index) {
             final starValue = index + 1;
@@ -348,7 +350,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             child: _isSubmitting
                 ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('Submit Feedback', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                : Text(tr('Submit Feedback', 'Hantar Maklum Balas'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ),
         ),
       ],
@@ -418,22 +420,22 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       children: [
         Row(
           children: [
-            choice('Nothing', _Related.none),
+            choice(tr('Nothing', 'Tiada'), _Related.none),
             const SizedBox(width: 8),
-            choice('A quest', _Related.quest),
+            choice(tr('A quest', 'Misi'), _Related.quest),
             const SizedBox(width: 8),
-            choice('A location', _Related.location),
+            choice(tr('A location', 'Lokasi'), _Related.location),
           ],
         ),
         if (_related == _Related.quest)
           quests == null
               ? loading
               : dropdown(
-                  hint: 'Choose the quest',
+                  hint: tr('Choose the quest', 'Pilih misi'),
                   value: _questId,
                   items: [
                     if (widget.questId != null && !quests.any((q) => q.id == widget.questId))
-                      DropdownMenuItem(value: widget.questId, child: Text(widget.questName ?? 'This quest', overflow: TextOverflow.ellipsis)),
+                      DropdownMenuItem(value: widget.questId, child: Text(widget.questName ?? tr('This quest', 'Misi ini'), overflow: TextOverflow.ellipsis)),
                     for (final q in quests) DropdownMenuItem(value: q.id, child: Text(q.name, overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (id) => setState(() => _questId = id),
@@ -442,11 +444,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           locations == null
               ? loading
               : dropdown(
-                  hint: 'Choose the location',
+                  hint: tr('Choose the location', 'Pilih lokasi'),
                   value: _locationId,
                   items: [
                     if (widget.locationId != null && !locations.any((l) => l.id == widget.locationId))
-                      DropdownMenuItem(value: widget.locationId, child: Text(widget.locationName ?? 'This location', overflow: TextOverflow.ellipsis)),
+                      DropdownMenuItem(value: widget.locationId, child: Text(widget.locationName ?? tr('This location', 'Lokasi ini'), overflow: TextOverflow.ellipsis)),
                     for (final l in locations) DropdownMenuItem(value: l.id, child: Text(l.name, overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (id) => setState(() => _locationId = id),

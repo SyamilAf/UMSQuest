@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import RewardPreview from '../components/RewardPreview';
+import { BmRef, LangSwitch } from '../components/LangBits';
+import { cleanMs, text } from '../data/translations';
 import { CertificateCanvas, FramedAvatar, RewardStatusChip, ThemeMock, certificateDate } from '../components/RewardBits';
 import { QuestStatusChip, QuestThumb } from '../components/QuestBits';
 import { useQuestsLive } from '../data/questsData';
@@ -187,6 +189,9 @@ export default function RewardFormPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [certField, setCertField] = useState('name');
+  const [lang, setLang] = useState('en');
+  const [ms, setMsValues] = useState({ name: '', description: '' }); // Bahasa Melayu
+  const bm = lang === 'ms';
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
   const imageRef = useRef(null);
   const assetRef = useRef(null);
@@ -217,6 +222,7 @@ export default function RewardFormPage() {
       displayOrder: String(existing.displayOrder ?? rewards.findIndex((r) => r.id === existing.id) + 1),
       configs,
     });
+    setMsValues({ name: text(existing.ms.name), description: text(existing.ms.description) });
     setInitialised(true);
   }, [isNew, initialised, existing, rewards]);
 
@@ -235,6 +241,11 @@ export default function RewardFormPage() {
     setDirty(true);
     setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   };
+  const setMs = (field) => (value) => {
+    setMsValues((m) => ({ ...m, [field]: value }));
+    setDirty(true);
+  };
+  const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(ms[f])).length;
   const setConfig = (patch) => {
     setValues((v) => ({ ...v, configs: { ...v.configs, [v.rewardType]: { ...v.configs[v.rewardType], ...patch } } }));
     setDirty(true);
@@ -295,6 +306,7 @@ export default function RewardFormPage() {
     const e = validate(values, { publishing, hasAsset, questIdsAvailable });
     setErrors(e);
     if (Object.values(e).some(Boolean)) {
+      setLang('en'); // the errors are on the English fields
       setSaveError('Please fix the highlighted fields.');
       return;
     }
@@ -320,6 +332,7 @@ export default function RewardFormPage() {
       const id = await saveReward({
         id: isNew ? undefined : rewardId,
         fields,
+        ms: cleanMs(ms),
         status: isNew && !status ? 'draft' : status,
         image,
         asset: usesAsset ? asset : existing?.hasAsset ? null : undefined,
@@ -366,6 +379,7 @@ export default function RewardFormPage() {
     pointsCost: Number(values.pointsCost) || 0,
     config: { ...config, capacity: Number(config.capacity) || 0 },
     status: isNew ? 'draft' : status,
+    ms,
   };
   const unlockedForPreview =
     values.rewardType === 'challenge_access' ? quests.filter((q) => config.questIds.includes(q.id)) : [];
@@ -380,6 +394,7 @@ export default function RewardFormPage() {
           <h2>{isNew ? 'Add Reward' : `Edit ${existing.name}`}</h2>
           {!isNew && <RewardStatusChip status={status} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       {!isNew && stats.claims > 0 && (
@@ -395,13 +410,21 @@ export default function RewardFormPage() {
         <div className="form-side">
           <section className="panel form-card">
             <h3 className="form-card-title">Basics</h3>
-            <label className="form-field">
-              <span>
-                Reward name <em>*</em>
-              </span>
-              <input value={values.name} onChange={(e) => set('name')(e.target.value)} maxLength={60} placeholder="e.g. Eco Explorer Frame" />
-              {errors.name && <small className="field-error">{errors.name}</small>}
-            </label>
+            {bm ? (
+              <label className="form-field">
+                <span>Reward name</span>
+                <BmRef text={values.name} />
+                <input value={ms.name} onChange={(e) => setMs('name')(e.target.value)} maxLength={60} placeholder="cth. Bingkai Peneroka Eko" />
+              </label>
+            ) : (
+              <label className="form-field">
+                <span>
+                  Reward name <em>*</em>
+                </span>
+                <input value={values.name} onChange={(e) => set('name')(e.target.value)} maxLength={60} placeholder="e.g. Eco Explorer Frame" />
+                {errors.name && <small className="field-error">{errors.name}</small>}
+              </label>
+            )}
 
             <div className="form-field">
               <span>
@@ -430,6 +453,24 @@ export default function RewardFormPage() {
               )}
             </div>
 
+            {bm ? (
+              <label className="form-field">
+                <span>
+                  Description
+                  <i className="counter">
+                    {ms.description.trim().length}/{DESCRIPTION_MAX}
+                  </i>
+                </span>
+                <BmRef text={values.description} />
+                <textarea
+                  rows={3}
+                  maxLength={DESCRIPTION_MAX}
+                  value={ms.description}
+                  onChange={(e) => setMs('description')(e.target.value)}
+                  placeholder="Apa yang pemain terima, dipaparkan dalam katalog ganjaran"
+                />
+              </label>
+            ) : (
             <label className="form-field">
               <span>
                 Description <em>*</em>
@@ -445,6 +486,7 @@ export default function RewardFormPage() {
               />
               {errors.description && <small className="field-error">{errors.description}</small>}
             </label>
+            )}
           </section>
 
           <section className="panel form-card">

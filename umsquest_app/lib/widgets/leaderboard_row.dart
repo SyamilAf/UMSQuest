@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
-import 'event_bits.dart' show formatCount;
+import 'event_bits.dart' show formatCount, unitLabel, unitWord;
 import 'framed_avatar.dart';
 import 'game_button.dart';
 import 'game_card.dart';
@@ -10,6 +10,7 @@ import 'game_pressable.dart';
 import 'game_progress_bar.dart';
 import 'app_icon.dart';
 import 'game_stat_tile.dart' show GameCoin;
+import '../models/localized_text.dart';
 
 /// One player from #4 down (DESIGN.md, "Leaderboard rows"; Level 2): a
 /// raised card (the nav tiles' look) standing on an edge in the theme
@@ -46,7 +47,8 @@ class LeaderboardRow extends StatelessWidget {
   final Color avatarColor;
   final int score;
   final String unit;
-  final int level;
+  /// Null for a private player, whose level isn't shared.
+  final int? level;
   final String title;
 
   /// How far the player is from their current title to the next one (0 to
@@ -63,13 +65,16 @@ class LeaderboardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final shownName = isMe ? 'You · ${name.trim().split(RegExp(r'\s+')).first}' : name;
+    final shownName = isMe ? '${tr('You', 'Anda')} · ${name.trim().split(RegExp(r'\s+')).first}' : name;
     final progress = titleProgress;
-    final unitWord = unit == 'pts' ? 'points' : unit;
+    final word = unitWord(unit);
 
-    final semantics =
-        'Rank $rank, ${isMe ? 'you' : name}, level $level $title, ${formatCount(score)} $unitWord.'
-        '${progress != null && nextTitle != null ? ' ${(progress * 100).round()}% of the way to $nextTitle.' : ''} Open profile';
+    final semantics = tr(
+      'Rank $rank, ${isMe ? 'you' : name}, ${level == null ? '' : 'level $level '}$title, ${formatCount(score)} $word.'
+          '${progress != null && nextTitle != null ? ' ${(progress * 100).round()}% of the way to $nextTitle.' : ''} Open profile',
+      'Kedudukan $rank, ${isMe ? 'anda' : name}, ${level == null ? '' : 'tahap $level '}$title, ${formatCount(score)} $word.'
+          '${progress != null && nextTitle != null ? ' ${(progress * 100).round()}% ke arah $nextTitle.' : ''} Buka profil',
+    );
     final content = Row(
       children: [
         GameCoin(text: '$rank', gem: colors.rankGem, gold: isMe, size: 34),
@@ -87,7 +92,7 @@ class LeaderboardRow extends StatelessWidget {
                 style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 14.5),
               ),
               Text(
-                'Lv.$level · $title',
+                level == null ? title : tr('Lv.$level · $title', 'Tahap $level · $title'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 12),
@@ -111,7 +116,7 @@ class LeaderboardRow extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                         ),
                         TextSpan(
-                          text: ' $unit',
+                          text: ' ${unitLabel(unit)}',
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
                         ),
                       ],
@@ -183,8 +188,8 @@ class PrizeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final prize = prizeIsBadge ? 'badge' : 'reward';
-    final who = topN == 1 ? 'The winner gets' : 'The top $topN get';
+    final prize = prizeIsBadge ? tr('badge', 'lencana') : tr('reward', 'ganjaran');
+    final who = topN == 1 ? tr('The winner gets', 'Pemenang akan menerima') : tr('The top $topN get', '$topN pemain teratas akan menerima');
     return GameCard(
       accent: AppColors.treasureGold,
       padding: const EdgeInsets.all(14),
@@ -214,12 +219,12 @@ class PrizeBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      topN == 1 ? 'A reward for the winner' : 'Rewards for Top $topN',
+                      topN == 1 ? tr('A reward for the winner', 'Ganjaran untuk pemenang') : tr('Rewards for Top $topN', 'Ganjaran untuk $topN Teratas'),
                       style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 15),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$eventTitle: $who a special $prize when it ends.',
+                      tr('$eventTitle: $who a special $prize when it ends.', '$eventTitle: $who $prize istimewa apabila acara tamat.'),
                       style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.35),
                     ),
                   ],
@@ -230,7 +235,7 @@ class PrizeBanner extends StatelessWidget {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
-            child: GameButton.gold(label: 'View Rewards', icon: Icons.emoji_events_rounded, onPressed: onView),
+            child: GameButton.gold(label: tr('View Rewards', 'Lihat Ganjaran'), icon: Icons.emoji_events_rounded, onPressed: onView),
           ),
         ],
       ),

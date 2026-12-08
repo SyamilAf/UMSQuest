@@ -18,6 +18,7 @@ import 'game_sparkle.dart';
 import 'rank_art.dart';
 import 'game_stat_tile.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Opens the player popup for a leaderboard entry (DESIGN.md, "Player
 /// popup"): it pops in (easeOutBack, 300 ms; a fade with reduce motion)
@@ -42,7 +43,7 @@ Future<void> showPlayerProfileDialog(
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close',
+    barrierLabel: tr('Close', 'Tutup'),
     barrierColor: Colors.black.withValues(alpha: 0.6),
     transitionDuration: reduced ? GameMotion.reducedFade : const Duration(milliseconds: 300),
     pageBuilder: (_, _, _) => PlayerProfileDialog(
@@ -222,7 +223,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
                 child: GameStatTile(
                   horizontal: true,
                   icon: Icons.star_rounded,
-                  label: 'Total points',
+                  label: tr('Total points', 'Jumlah mata'),
                   value: entry.totalPoints,
                   gem: colors.pointsGem,
                   ink: colors.pointsText,
@@ -235,7 +236,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
                   child: GameStatTile(
                     horizontal: true,
                     icon: Icons.military_tech_rounded,
-                    label: 'Badges',
+                    label: tr('Badges', 'Lencana'),
                     value: summary.count,
                     gem: AppColors.treasureGold,
                     gold: true,
@@ -258,7 +259,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'This explorer keeps their profile private',
+                    tr('This explorer keeps their profile private', 'Penjelajah ini merahsiakan profilnya'),
                     style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w700, fontSize: 13.5),
                   ),
                 ),
@@ -280,7 +281,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
             children: [
               Expanded(
                 child: Text(
-                  'Achievement Collection',
+                  tr('Achievement Collection', 'Koleksi Pencapaian'),
                   style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 15),
                 ),
               ),
@@ -292,7 +293,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
                     minimumSize: const Size(48, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  child: const Text('View All', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text(tr('View All', 'Lihat Semua'), style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
             ],
           ),
@@ -302,14 +303,14 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
         if (widget.isMe) ...[
           const SizedBox(height: 16),
           Text(
-            'This is how other explorers see you.',
+            tr('This is how other explorers see you.', 'Beginilah penjelajah lain melihat anda.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
           if (widget.onOpenMyProfile != null) ...[
             const SizedBox(height: 10),
             GameButton.secondary(
-              label: 'Edit my profile',
+              label: tr('Edit my profile', 'Sunting profil saya'),
               icon: Icons.person_rounded,
               onPressed: () {
                 _close();
@@ -319,7 +320,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
           ],
         ],
         const SizedBox(height: 16),
-        GameButton(label: 'Close', onPressed: _close),
+        GameButton(label: tr('Close', 'Tutup'), onPressed: _close),
       ],
     );
   }
@@ -327,7 +328,7 @@ class _PlayerProfileDialogState extends State<PlayerProfileDialog> {
 
 String _firstName(String name) {
   final parts = name.trim().split(RegExp(r'\s+'));
-  return parts.isEmpty || parts.first.isEmpty ? 'Explorer' : parts.first;
+  return parts.isEmpty || parts.first.isEmpty ? tr('Explorer', 'Penjelajah') : parts.first;
 }
 
 String _initialsFor(String name) {
@@ -410,10 +411,10 @@ class _Header extends StatelessWidget {
                 Row(
                   children: [
                     const SizedBox(width: 48),
-                    const Expanded(child: Center(child: GameRibbon(label: 'Player Profile'))),
+                    Expanded(child: Center(child: GameRibbon(label: tr('Player Profile', 'Profil Pemain')))),
                     IconButton(
                       onPressed: onClose,
-                      tooltip: 'Close',
+                      tooltip: tr('Close', 'Tutup'),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.black.withValues(alpha: 0.18),
                         minimumSize: const Size(40, 40),
@@ -464,7 +465,7 @@ class _Header extends StatelessWidget {
                     if (isPublic)
                       _HeaderChip(
                         icon: student ? Icons.school_rounded : Icons.travel_explore_rounded,
-                        label: student ? 'Student' : 'Campus Visitor',
+                        label: student ? tr('Student', 'Pelajar') : tr('Campus Visitor', 'Pelawat Kampus'),
                         background: student ? AppColors.studentFill : Colors.black.withValues(alpha: 0.2),
                         foreground: Colors.white,
                       ),
@@ -637,7 +638,7 @@ class _LevelShield extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Level $level',
+      label: tr('Level $level', 'Tahap $level'),
       excludeSemantics: true,
       child: CustomPaint(
         painter: const _ShieldPainter(),
@@ -810,7 +811,7 @@ class _EmptySlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Semantics(
-      label: loading ? 'Loading badge' : 'Empty badge slot',
+      label: loading ? tr('Loading badge', 'Memuatkan lencana') : tr('Empty badge slot', 'Slot lencana kosong'),
       excludeSemantics: true,
       child: Container(
         width: 56,
@@ -849,13 +850,13 @@ class _AllBadgesSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      "$name's badges · ${badges.length}",
+                      tr("$name's badges · ${badges.length}", 'Lencana $name · ${badges.length}'),
                       style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w900, fontSize: 16),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Close',
+                    tooltip: tr('Close', 'Tutup'),
                     icon: AppIcon(Icons.close_rounded, color: colors.textSecondary),
                   ),
                 ],

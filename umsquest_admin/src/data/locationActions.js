@@ -11,6 +11,7 @@ import {
 import { db } from '../firebase';
 import { BUILT_IN_LANDMARKS } from './locationsData';
 import { deleteAllPhotos, saveGallery } from './locationPhotos';
+import { msForCreate, msForUpdate } from './translations';
 
 /** "Marine Museum" -> "marine_museum", same style as the existing IDs (ums_mosque). */
 function slugify(name) {
@@ -52,8 +53,9 @@ function fieldsFrom(values) {
  * Creates or updates a location.
  * cover: undefined = unchanged, null = remove photo, { full, thumb } = new photo.
  * gallery: undefined = unchanged, or { items, original } from the gallery editor.
+ * ms: the Malay text (cleaned, see translations.js), or null for none.
  */
-export async function saveLocation({ id, values, status, cover, gallery, adminId, onProgress = () => {} }) {
+export async function saveLocation({ id, values, ms = null, status, cover, gallery, adminId, onProgress = () => {} }) {
   const isNew = !id;
   const locationId = id ?? (await uniqueId(values.name));
   const ref = doc(db, 'locations', locationId);
@@ -85,9 +87,9 @@ export async function saveLocation({ id, values, status, cover, gallery, adminId
   onProgress('Saving…');
 
   if (isNew) {
-    await setDoc(ref, { ...data, createdAt: serverTimestamp(), createdBy: adminId });
+    await setDoc(ref, { ...data, ...msForCreate(ms), createdAt: serverTimestamp(), createdBy: adminId });
   } else {
-    await updateDoc(ref, data);
+    await updateDoc(ref, { ...data, ...msForUpdate(ms) });
   }
 
   if (cover === null) await deleteDoc(imageRef).catch(() => {});

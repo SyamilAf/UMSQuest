@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { categoryOf, imageSrc } from '../data/locationsData';
 import { fetchPhotoImage } from '../data/locationPhotos';
 import { mapboxConfigured } from '../config/mapbox';
+import { localize, localizeTags, msOf, text } from '../data/translations';
+import { PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
 
 const MapPicker = lazy(() => import('./MapPicker'));
 
@@ -9,11 +11,17 @@ const MapPicker = lazy(() => import('./MapPicker'));
  * How a location will look in the mobile app: the map with its marker, and
  * the information card players see when they tap it.
  * location: { name, category, description, fullDescription, address,
- *             openingHours, tags, latitude, longitude, status }
- * gallery: [{ id, thumb, full?, caption }] extra photos after the cover.
+ *             openingHours, tags, latitude, longitude, status, ms }
+ *   ms: its Bahasa Melayu (translations.ms shape), for the BM view.
+ * gallery: [{ id, thumb, full?, caption, captionMs }] extra photos after the cover.
  */
-export default function LocationPreview({ location, coverSrc, gallery = [], quests = [], onClose }) {
+export default function LocationPreview({ location: base, coverSrc, gallery = [], quests = [], onClose }) {
+  const [lang, setLang] = useState('en');
   const [showMore, setShowMore] = useState(false);
+  const bm = lang === 'ms';
+  const location = bm
+    ? { ...localize(base, ['name', 'description', 'fullDescription', 'address', 'openingHours']), tags: localizeTags(base.tags, base.ms?.tags) }
+    : base;
   const [viewerIndex, setViewerIndex] = useState(null);
   useEffect(() => {
     const onKey = (e) => {
@@ -35,7 +43,12 @@ export default function LocationPreview({ location, coverSrc, gallery = [], ques
   // the first gallery photo takes the cover's place.
   const photos = [
     ...(cover ? [{ key: 'cover', src: cover, caption: '' }] : []),
-    ...gallery.map((g) => ({ key: g.id, src: imageSrc(g.full ?? g.thumb), id: g.isNew ? null : g.id, caption: g.caption })),
+    ...gallery.map((g) => ({
+      key: g.id,
+      src: imageSrc(g.full ?? g.thumb),
+      id: g.isNew ? null : g.id,
+      caption: (bm && text(g.captionMs)) || g.caption,
+    })),
   ];
   const hero = photos[0];
   const strip = photos.slice(1);
@@ -55,6 +68,8 @@ export default function LocationPreview({ location, coverSrc, gallery = [], ques
             ✕
           </button>
         </div>
+
+        <PreviewLang lang={lang} onChange={setLang} />
 
         <div className="phone">
           <div className="phone-notch" />
@@ -120,7 +135,7 @@ export default function LocationPreview({ location, coverSrc, gallery = [], ques
                   <strong>Quests here</strong>
                   {quests.map((q) => (
                     <span key={q.id} className="sheet-quest">
-                      <span>🚩 {q.name || 'Untitled quest'}</span>
+                      <span>🚩 {(bm && text(msOf(q).name)) || q.name || 'Untitled quest'}</span>
                       {q.points != null && <em>+{q.points} ›</em>}
                     </span>
                   ))}
@@ -133,7 +148,9 @@ export default function LocationPreview({ location, coverSrc, gallery = [], ques
             <PhoneViewer photos={photos} index={viewerIndex} onIndex={setViewerIndex} onClose={() => setViewerIndex(null)} />
           )}
         </div>
-        <p className="preview-note">Matches the app's location card. Quests list only what each player can see.</p>
+        <p className="preview-note">
+          {bm ? PREVIEW_MS_NOTE : "Matches the app's location card. Quests list only what each player can see."}
+        </p>
       </div>
     </div>
   );

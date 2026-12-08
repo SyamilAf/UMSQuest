@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'localized_text.dart';
+
 /// An admin announcement (`broadcastNotifications`), written in the admin
 /// portal's Notification Management -- the same message for everyone in
 /// its audience, unlike the personal notifications the app sends itself.
@@ -18,13 +20,24 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class CampusBroadcast {
   final String id;
   final String category;
-  final String title;
-  final String body;
+
+  /// The English, as written in the admin portal.
+  final String titleEn;
+  final String bodyEn;
+
+  /// The Malay (translations.ms.title / body / actionLabel), {} when none.
+  final Map<String, dynamic> ms;
+
   final String? actionTarget;
   final String? actionId;
 
-  /// Text on the button in the opened announcement; null = a default.
-  final String? actionLabel;
+  /// Text on the button in the opened announcement (English); null = a
+  /// default.
+  final String? actionLabelEn;
+
+  String get title => AppLanguage.pick(titleEn, ms['title']);
+  String get body => AppLanguage.pick(bodyEn, ms['body']);
+  String? get actionLabel => actionLabelEn == null ? null : AppLanguage.pick(actionLabelEn!, ms['actionLabel']);
   final DateTime createdAt;
   final bool isActive;
 
@@ -45,11 +58,12 @@ class CampusBroadcast {
   const CampusBroadcast({
     required this.id,
     required this.category,
-    required this.title,
-    required this.body,
+    required String title,
+    required String body,
+    this.ms = const {},
     this.actionTarget,
     this.actionId,
-    this.actionLabel,
+    String? actionLabel,
     required this.createdAt,
     this.isActive = true,
     this.status = 'published',
@@ -59,7 +73,9 @@ class CampusBroadcast {
     this.pinned = false,
     this.hasImage = false,
     this.imageThumb,
-  });
+  })  : titleEn = title,
+        bodyEn = body,
+        actionLabelEn = actionLabel;
 
   factory CampusBroadcast.fromFirestore(String id, Map<String, dynamic> data) {
     final isActive = data['isActive'] as bool? ?? true;
@@ -70,6 +86,7 @@ class CampusBroadcast {
       category: data['category'] as String? ?? 'announcement',
       title: data['title'] as String? ?? '',
       body: data['body'] as String? ?? '',
+      ms: msOf(data),
       actionTarget: target == null || target.isEmpty ? null : target,
       actionId: data['actionId'] as String?,
       actionLabel: data['actionLabel'] as String?,

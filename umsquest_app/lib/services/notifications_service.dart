@@ -91,11 +91,17 @@ class NotificationsService {
     await _collection.add(item.toFirestoreMap());
   }
 
+  // Each notification is saved in English with its Bahasa Melayu beside it
+  // (translations.ms.title / body, the same shape the admin portal writes),
+  // so it shows in whichever language the player picks later. The ...Ms
+  // names: the item's Malay name, or null to use the English name.
+
   /// Informational -- shown right after a quest is genuinely completed
   /// (see QuestDetailScreen's completion methods).
   Future<void> notifyQuestCompleted({
     required String userId,
     required String questName,
+    String? questNameMs,
     required int points,
   }) {
     return _create(NotificationItem(
@@ -105,6 +111,10 @@ class NotificationsService {
       category: 'quest_completed',
       title: 'Quest Completed',
       body: 'You completed "$questName" and earned $points points.',
+      ms: {
+        'title': 'Misi Selesai',
+        'body': 'Anda telah menyelesaikan "${questNameMs ?? questName}" dan memperoleh $points mata.',
+      },
       createdAt: DateTime.now(),
     ));
   }
@@ -116,6 +126,7 @@ class NotificationsService {
     required String userId,
     required String badgeId,
     required String badgeName,
+    String? badgeNameMs,
   }) {
     return _create(NotificationItem(
       id: '',
@@ -124,6 +135,10 @@ class NotificationsService {
       category: 'badge_unlocked',
       title: 'Badge Unlocked',
       body: 'You earned the "$badgeName" badge!',
+      ms: {
+        'title': 'Lencana Dibuka',
+        'body': 'Anda telah memperoleh lencana "${badgeNameMs ?? badgeName}"!',
+      },
       actionTarget: 'badge_detail',
       actionId: badgeId,
       createdAt: DateTime.now(),
@@ -136,6 +151,7 @@ class NotificationsService {
   Future<void> notifyRewardClaimed({
     required String userId,
     required String rewardName,
+    String? rewardNameMs,
   }) {
     return _create(NotificationItem(
       id: '',
@@ -144,6 +160,10 @@ class NotificationsService {
       category: 'reward_claimed',
       title: 'Reward Claimed',
       body: 'You claimed "$rewardName".',
+      ms: {
+        'title': 'Ganjaran Dituntut',
+        'body': 'Anda telah menuntut "${rewardNameMs ?? rewardName}".',
+      },
       createdAt: DateTime.now(),
     ));
   }
@@ -161,6 +181,10 @@ class NotificationsService {
       category: 'student_features_unlocked',
       title: 'Student Features Unlocked',
       body: 'You\'ve unlocked exclusive features for UMS students!',
+      ms: const {
+        'title': 'Ciri Pelajar Dibuka',
+        'body': 'Anda telah membuka ciri eksklusif untuk pelajar UMS!',
+      },
       actionTarget: 'student_hub',
       createdAt: DateTime.now(),
     ));
@@ -182,6 +206,10 @@ class NotificationsService {
       category: 'milestone_reached',
       title: 'Milestone Reached',
       body: 'You\'ve reached Level $level!',
+      ms: {
+        'title': 'Pencapaian Baharu',
+        'body': 'Anda telah mencapai Tahap $level!',
+      },
       createdAt: DateTime.now(),
     ));
   }

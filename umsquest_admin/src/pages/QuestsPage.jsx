@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '../auth/AuthContext';
 import QuestDetailDrawer from '../components/QuestDetailDrawer';
 import { AvailabilityChip, EligibilityChip, QuestStatusChip, QuestThumb, QuestTypeLabel, RewardLockChip } from '../components/QuestBits';
+import { BmMissingChip } from '../components/LangBits';
 import { useLocations } from '../data/locationsData';
+import { BM_FILTERS, bmMissing } from '../data/translations';
 import { linkQuestsToLocations } from '../data/questActions';
 import {
   EMPTY_STATS,
@@ -37,6 +39,7 @@ export default function QuestsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
+  const [bmFilter, setBmFilter] = useState('all');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [linking, setLinking] = useState(false);
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
@@ -79,6 +82,7 @@ export default function QuestsPage() {
     return quests.filter((q) => {
       if (status !== 'all' && q.status !== status) return false;
       if (type !== 'all' && q.mode !== type) return false;
+      if (bmFilter === 'missing' && !bmMissing(q)) return false;
       if (locationFilter) {
         const atLocation =
           q.locationId === locationFilter || q.checkpoints.some((c) => c.locationId === locationFilter);
@@ -87,10 +91,11 @@ export default function QuestsPage() {
       if (!term) return true;
       return q.name.toLowerCase().includes(term) || q.locationName.toLowerCase().includes(term);
     });
-  }, [quests, search, status, type, locationFilter]);
+  }, [quests, search, status, type, locationFilter, bmFilter]);
 
   const selected = questId ? quests.find((q) => q.id === questId) : null;
-  const filtersActive = search || status !== 'all' || type !== 'all' || locationFilter;
+  const filtersActive = search || status !== 'all' || type !== 'all' || locationFilter || bmFilter !== 'all';
+  const bmMissingCount = useMemo(() => quests.filter((q) => bmMissing(q)).length, [quests]);
   const resetPaging = (setter) => (value) => {
     setter(value);
     setVisible(PAGE_SIZE);
@@ -228,6 +233,13 @@ export default function QuestsPage() {
                 </option>
               ))}
             </select>
+            <select className="select" value={bmFilter} onChange={(e) => resetPaging(setBmFilter)(e.target.value)} aria-label="Bahasa Melayu">
+              {BM_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === 'missing' ? `${o.label} (${fmt(bmMissingCount)})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -260,6 +272,7 @@ export default function QuestsPage() {
                           <EligibilityChip studentOnly={q.isStudentOnly} />
                           <AvailabilityChip availability={availabilityOf(q)} />
                           <RewardLockChip quest={q} />
+                          {bmMissing(q) && <BmMissingChip />}
                         </span>
                         <span className="quest-row-meta">
                           ⚡ {fmt(q.points)} points

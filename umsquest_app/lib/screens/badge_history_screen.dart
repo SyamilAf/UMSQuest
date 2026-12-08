@@ -18,6 +18,7 @@ import '../widgets/game_error_state.dart';
 import 'quest_history_screen.dart' show formatHistoryTimestamp;
 import '../utils/friendly_error.dart';
 import 'quests_screen.dart';
+import '../models/localized_text.dart';
 
 /// A personal record of badges THIS user has actually earned and when --
 /// unlike the Badges tab in Rewards (which shows the full catalog,
@@ -78,7 +79,7 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
       if (!mounted) return;
       setState(() => _entries = entries);
     } catch (error) {
-      setState(() => _error = 'Could not load your badges. ${friendlyError(error)}');
+      setState(() => _error = tr('Could not load your badges. ${friendlyError(error)}', 'Lencana anda tidak dapat dimuatkan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -92,9 +93,9 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'My Badges',
+            title: tr('My Badges', 'Lencana Saya'),
             onBack: () => Navigator.of(context).pop(),
-            subtitle: '${_entries.length} ${_entries.length == 1 ? 'badge' : 'badges'} earned',
+            subtitle: tr('${_entries.length} ${_entries.length == 1 ? 'badge' : 'badges'} earned', '${_entries.length} lencana diperoleh'),
           ),
           Expanded(
             child: Stack(
@@ -110,9 +111,9 @@ class _BadgeHistoryScreenState extends State<BadgeHistoryScreen> {
                         ? GameEmptyState(
                             icon: Icons.military_tech_rounded,
                             tone: AppColors.brandGold,
-                            title: 'No badges earned yet',
-                            message: 'Complete quests to earn badges. Each one you win lands here with the day you got it.',
-                            actionLabel: 'Find a quest',
+                            title: tr('No badges earned yet', 'Belum ada lencana diperoleh'),
+                            message: tr('Complete quests to earn badges. Each one you win lands here with the day you got it.', 'Selesaikan misi untuk memperoleh lencana. Setiap lencana yang anda menangi akan dipaparkan di sini bersama tarikhnya.'),
+                            actionLabel: tr('Find a quest', 'Cari misi'),
                             actionIcon: Icons.explore_rounded,
                             onAction: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const QuestsScreen())),
                           )
@@ -163,7 +164,7 @@ class _BadgeHistoryRow extends StatelessWidget {
     return ParchmentCard(
       glow: rarity,
       padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
-      semanticLabel: '${badge.name}, ${rarityLabel(badge.rarity)}. ${badge.description}. Earned $earned. Open details',
+      semanticLabel: tr('${badge.name}, ${rarityLabel(badge.rarity)}. ${badge.description}. Earned $earned. Open details', '${badge.name}, ${rarityLabel(badge.rarity)}. ${badge.description}. Diperoleh $earned. Buka butiran'),
       onTap: () => showBadgeDetailSheet(
         context,
         badge: badge,
@@ -232,7 +233,7 @@ class _BadgeHistoryRow extends StatelessWidget {
                 const SizedBox(height: 6),
                 GameCoinPill(
                   icon: Icons.schedule_rounded,
-                  label: 'Earned $earned',
+                  label: tr('Earned $earned', 'Diperoleh $earned'),
                   gem: colors.successGem,
                   ink: colors.successText,
                   wash: colors.successBackground,

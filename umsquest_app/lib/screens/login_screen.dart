@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/link_google_dialog.dart';
+import '../models/localized_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -76,28 +77,28 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AuthHeading(
-            tag: 'Welcome back',
-            title: 'Sign in to UMSQuest',
-            subtitle: 'Use your registered email and password.',
+          AuthHeading(
+            tag: tr('Welcome back', 'Selamat kembali'),
+            title: tr('Sign in to UMSQuest', 'Log masuk ke UMSQuest'),
+            subtitle: tr('Use your registered email and password.', 'Gunakan e-mel dan kata laluan berdaftar anda.'),
           ),
           const SizedBox(height: 20),
 
           if (notice != null) InfoBox(icon: Icons.info_outline, message: notice),
 
           GoogleSignInButton(onPressed: _handleGoogleSignIn, loading: _isGoogleLoading),
-          const AuthDivider('or sign in with email'),
+          AuthDivider(tr('or sign in with email', 'atau log masuk dengan e-mel')),
 
           AuthTextField(
-            label: 'Email',
+            label: tr('Email', 'E-mel'),
             controller: _emailController,
             hint: 'example@email.com',
             keyboardType: TextInputType.emailAddress,
           ),
           AuthTextField(
-            label: 'Password',
+            label: tr('Password', 'Kata laluan'),
             controller: _passwordController,
-            hint: 'Enter your password',
+            hint: tr('Enter your password', 'Masukkan kata laluan anda'),
             obscureText: true,
           ),
 
@@ -106,16 +107,16 @@ class _LoginScreenState extends State<LoginScreen> {
             child: TextButton(
               onPressed: widget.onForgotPassword,
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-              child: const Text('Forgot Password?', style: TextStyle(color: kBrandGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+              child: Text(tr('Forgot Password?', 'Lupa Kata Laluan?'), style: TextStyle(color: kBrandGreen, fontWeight: FontWeight.w700, fontSize: 13)),
             ),
           ),
           const SizedBox(height: 14),
 
           if (_error.isNotEmpty) ErrorText(_error),
 
-          PrimaryButton(label: 'Sign In', onPressed: _handleSubmit, loading: _isSubmitting),
+          PrimaryButton(label: tr('Sign In', 'Log Masuk'), onPressed: _handleSubmit, loading: _isSubmitting),
 
-          SwitchText(text: 'New to UMSQuest?', actionLabel: 'Create account', onPressed: widget.onGoToRegister),
+          SwitchText(text: tr('New to UMSQuest?', 'Baharu di UMSQuest?'), actionLabel: tr('Create account', 'Buat akaun'), onPressed: widget.onGoToRegister),
         ],
       ),
     );

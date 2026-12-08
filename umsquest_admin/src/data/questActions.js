@@ -10,6 +10,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { cleanMs, copyTranslations, msForCreate, msForUpdate, text } from './translations';
 
 function slugify(name) {
   const slug = name
@@ -110,6 +111,60 @@ export function questFieldsFrom(values, locations) {
   };
 }
 
+/**
+ * The quest's Bahasa Melayu (translations.ms), from the same form values as
+ * questFieldsFrom. Malay is kept on each item (nameMs, questionMs, optionsMs,
+ * explanationMs) so it moves with it; here it is matched by id. Returns null
+ * when nothing is translated.
+ */
+export function questMsFrom(values, locations) {
+  const ms = values.ms ?? {};
+  const loc = (id) => (id ? locations.find((l) => l.id === id) : null);
+  const linked = loc(values.locationId);
+  // Same choice as the English locationName: the linked location's name,
+  // "Multiple locations" for exploration, or the custom place name.
+  const locationName = linked ? text(linked.ms?.name) : values.mode === 'explore' ? 'Pelbagai lokasi' : text(ms.locationName);
+
+  const checkpoints =
+    values.mode === 'explore'
+      ? values.checkpoints
+          .map((c, i) => ({
+            id: c.id || `cp${i + 1}`,
+            // A checkpoint at a location uses that location's Malay name unless one is typed.
+            name: text(c.nameMs) || (c.locationId ? text(loc(c.locationId)?.ms?.name) : ''),
+          }))
+          .filter((c) => c.name)
+      : [];
+
+  const questions =
+    values.mode === 'quiz'
+      ? values.quiz.questions
+          .map((q, i) => {
+            const options = (q.optionsMs ?? []).slice(0, q.options.length).map(text);
+            while (options.length < q.options.length) options.push('');
+            return cleanMs({
+              id: q.id || `q${i + 1}`,
+              question: q.questionMs,
+              // Kept even when only some answers are typed, so nothing is lost;
+              // the app shows them only once every answer has Malay.
+              options: options.some(Boolean) ? options : [],
+              explanation: q.explanationMs,
+            });
+          })
+          .filter((q) => q && Object.keys(q).length > 1)
+      : [];
+
+  return cleanMs({
+    name: ms.name,
+    description: ms.description,
+    instructions: ms.instructions,
+    photoRequirements: values.mode === 'photo' ? ms.photoRequirements : '',
+    locationName,
+    checkpoints,
+    quiz: questions.length ? { questions } : null,
+  });
+}
+
 // Fields whose change alters how a quest is completed or rewarded. When any
 // of them changes, rulesVersion goes up so completions can record which
 // version of the rules they were earned under.
@@ -143,8 +198,10 @@ const comparable = (v) => (v === REMOVE ? 'null' : stable(v));
 /**
  * Creates or updates a quest.
  * cover: undefined = unchanged, null = remove photo, { full, thumb } = new photo.
+ * ms: the Malay text from questMsFrom (null = none). It isn't a rule field,
+ * so translating never raises rulesVersion.
  */
-export async function saveQuest({ id, fields, status, cover, adminId }) {
+export async function saveQuest({ id, fields, ms = null, status, cover, adminId }) {
   const isNew = !id;
   const questId = id ?? (await uniqueQuestId(fields.name));
   const ref = doc(db, 'quests', questId);
@@ -175,6 +232,7 @@ export async function saveQuest({ id, fields, status, cover, adminId }) {
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== REMOVE));
     await setDoc(ref, {
       ...clean,
+      ...msForCreate(ms),
       state: 'available',
       rulesVersion: 1,
       createdAt: serverTimestamp(),
@@ -182,7 +240,7 @@ export async function saveQuest({ id, fields, status, cover, adminId }) {
     });
   } else {
     const update = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === REMOVE ? deleteField() : v]));
-    await updateDoc(ref, update);
+    await updateDoc(ref, { ...update, ...msForUpdate(ms) });
   }
 
   if (cover === null) await deleteDoc(imageRef).catch(() => {});
@@ -211,9 +269,11 @@ export async function duplicateQuest(id, adminId) {
     const image = await getDoc(doc(db, 'questImages', id));
     if (image.exists()) await setDoc(doc(db, 'questImages', newId), { image: image.data().image, updatedAt: serverTimestamp() });
   }
+  const translations = copyTranslations(source.translations);
   await setDoc(doc(db, 'quests', newId), {
     ...source,
     name,
+    ...(translations ? { translations } : {}),
     status: 'draft',
     isActive: false,
     state: 'available',

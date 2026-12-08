@@ -1,3 +1,5 @@
+import 'localized_text.dart';
+
 /// A named title unlocked at a points threshold, backed by its own
 /// Firestore `titles` collection -- created entirely by the admin, same
 /// pattern as CampusBadge. A user's "current title" is the highest-
@@ -6,16 +8,24 @@
 /// their level instead (see RewardsScreen).
 class CampusTitle {
   final String id;
-  final String name;
+
+  /// The English name (saved back as it is) and the title's Bahasa Melayu.
+  final String nameEn;
+  final Map<String, dynamic> ms;
+
+  /// The name in the app's language.
+  String get name => AppLanguage.pick(nameEn, ms['name']);
+
   final int pointsThreshold;
   final bool isActive;
 
   const CampusTitle({
     required this.id,
-    required this.name,
+    required String name,
     required this.pointsThreshold,
     this.isActive = true,
-  });
+    this.ms = const {},
+  }) : nameEn = name;
 
   factory CampusTitle.fromFirestore(String id, Map<String, dynamic> data) {
     return CampusTitle(
@@ -23,6 +33,7 @@ class CampusTitle {
       name: data['name'] as String? ?? '',
       pointsThreshold: (data['pointsThreshold'] as num?)?.toInt() ?? 0,
       isActive: data['isActive'] as bool? ?? true,
+      ms: msOf(data),
     );
   }
 
@@ -38,11 +49,11 @@ class CampusTitle {
   /// The title to show for a player with [points]: their highest earned
   /// title, or "Explorer" before they've earned one. The level is shown
   /// beside it separately, never folded into the name.
-  static String nameFor(List<CampusTitle> titles, int points) => reachedBy(titles, points)?.name ?? 'Explorer';
+  static String nameFor(List<CampusTitle> titles, int points) => reachedBy(titles, points)?.name ?? tr('Explorer', 'Penjelajah');
 
   Map<String, dynamic> toFirestoreMap() {
     return {
-      'name': name,
+      'name': nameEn,
       'pointsThreshold': pointsThreshold,
       'isActive': isActive,
     };

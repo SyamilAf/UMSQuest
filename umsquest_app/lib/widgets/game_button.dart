@@ -5,6 +5,7 @@ import '../theme/game_haptics.dart';
 import '../theme/game_motion.dart';
 import 'game_sparkle.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 enum _GameButtonKind { primary, secondary, compact, gold, hero, onHeader, danger }
 
@@ -311,7 +312,7 @@ class _GameButtonState extends State<GameButton> {
       }
     }
 
-    final semanticLabel = widget.loading ? '${widget.label}, loading' : widget.label;
+    final semanticLabel = widget.loading ? tr('${widget.label}, loading', '${widget.label}, sedang dimuatkan') : widget.label;
     // Every kind keeps room for the edge below it, so a secondary button
     // next to a primary one is exactly as tall.
     final body = Semantics(

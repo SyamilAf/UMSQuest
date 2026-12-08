@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/app_status.dart';
+import '../utils/app_dates.dart';
 import '../services/app_status_service.dart';
 import '../theme/app_colors.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Sits above every screen (MaterialApp.builder) and swaps the whole app for
 /// the maintenance screen while an admin has maintenance mode on, signed in
@@ -108,7 +110,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final now = TimeOfDay.now();
     setState(() {
       _checking = false;
-      _checkedNote = 'Still under maintenance (checked ${_time(now.hour, now.minute)})';
+      _checkedNote = tr(
+        'Still under maintenance (checked ${_time(now.hour, now.minute)})',
+        'Masih dalam penyelenggaraan (disemak pada ${_time(now.hour, now.minute)})',
+      );
     });
   }
 
@@ -158,7 +163,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                       decoration: BoxDecoration(color: colors.cardBackgroundSubtle, borderRadius: BorderRadius.circular(14)),
                       child: Column(
                         children: [
-                          Text('Expected back', style: TextStyle(fontSize: 12.5, color: colors.textSecondary)),
+                          Text(tr('Expected back', 'Dijangka kembali'), style: TextStyle(fontSize: 12.5, color: colors.textSecondary)),
                           const SizedBox(height: 2),
                           Text(
                             formatMaintenanceTime(backBy),
@@ -174,7 +179,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     icon: _checking
                         ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandGreen))
                         : AppIcon(Icons.refresh_rounded, color: AppColors.brandGreen, size: 18),
-                    label: Text('Check again', style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
+                    label: Text(tr('Check again', 'Semak semula'), style: TextStyle(color: AppColors.brandGreen, fontWeight: FontWeight.w800)),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: AppColors.brandGreen, width: 1.5),
                       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
@@ -187,14 +192,17 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   ],
                   const SizedBox(height: 36),
                   Text(
-                    'This screen closes by itself when ${widget.general.appName} is back.',
+                    tr(
+                      'This screen closes by itself when ${widget.general.appName} is back.',
+                      'Skrin ini akan tertutup sendiri apabila ${widget.general.appName} kembali beroperasi.',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, color: colors.textMuted),
                   ),
                   if (widget.general.supportEmail.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Questions? ${widget.general.supportEmail}',
+                      tr('Questions? ${widget.general.supportEmail}', 'Ada soalan? ${widget.general.supportEmail}'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, color: colors.textMuted),
                     ),
@@ -209,15 +217,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   }
 }
 
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _time(int hour, int minute) => AppDates.clock(hour, minute);
 
-String _time(int hour, int minute) {
-  final h = hour % 12 == 0 ? 12 : hour % 12;
-  return '$h:${minute.toString().padLeft(2, '0')} ${hour < 12 ? 'AM' : 'PM'}';
-}
-
-/// "Today, 5:00 PM", "Tomorrow, 9:00 AM" or "Mon, 27 Oct, 5:00 PM".
+/// "Today, 5:00 PM", "Tomorrow, 9:00 AM" or "Mon, 27 Oct, 5:00 PM"
+/// (in Malay: "Hari ini, 5:00 PTG", "Isn, 27 Okt, 5:00 PTG").
 String formatMaintenanceTime(DateTime when) {
   final local = when.toLocal();
   final now = DateTime.now();
@@ -225,7 +228,7 @@ String formatMaintenanceTime(DateTime when) {
   final day = DateTime(local.year, local.month, local.day);
   final diff = day.difference(today).inDays;
   final time = _time(local.hour, local.minute);
-  if (diff == 0) return 'Today, $time';
-  if (diff == 1) return 'Tomorrow, $time';
-  return '${_weekdays[local.weekday - 1]}, ${local.day} ${_months[local.month - 1]}, $time';
+  if (diff == 0) return tr('Today, $time', 'Hari ini, $time');
+  if (diff == 1) return tr('Tomorrow, $time', 'Esok, $time');
+  return '${AppDates.weekdayShort(local.weekday)}, ${local.day} ${AppDates.monthShort(local.month)}, $time';
 }

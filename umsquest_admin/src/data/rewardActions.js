@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { STARTER_REWARDS, STARTER_THEMES, rewardTypeOf } from './rewardsData';
+import { copyTranslations, msForCreate, msForUpdate } from './translations';
 
 const REMOVE = Symbol('remove');
 
@@ -62,8 +63,9 @@ function syncUnlockedQuests(batch, rewardId, nextIds, previousIds, adminId) {
  *   image: undefined = unchanged, null = remove, { full, thumb } = new
  *   asset: undefined = unchanged, null = remove, { image, mime, width, height, thumb } = new
  *   previousQuestIds: the quests it unlocked before this save (Challenge Access)
+ *   ms: the Malay { name, description } (cleaned), or null for none
  */
-export async function saveReward({ id, fields, status, image, asset, previousQuestIds = [], adminId }) {
+export async function saveReward({ id, fields, ms = null, status, image, asset, previousQuestIds = [], adminId }) {
   const isNew = !id;
   const rewardId = id ?? (await uniqueRewardId(fields.name));
   const ref = doc(db, 'rewards', rewardId);
@@ -108,9 +110,12 @@ export async function saveReward({ id, fields, status, image, asset, previousQue
   const batch = writeBatch(db);
   if (isNew) {
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== REMOVE));
-    batch.set(ref, { ...clean, createdAt: serverTimestamp(), createdBy: adminId });
+    batch.set(ref, { ...clean, ...msForCreate(ms), createdAt: serverTimestamp(), createdBy: adminId });
   } else {
-    batch.update(ref, Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === REMOVE ? deleteField() : v])));
+    batch.update(ref, {
+      ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === REMOVE ? deleteField() : v])),
+      ...msForUpdate(ms),
+    });
   }
 
   // A price change only applies to new claims: earlier claims made before
@@ -166,9 +171,11 @@ export async function duplicateReward(id, displayOrder, adminId) {
   }
   // A quest can be unlocked by one reward only, so the copy starts with none.
   const config = source.rewardType === 'challenge_access' ? { ...(source.config ?? {}), questIds: [] } : source.config ?? {};
+  const translations = copyTranslations(source.translations, 60);
   await setDoc(doc(db, 'rewards', newId), {
     ...source,
     name,
+    ...(translations ? { translations } : {}),
     config,
     status: 'draft',
     isActive: false,

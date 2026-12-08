@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'campus_location.dart' show decodeBase64Image;
+import 'localized_text.dart';
 
 /// A badge definition, backed by its own Firestore `badges` collection --
 /// created entirely by the admin (this app only ever reads them, same
@@ -34,8 +35,15 @@ import 'campus_location.dart' show decodeBase64Image;
 /// still PNG thumbnail here for lists and the greyed-out locked look.
 class CampusBadge {
   final String id;
-  final String name;
-  final String description;
+
+  // The English as stored (use it for anything saved back) and the
+  // Bahasa Melayu (translations.ms); the getters give the app's language.
+  final String nameEn;
+  final String descriptionEn;
+  final Map<String, dynamic> ms;
+
+  String get name => AppLanguage.pick(nameEn, ms['name']);
+  String get description => AppLanguage.pick(descriptionEn, ms['description']);
   final String category; // 'exploration' | 'eco' | 'academic' | 'special'
   final String icon; // looked up in badge_theme.dart (badges without art)
 
@@ -68,8 +76,8 @@ class CampusBadge {
 
   const CampusBadge({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.category,
     required this.icon,
     required this.criteriaType,
@@ -89,7 +97,9 @@ class CampusBadge {
     this.hasImage = false,
     this.imageThumb,
     this.animated = false,
-  });
+    this.ms = const {},
+  })  : nameEn = name,
+        descriptionEn = description;
 
   bool get isAvailable => status == 'active' && isActive;
 
@@ -128,13 +138,14 @@ class CampusBadge {
       hasImage: data['hasImage'] as bool? ?? false,
       imageThumb: data['imageThumb'] as String?,
       animated: data['animated'] as bool? ?? false,
+      ms: msOf(data),
     );
   }
 
   Map<String, dynamic> toFirestoreMap() {
     return {
-      'name': name,
-      'description': description,
+      'name': nameEn,
+      'description': descriptionEn,
       'category': category,
       'icon': icon,
       'criteriaType': criteriaType,

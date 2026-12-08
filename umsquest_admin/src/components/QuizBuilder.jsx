@@ -1,3 +1,5 @@
+import { BmRef } from './LangBits';
+
 let nextId = 0;
 export const newQuestion = () => ({
   id: `q_${Date.now().toString(36)}_${++nextId}`,
@@ -5,17 +7,84 @@ export const newQuestion = () => ({
   options: ['', '', '', ''],
   correctIndex: 0,
   explanation: '',
+  // Bahasa Melayu, kept on the question so it moves with it.
+  questionMs: '',
+  optionsMs: ['', '', '', ''],
+  explanationMs: '',
 });
 
 const LETTERS = 'ABCDEF';
 const MAX_QUESTIONS = 20;
 
+/** The Malay answers, as long as the English ones (they line up by position). */
+const optionsMsOf = (q) => q.options.map((_, k) => q.optionsMs?.[k] ?? '');
+
 /**
  * Multiple-choice questions for a Quiz quest. Each question has 2–6 answers
  * and one correct answer (picked with the radio button).
+ * lang 'ms': the Malay question, answers and explanation, with the English
+ * above each (questions and answers are added, moved and marked correct on
+ * the English tab).
  */
-export default function QuizBuilder({ questions, onChange, errors = {} }) {
+export default function QuizBuilder({ questions, onChange, errors = {}, lang = 'en' }) {
   const update = (i, patch) => onChange(questions.map((q, j) => (j === i ? { ...q, ...patch } : q)));
+
+  if (lang === 'ms') {
+    return (
+      <div className="quiz-builder">
+        {questions.map((q, i) => {
+          const optionsMs = optionsMsOf(q);
+          const typed = optionsMs.filter((o) => o.trim()).length;
+          return (
+            <div key={q.id} className="quiz-q">
+              <div className="quiz-q-head">
+                <span className="quiz-q-num">Q{i + 1}</span>
+              </div>
+              <BmRef text={q.question} empty="No question yet" />
+              <textarea
+                rows={2}
+                value={q.questionMs ?? ''}
+                maxLength={240}
+                aria-label={`Malay question ${i + 1}`}
+                onChange={(e) => update(i, { questionMs: e.target.value })}
+                placeholder="Soalan dalam Bahasa Melayu"
+              />
+              <div className="bm-list">
+                {q.options.map((opt, oi) => (
+                  <div key={oi} className={`bm-option ${q.correctIndex === oi ? 'correct' : ''}`}>
+                    <span className="quiz-letter" title={q.correctIndex === oi ? 'Correct answer' : undefined}>
+                      {LETTERS[oi]}
+                    </span>
+                    <BmRef text={opt} empty="Empty" />
+                    <input
+                      value={optionsMs[oi]}
+                      maxLength={120}
+                      aria-label={`Malay answer ${LETTERS[oi]} for question ${i + 1}`}
+                      onChange={(e) => update(i, { optionsMs: optionsMs.map((o, k) => (k === oi ? e.target.value : o)) })}
+                      placeholder={`Jawapan ${LETTERS[oi]}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              {typed > 0 && typed < q.options.length && (
+                <p className="bm-note">The answers show in English until all {q.options.length} have Malay.</p>
+              )}
+              <BmRef text={q.explanation} empty="No explanation" compact />
+              <input
+                className="quiz-explain"
+                value={q.explanationMs ?? ''}
+                maxLength={200}
+                aria-label={`Malay explanation for question ${i + 1}`}
+                onChange={(e) => update(i, { explanationMs: e.target.value })}
+                placeholder="Penerangan selepas menjawab (pilihan)"
+              />
+            </div>
+          );
+        })}
+        {questions.length === 0 && <p className="form-hint">No questions yet. Add them on the English tab.</p>}
+      </div>
+    );
+  }
   const move = (from, to) => {
     if (to < 0 || to >= questions.length) return;
     const next = [...questions];
@@ -63,7 +132,7 @@ export default function QuizBuilder({ questions, onChange, errors = {} }) {
                 <input
                   value={opt}
                   maxLength={120}
-                  onChange={(e) => update(i, { options: q.options.map((o, k) => (k === oi ? e.target.value : o)) })}
+                  onChange={(e) => update(i, { options: q.options.map((o, k) => (k === oi ? e.target.value : o)), optionsMs: optionsMsOf(q) })}
                   placeholder={`Answer ${LETTERS[oi]}`}
                 />
                 {q.options.length > 2 && (
@@ -73,6 +142,7 @@ export default function QuizBuilder({ questions, onChange, errors = {} }) {
                     onClick={() =>
                       update(i, {
                         options: q.options.filter((_, k) => k !== oi),
+                        optionsMs: optionsMsOf(q).filter((_, k) => k !== oi),
                         correctIndex: q.correctIndex === oi ? 0 : q.correctIndex > oi ? q.correctIndex - 1 : q.correctIndex,
                       })
                     }
@@ -85,7 +155,7 @@ export default function QuizBuilder({ questions, onChange, errors = {} }) {
           </div>
           <div className="quiz-q-foot">
             {q.options.length < 6 && (
-              <button type="button" className="link-btn" onClick={() => update(i, { options: [...q.options, ''] })}>
+              <button type="button" className="link-btn" onClick={() => update(i, { options: [...q.options, ''], optionsMs: [...optionsMsOf(q), ''] })}>
                 ＋ Add answer
               </button>
             )}

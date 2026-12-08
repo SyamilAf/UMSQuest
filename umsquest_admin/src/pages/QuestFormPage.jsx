@@ -3,10 +3,12 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '../auth/AuthContext';
 import CheckpointEditor, { newCheckpoint } from '../components/CheckpointEditor';
 import QuestPreview from '../components/QuestPreview';
+import { BmRef, LangSwitch } from '../components/LangBits';
 import QuizBuilder, { newQuestion } from '../components/QuizBuilder';
 import { QuestStatusChip } from '../components/QuestBits';
 import { imageSrc, useLocations } from '../data/locationsData';
-import { questFieldsFrom, saveQuest } from '../data/questActions';
+import { questFieldsFrom, questMsFrom, saveQuest } from '../data/questActions';
+import { text } from '../data/translations';
 import {
   DEFAULT_GPS_RADIUS,
   DIFFICULTIES,
@@ -24,6 +26,7 @@ import { compressCoverImage } from '../utils/image';
 const MapPicker = lazy(() => import('../components/MapPicker'));
 
 const SHORT_MAX = 160;
+const EMPTY_MS = { name: '', description: '', instructions: '', photoRequirements: '', locationName: '' };
 
 const EMPTY = {
   name: '',
@@ -53,7 +56,18 @@ const EMPTY = {
   requiredCheckpoints: '',
   orderedCheckpoints: false,
   quiz: { questions: [], passingScore: 70, shuffleQuestions: false },
+  // Bahasa Melayu text fields. Checkpoints and quiz questions carry their own
+  // Malay (nameMs, questionMs, optionsMs, explanationMs).
+  ms: EMPTY_MS,
 };
+
+// Keep only the location fields that apply to this quest type.
+function forSave(values) {
+  if (values.mode === 'explore') return { ...values, locationId: '', latitude: '', longitude: '', locationName: '' };
+  if (values.mode === 'quiz' && !values.requireLocation) return { ...values, latitude: '', longitude: '', locationName: '' };
+  if (values.locationMode === 'custom') return { ...values, locationId: '' };
+  return { ...values, latitude: '', longitude: '' };
+}
 
 // <input type="datetime-local"> works in local time without a timezone.
 const toLocalInput = (d) => {
@@ -135,6 +149,8 @@ export default function QuestFormPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState(routerLocation.state?.toast ?? '');
+  const [lang, setLang] = useState('en');
+  const bm = lang === 'ms';
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -156,6 +172,9 @@ export default function QuestFormPage() {
     if (isNew || initialised || !existing || locationsLoading) return;
     const suggestion = suggestLocationFor(existing, locations);
     const locationId = existing.locationId ?? suggestion?.id ?? '';
+    const ms = existing.ms;
+    const cpMs = new Map((Array.isArray(ms.checkpoints) ? ms.checkpoints : []).map((c) => [c.id, c]));
+    const qMs = new Map((Array.isArray(ms.quiz?.questions) ? ms.quiz.questions : []).map((q) => [q.id, q]));
     setValues({
       name: existing.name,
       mode: existing.mode,
@@ -175,6 +194,7 @@ export default function QuestFormPage() {
       locationName: existing.locationName,
       checkpoints: existing.checkpoints.map((c) => ({
         ...c,
+        nameMs: text(cpMs.get(c.id)?.name),
         locationId: c.locationId ?? '',
         latitude: c.latitude ?? '',
         longitude: c.longitude ?? '',
@@ -189,16 +209,25 @@ export default function QuestFormPage() {
       requiredCheckpoints: existing.requiredCheckpoints ?? '',
       orderedCheckpoints: existing.orderedCheckpoints,
       quiz: {
-        questions: existing.quiz.questions.map((q, i) => ({
-          id: q.id ?? `q${i + 1}`,
-          question: q.question ?? '',
-          options: Array.isArray(q.options) && q.options.length >= 2 ? q.options : ['', ''],
-          correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
-          explanation: q.explanation ?? '',
-        })),
+        questions: existing.quiz.questions.map((q, i) => {
+          const id = q.id ?? `q${i + 1}`;
+          const options = Array.isArray(q.options) && q.options.length >= 2 ? q.options : ['', ''];
+          const m = qMs.get(id);
+          return {
+            id,
+            question: q.question ?? '',
+            options,
+            correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
+            explanation: q.explanation ?? '',
+            questionMs: text(m?.question),
+            optionsMs: options.map((_, k) => (Array.isArray(m?.options) ? text(m.options[k]) : '')),
+            explanationMs: text(m?.explanation),
+          };
+        }),
         passingScore: existing.quiz.passingScore,
         shuffleQuestions: existing.quiz.shuffleQuestions,
       },
+      ms: { ...EMPTY_MS, ...Object.fromEntries(Object.keys(EMPTY_MS).map((k) => [k, text(ms[k])])) },
     });
     if (suggestion && !existing.locationId) setDirty(true); // the suggested link still needs saving
     setInitialised(true);
@@ -219,6 +248,11 @@ export default function QuestFormPage() {
     setDirty(true);
     setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   };
+  const setMs = (field) => (value) => {
+    setValues((v) => ({ ...v, ms: { ...v.ms, [field]: value } }));
+    setDirty(true);
+  };
+  const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(values.ms[f])).length;
   const setQuiz = (patch) => {
     setValues((v) => ({ ...v, quiz: { ...v.quiz, ...patch } }));
     setDirty(true);
@@ -276,28 +310,20 @@ export default function QuestFormPage() {
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
+      setLang('en'); // the errors are on the English fields
       setTimeout(() => document.querySelector('.field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
       return;
     }
     setSaving(mode);
     setSaveError('');
     try {
-      // Keep only the location fields that apply to this quest type.
-      let toSave;
-      if (values.mode === 'explore') {
-        toSave = { ...values, locationId: '', latitude: '', longitude: '', locationName: '' };
-      } else if (values.mode === 'quiz' && !values.requireLocation) {
-        toSave = { ...values, latitude: '', longitude: '', locationName: '' };
-      } else if (values.locationMode === 'custom') {
-        toSave = { ...values, locationId: '' };
-      } else {
-        toSave = { ...values, latitude: '', longitude: '' };
-      }
+      const toSave = forSave(values);
       const fields = questFieldsFrom(toSave, locations);
       const status = mode === 'save' ? undefined : mode;
       const id = await saveQuest({
         id: isNew ? undefined : questId,
         fields,
+        ms: questMsFrom(toSave, locations),
         status: isNew && !status ? 'draft' : status,
         cover,
         adminId: admin?.uid ?? null,
@@ -355,6 +381,7 @@ export default function QuestFormPage() {
     checkpoints: values.checkpoints.map((c) => ({ ...c, name: c.name || locations.find((l) => l.id === c.locationId)?.name || '' })),
     category: values.category || null,
     status: isNew ? 'draft' : status,
+    ms: questMsFrom(forSave(values), locations) ?? {},
   };
 
   return (
@@ -367,6 +394,7 @@ export default function QuestFormPage() {
           <h2>{isNew ? 'Create Quest' : `Edit ${existing.name}`}</h2>
           {!isNew && <QuestStatusChip status={status} />}
         </div>
+        <LangSwitch lang={lang} onChange={setLang} missing={bmToDo} />
       </div>
 
       {!isNew && stats.completers > 0 && (
@@ -382,13 +410,21 @@ export default function QuestFormPage() {
         <div className="form-side">
           <section className="panel form-card">
             <h3 className="form-card-title">Basics</h3>
-            <label className="form-field">
-              <span>
-                Quest name <em>*</em>
-              </span>
-              <input value={values.name} onChange={(e) => set('name')(e.target.value)} maxLength={80} placeholder="e.g. Discover the UMS Mosque" />
-              {errors.name && <small className="field-error">{errors.name}</small>}
-            </label>
+            {bm ? (
+              <label className="form-field">
+                <span>Quest name</span>
+                <BmRef text={values.name} />
+                <input value={values.ms.name} onChange={(e) => setMs('name')(e.target.value)} maxLength={80} placeholder="cth. Terokai Masjid UMS" />
+              </label>
+            ) : (
+              <label className="form-field">
+                <span>
+                  Quest name <em>*</em>
+                </span>
+                <input value={values.name} onChange={(e) => set('name')(e.target.value)} maxLength={80} placeholder="e.g. Discover the UMS Mosque" />
+                {errors.name && <small className="field-error">{errors.name}</small>}
+              </label>
+            )}
 
             <div className="form-field">
               <span>
@@ -428,6 +464,37 @@ export default function QuestFormPage() {
               {errors.category && <small className="field-error">{errors.category}</small>}
             </label>
 
+            {bm ? (
+              <>
+                <label className="form-field">
+                  <span>
+                    Short description
+                    <i className="counter">
+                      {values.ms.description.trim().length}/{SHORT_MAX}
+                    </i>
+                  </span>
+                  <BmRef text={values.description} />
+                  <textarea
+                    rows={2}
+                    maxLength={SHORT_MAX}
+                    value={values.ms.description}
+                    onChange={(e) => setMs('description')(e.target.value)}
+                    placeholder="Satu atau dua ayat untuk kad misi"
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Instructions</span>
+                  <BmRef text={values.instructions} />
+                  <textarea
+                    rows={4}
+                    value={values.ms.instructions}
+                    onChange={(e) => setMs('instructions')(e.target.value)}
+                    placeholder="Langkah demi langkah: ke mana hendak pergi dan apa yang perlu dibuat"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
             <label className="form-field">
               <span>
                 Short description <em>*</em>
@@ -456,6 +523,8 @@ export default function QuestFormPage() {
               />
               {errors.instructions && <small className="field-error">{errors.instructions}</small>}
             </label>
+              </>
+            )}
           </section>
 
           <section className="panel form-card">
@@ -469,7 +538,20 @@ export default function QuestFormPage() {
                     : 'Quiz questions'}
             </h3>
 
-            {values.mode === 'photo' && (
+            {values.mode === 'photo' && bm && (
+              <label className="form-field">
+                <span>Photo requirements</span>
+                <BmRef text={values.photoRequirements} />
+                <textarea
+                  rows={2}
+                  value={values.ms.photoRequirements}
+                  onChange={(e) => setMs('photoRequirements')(e.target.value)}
+                  placeholder="cth. Gambar kubah merah jambu masjid, diambil dari tasik"
+                />
+              </label>
+            )}
+
+            {values.mode === 'photo' && !bm && (
               <label className="form-field">
                 <span>
                   Photo requirements <em>*</em>
@@ -487,6 +569,7 @@ export default function QuestFormPage() {
             {values.mode === 'explore' && (
               <>
                 <CheckpointEditor
+                  lang={lang}
                   checkpoints={values.checkpoints}
                   onChange={(cps) => set('checkpoints')(cps)}
                   locations={locations.filter(
@@ -529,6 +612,7 @@ export default function QuestFormPage() {
             {values.mode === 'quiz' && (
               <>
                 <QuizBuilder
+                  lang={lang}
                   questions={values.quiz.questions}
                   onChange={(questions) => setQuiz({ questions })}
                   errors={errors.quizQuestions}
@@ -771,16 +855,36 @@ export default function QuestFormPage() {
                     {linkedLocation && linkedLocation.status !== 'active' && (
                       <small className="field-warn">This location is {linkedLocation.status}, so players can't see it on the map.</small>
                     )}
+                    {bm && linkedLocation && (
+                      <small className="form-hint inline">
+                        {text(linkedLocation.ms?.name)
+                          ? `In Bahasa Melayu the place shows as “${text(linkedLocation.ms.name)}”.`
+                          : 'This location has no Malay name yet, so its English name shows. Add one in Location Management.'}
+                      </small>
+                    )}
                   </label>
                 ) : (
-                  <label className="form-field">
-                    <input
-                      value={values.locationName}
-                      onChange={(e) => set('locationName')(e.target.value)}
-                      placeholder="Place name, e.g. Faculty of Science courtyard"
-                      maxLength={60}
-                    />
-                  </label>
+                  bm ? (
+                    <label className="form-field">
+                      <BmRef text={values.locationName} empty="No place name in English" />
+                      <input
+                        value={values.ms.locationName}
+                        onChange={(e) => setMs('locationName')(e.target.value)}
+                        placeholder="Nama tempat, cth. Laman Fakulti Sains"
+                        maxLength={60}
+                        aria-label="Malay place name"
+                      />
+                    </label>
+                  ) : (
+                    <label className="form-field">
+                      <input
+                        value={values.locationName}
+                        onChange={(e) => set('locationName')(e.target.value)}
+                        placeholder="Place name, e.g. Faculty of Science courtyard"
+                        maxLength={60}
+                      />
+                    </label>
+                  )
                 )}
                 <Suspense fallback={<div className="map-frame" />}>
                   {values.locationMode === 'custom' ? (

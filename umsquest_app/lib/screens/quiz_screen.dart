@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/campus_quest.dart';
+import '../models/localized_text.dart';
 import '../models/quest_progress.dart';
 import '../models/quest_quiz.dart';
 import '../services/auth_service.dart';
@@ -131,7 +132,7 @@ class _QuizScreenState extends State<QuizScreen> {
     if (userId == null) {
       setState(() {
         _submitting = false;
-        _saveError = 'You need to be signed in to save your result.';
+        _saveError = tr('You need to be signed in to save your result.', 'Anda perlu log masuk untuk menyimpan keputusan anda.');
       });
       return;
     }
@@ -151,7 +152,8 @@ class _QuizScreenState extends State<QuizScreen> {
         try {
           await _notificationsService.notifyQuestCompleted(
             userId: userId,
-            questName: widget.quest.name,
+            questName: widget.quest.nameEn,
+            questNameMs: msText(widget.quest.ms, 'name'),
             points: widget.quest.points,
           );
         } catch (_) {
@@ -167,10 +169,10 @@ class _QuizScreenState extends State<QuizScreen> {
       if (completedNow) GameHaptics.reward();
       if (completedNow) maybePromptGuestSave(context, questsCompleted: 1);
       if (timeUp) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Time\'s up! Your answers were submitted.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Time\'s up! Your answers were submitted.', 'Masa tamat! Jawapan anda telah dihantar.'))));
       }
     } catch (error) {
-      if (mounted) setState(() => _saveError = 'Could not save your result. ${friendlyError(error)}');
+      if (mounted) setState(() => _saveError = tr('Could not save your result. ${friendlyError(error)}', 'Keputusan anda tidak dapat disimpan. ${friendlyError(error)}'));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -182,15 +184,15 @@ class _QuizScreenState extends State<QuizScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text('Leave this quiz?'),
+        title: Text(tr('Leave this quiz?', 'Tinggalkan kuiz ini?')),
         content: Text(
           widget.quest.maxAttempts != null
-              ? 'Your answers won\'t be saved and this try will still count.'
-              : 'Your answers won\'t be saved.',
+              ? tr('Your answers won\'t be saved and this try will still count.', 'Jawapan anda tidak akan disimpan dan cubaan ini tetap dikira.')
+              : tr('Your answers won\'t be saved.', 'Jawapan anda tidak akan disimpan.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Keep going')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Leave')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Keep going', 'Teruskan'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(tr('Leave', 'Tinggalkan'))),
         ],
       ),
     );
@@ -298,13 +300,13 @@ class _QuizScreenState extends State<QuizScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 0, 8),
                   child: Text(
-                    'Question ${_index + 1} of $total',
+                    tr('Question ${_index + 1} of $total', 'Soalan ${_index + 1} daripada $total'),
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13, fontWeight: FontWeight.w700),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 12),
-                  child: GameProgressBar(value: total == 0 ? 0 : (_index + 1) / total, slim: true, onDark: true, semanticsLabel: 'Quiz progress'),
+                  child: GameProgressBar(value: total == 0 ? 0 : (_index + 1) / total, slim: true, onDark: true, semanticsLabel: tr('Quiz progress', 'Kemajuan kuiz')),
                 ),
               ],
             ],
@@ -391,7 +393,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 if (_index > 0) ...[
                   Expanded(
                     child: GameButton.secondary(
-                      label: 'Back',
+                      label: tr('Back', 'Kembali'),
                       onPressed: () => setState(() => _index--),
                     ),
                   ),
@@ -400,7 +402,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 Expanded(
                   flex: 2,
                   child: GameButton(
-                    label: isLast ? 'Submit Answers' : 'Next',
+                    label: isLast ? tr('Submit Answers', 'Hantar Jawapan') : tr('Next', 'Seterusnya'),
                     onPressed: selected == null
                         ? null
                         : () {
@@ -437,7 +439,7 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 12),
               Text(error, textAlign: TextAlign.center, style: TextStyle(color: colors.textPrimary)),
               const SizedBox(height: 16),
-              GameButton(label: 'Try saving again', onPressed: () => _submit()),
+              GameButton(label: tr('Try saving again', 'Cuba simpan semula'), onPressed: () => _submit()),
             ],
           ),
         ),
@@ -492,13 +494,13 @@ class _QuizScreenState extends State<QuizScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                passed ? 'You passed!' : 'Not quite',
+                passed ? tr('You passed!', 'Anda lulus!') : tr('Not quite', 'Hampir berjaya'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: accent),
               ),
               const SizedBox(height: 6),
               Text(
-                '$correct of $total correct · ${_quiz.passingScore}% needed to pass',
+                tr('$correct of $total correct · ${_quiz.passingScore}% needed to pass', '$correct daripada $total betul · perlu ${_quiz.passingScore}% untuk lulus'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, color: colors.textSecondary, fontWeight: FontWeight.w600),
               ),
@@ -510,18 +512,18 @@ class _QuizScreenState extends State<QuizScreen> {
                 const SizedBox(height: 10),
                 Text(
                   triesLeft == 0
-                      ? 'No tries left${_roundSuffix()}.'
-                      : '$triesLeft ${triesLeft == 1 ? 'try' : 'tries'} left${_roundSuffix()}.',
+                      ? tr('No tries left${_roundSuffix()}.', 'Tiada cubaan lagi${_roundSuffix()}.')
+                      : tr('$triesLeft ${triesLeft == 1 ? 'try' : 'tries'} left${_roundSuffix()}.', 'Tinggal $triesLeft cubaan${_roundSuffix()}.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
               ],
               const SizedBox(height: 22),
-              Text('Your Answers', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              Text(tr('Your Answers', 'Jawapan Anda'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
               if (!revealAnswers) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Correct answers are shown once you pass or run out of tries.',
+                  tr('Correct answers are shown once you pass or run out of tries.', 'Jawapan yang betul dipaparkan selepas anda lulus atau kehabisan cubaan.'),
                   style: TextStyle(fontSize: 12, color: colors.textSecondary, fontStyle: FontStyle.italic),
                 ),
               ],
@@ -538,12 +540,12 @@ class _QuizScreenState extends State<QuizScreen> {
               children: [
                 if (canRetry) ...[
                   Expanded(
-                    child: GameButton.secondary(label: 'Try Again', onPressed: () => _close(retry: true)),
+                    child: GameButton.secondary(label: tr('Try Again', 'Cuba Lagi'), onPressed: () => _close(retry: true)),
                   ),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
-                  child: GameButton(label: 'Done', onPressed: () => _close()),
+                  child: GameButton(label: tr('Done', 'Selesai'), onPressed: () => _close()),
                 ),
               ],
             ),
@@ -556,9 +558,9 @@ class _QuizScreenState extends State<QuizScreen> {
   String _roundSuffix() {
     switch (widget.quest.frequency) {
       case 'daily':
-        return ' today';
+        return tr(' today', ' hari ini');
       case 'weekly':
-        return ' this week';
+        return tr(' this week', ' minggu ini');
       default:
         return '';
     }
@@ -568,7 +570,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final question = widget.questions[index];
     final answer = _answers[index];
     final isRight = answer == question.correctIndex;
-    final answerText = answer != null && answer < question.options.length ? question.options[answer] : 'No answer';
+    final answerText = answer != null && answer < question.options.length ? question.options[answer] : tr('No answer', 'Tiada jawapan');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -605,13 +607,13 @@ class _QuizScreenState extends State<QuizScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your answer: $answerText',
+                  tr('Your answer: $answerText', 'Jawapan anda: $answerText'),
                   style: TextStyle(fontSize: 13, color: isRight ? colors.successText : colors.errorText, fontWeight: FontWeight.w600),
                 ),
                 if (revealAnswers && !isRight) ...[
                   const SizedBox(height: 4),
                   Text(
-                    'Correct answer: ${question.options[question.correctIndex]}',
+                    tr('Correct answer: ${question.options[question.correctIndex]}', 'Jawapan betul: ${question.options[question.correctIndex]}'),
                     style: TextStyle(fontSize: 13, color: colors.successText, fontWeight: FontWeight.w700),
                   ),
                 ],

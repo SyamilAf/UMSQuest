@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import 'framed_avatar.dart';
 import 'game_progress_bar.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 /// Who a player is, shown the same way everywhere (DESIGN.md, "Player
 /// identity"): their avatar with a gold level badge, their earned title,
@@ -143,13 +144,13 @@ class PlayerIdentity extends StatelessWidget {
       children: [
         _IdentityChip(
           icon: isStudent ? Icons.school : Icons.public,
-          label: isStudent ? 'UMS Student' : 'Campus Visitor',
+          label: isStudent ? tr('UMS Student', 'Pelajar UMS') : tr('Campus Visitor', 'Pelawat Kampus'),
         ),
         if (rank != null) _RankChip(rank: rank!, onTap: onRankTap),
       ],
     );
 
-    final semantics = '${name != null ? '$name, ' : ''}$title, level $level';
+    final semantics = '${name != null ? '$name, ' : ''}$title, ${tr('level', 'tahap')} $level';
 
     if (centered) {
       final bio = this.bio;
@@ -207,19 +208,19 @@ class PlayerIdentity extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Level $level',
+                  tr('Level $level', 'Tahap $level'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                '$xpInto / $xpFor XP to Level ${level + 1}',
+                tr('$xpInto / $xpFor XP to Level ${level + 1}', '$xpInto / $xpFor XP ke Tahap ${level + 1}'),
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w600, fontSize: 12.5),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          GameProgressBar(value: xpInto / xpFor, onDark: true, chunky: true, semanticsLabel: 'XP to level ${level + 1}'),
+          GameProgressBar(value: xpInto / xpFor, onDark: true, chunky: true, semanticsLabel: tr('XP to level ${level + 1}', 'XP ke tahap ${level + 1}')),
         ],
       ],
     );
@@ -302,15 +303,15 @@ class _RankChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final chip = _IdentityChip(
       icon: Icons.leaderboard,
-      label: 'Rank #$rank',
+      label: tr('Rank #$rank', 'Kedudukan #$rank'),
       iconColor: AppColors.rankMedal(rank) ?? AppColors.treasureGold,
       trailing: onTap == null ? null : const AppIcon(Icons.chevron_right, size: 15, color: Colors.white),
     );
     final tap = onTap;
-    if (tap == null) return Semantics(label: 'Rank $rank on the leaderboard', excludeSemantics: true, child: chip);
+    if (tap == null) return Semantics(label: tr('Rank $rank on the leaderboard', 'Kedudukan ke-$rank dalam carta kedudukan'), excludeSemantics: true, child: chip);
     return Semantics(
       button: true,
-      label: 'Rank $rank on the leaderboard. Open Ranks.',
+      label: tr('Rank $rank on the leaderboard. Open Ranks.', 'Kedudukan ke-$rank dalam carta kedudukan. Buka Kedudukan.'),
       excludeSemantics: true,
       child: InkWell(
         onTap: tap,

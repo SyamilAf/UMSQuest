@@ -10,6 +10,7 @@ import 'badges_service.dart';
 import 'quests_service.dart';
 import 'rewards_service.dart';
 import 'session_cache.dart';
+import '../models/localized_text.dart';
 
 // ---------------------------------------------------------------------------
 // Rounds: daily quests can be completed again every day, weekly quests every
@@ -185,7 +186,7 @@ class QuestProgressService {
         if (existing != null) ...completionsOf(existing, quest),
         QuestCompletion(completedAt: now, points: quest.points, xp: quest.xpReward, rulesVersion: quest.rulesVersion),
       ],
-      questName: quest.name,
+      questName: quest.nameEn,
       questMode: quest.mode,
       isStudentOnly: quest.isStudentOnly,
     );
@@ -203,10 +204,10 @@ class QuestProgressService {
     final now = DateTime.now();
     final existing = await getProgress(userId, quest.id);
     if (isCompletedThisRound(quest, existing, now)) {
-      throw StateError('You\'ve already passed this quiz.');
+      throw StateError(tr('You\'ve already passed this quiz.', 'Anda sudah lulus kuiz ini.'));
     }
     if (quizAttemptsLeft(quest, existing, now) == 0) {
-      throw StateError('You have no tries left for this quiz.');
+      throw StateError(tr('You have no tries left for this quiz.', 'Anda tiada cubaan lagi untuk kuiz ini.'));
     }
 
     var attempts = [...?existing?.quizAttempts, QuizAttempt(startedAt: now)];
@@ -216,7 +217,7 @@ class QuestProgressService {
 
     final progress = (existing ?? QuestProgress(userId: userId, questId: quest.id)).copyWith(
       quizAttempts: attempts,
-      questName: quest.name,
+      questName: quest.nameEn,
       questMode: quest.mode,
       isStudentOnly: quest.isStudentOnly,
     );
@@ -224,7 +225,7 @@ class QuestProgressService {
       'userId': userId,
       'questId': quest.id,
       'quizAttempts': attempts.map((a) => a.toMap()).toList(),
-      'questName': quest.name,
+      'questName': quest.nameEn,
       'questMode': quest.mode,
       'isStudentOnly': quest.isStudentOnly,
       if (existing == null) 'isCompleted': false,
@@ -281,7 +282,7 @@ class QuestProgressService {
               QuestCompletion(completedAt: now, points: quest.points, xp: quest.xpReward, rulesVersion: quest.rulesVersion),
             ]
           : null,
-      questName: quest.name,
+      questName: quest.nameEn,
       questMode: quest.mode,
       isStudentOnly: quest.isStudentOnly,
     );
@@ -290,7 +291,7 @@ class QuestProgressService {
       'userId': userId,
       'questId': quest.id,
       'quizAttempts': attempts.map((a) => a.toMap()).toList(),
-      'questName': quest.name,
+      'questName': quest.nameEn,
       'questMode': quest.mode,
       'isStudentOnly': quest.isStudentOnly,
       if (completesNow) ...{
@@ -316,7 +317,7 @@ class QuestProgressService {
     if (quest.orderedCheckpoints) {
       final next = quest.checkpoints.map((c) => c.id).firstWhere((id) => !visited.contains(id), orElse: () => '');
       if (next != checkpointId) {
-        throw StateError('Visit the checkpoints in order.');
+        throw StateError(tr('Visit the checkpoints in order.', 'Lawati titik semak mengikut urutan.'));
       }
     }
 
@@ -337,7 +338,7 @@ class QuestProgressService {
         if (done)
           QuestCompletion(completedAt: now, points: quest.points, xp: quest.xpReward, rulesVersion: quest.rulesVersion),
       ],
-      questName: quest.name,
+      questName: quest.nameEn,
       questMode: quest.mode,
       isStudentOnly: quest.isStudentOnly,
     );
@@ -370,7 +371,7 @@ class QuestProgressService {
     try {
       await _collection.doc(QuestProgress.docId(progress.userId, progress.questId)).set({
         'completions': completionsOf(progress, quest).map((c) => c.toMap()).toList(),
-        'questName': quest.name,
+        'questName': quest.nameEn,
         'questMode': quest.mode,
         'isStudentOnly': quest.isStudentOnly,
       }, SetOptions(merge: true));

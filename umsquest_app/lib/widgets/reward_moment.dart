@@ -12,6 +12,7 @@ import 'game_button.dart';
 import 'game_card.dart';
 import 'game_sparkle.dart';
 import 'app_icon.dart';
+import '../models/localized_text.dart';
 
 // The game's reward moments (DESIGN.md, "Reward Moments"). The celebration
 // is scaled to the reward:
@@ -45,7 +46,7 @@ class RewardGainChips extends StatelessWidget {
       children: [
         if (xp > 0) _GainChip(icon: Icons.bolt, text: '+$xp XP', background: colors.xpBackground, foreground: colors.xpText),
         if (points > 0)
-          _GainChip(icon: Icons.star, text: '+$points pts', background: colors.pointsBackground, foreground: colors.pointsText),
+          _GainChip(icon: Icons.star, text: tr('+$points pts', '+$points mata'), background: colors.pointsBackground, foreground: colors.pointsText),
       ],
     );
   }
@@ -97,7 +98,7 @@ Future<void> showQuestCompleteMoment(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Dismiss',
+    barrierLabel: tr('Dismiss', 'Tutup'),
     barrierColor: Colors.transparent,
     transitionDuration: GameMotion.fadeOr(context, GameMotion.state),
     transitionBuilder: (context, animation, _, child) {
@@ -171,10 +172,16 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
               liveRegion: true,
               button: true,
               onTap: _close,
-              label: 'Quest complete. ${widget.questName}. '
-                  '${widget.xp > 0 ? 'Plus ${widget.xp} XP. ' : ''}'
-                  '${widget.points > 0 ? 'Plus ${widget.points} points. ' : ''}'
-                  'Tap to close.',
+              label: tr(
+                'Quest complete. ${widget.questName}. '
+                    '${widget.xp > 0 ? 'Plus ${widget.xp} XP. ' : ''}'
+                    '${widget.points > 0 ? 'Plus ${widget.points} points. ' : ''}'
+                    'Tap to close.',
+                'Misi selesai. ${widget.questName}. '
+                    '${widget.xp > 0 ? 'Tambah ${widget.xp} XP. ' : ''}'
+                    '${widget.points > 0 ? 'Tambah ${widget.points} mata. ' : ''}'
+                    'Ketik untuk tutup.',
+              ),
               excludeSemantics: true,
               // A gold-glowing game card; tapping it closes it.
               child: Material(
@@ -212,7 +219,7 @@ class _QuestCompleteCardState extends State<_QuestCompleteCard> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      'QUEST COMPLETE!',
+                                      tr('QUEST COMPLETE!', 'MISI SELESAI!'),
                                       style: TextStyle(color: colors.accentText, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.1),
                                     ),
                                   ),
@@ -307,7 +314,7 @@ Future<bool> showRewardMoment(
   String? subtitle,
   String? body,
   Color glow = AppColors.treasureGold,
-  String doneLabel = 'Awesome!',
+  String? doneLabel,
   String? actionLabel,
   IconData? actionIcon,
 }) async {
@@ -333,7 +340,7 @@ Future<bool> showRewardMoment(
       body: body,
       art: art,
       glow: glow,
-      doneLabel: doneLabel,
+      doneLabel: doneLabel ?? tr('Awesome!', 'Hebat!'),
       actionLabel: actionLabel,
       actionIcon: actionIcon,
       ),
@@ -346,10 +353,10 @@ Future<bool> showRewardMoment(
 Future<void> showLevelUpMoment(BuildContext context, {required int level}) {
   return showRewardMoment(
     context,
-    eyebrow: 'LEVEL UP!',
-    title: 'Level $level',
-    subtitle: 'You\'re now a Level $level explorer.',
-    body: 'Earn ${UserStats.xpPerLevel} more XP to reach Level ${level + 1}.',
+    eyebrow: tr('LEVEL UP!', 'NAIK TAHAP!'),
+    title: tr('Level $level', 'Tahap $level'),
+    subtitle: tr('You\'re now a Level $level explorer.', 'Anda kini penjelajah Tahap $level.'),
+    body: tr('Earn ${UserStats.xpPerLevel} more XP to reach Level ${level + 1}.', 'Kumpul ${UserStats.xpPerLevel} XP lagi untuk mencapai Tahap ${level + 1}.'),
     art: LevelMedallion(level: level, size: 132),
   );
 }

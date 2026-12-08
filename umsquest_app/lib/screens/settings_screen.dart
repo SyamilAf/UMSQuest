@@ -4,17 +4,20 @@ import 'package:provider/provider.dart';
 import '../models/user_profile.dart';
 import '../services/app_status_service.dart';
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import '../widgets/guest_save_sheet.dart';
 import '../services/theme_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_layout.dart';
 import '../widgets/user_avatar.dart';
 import '../theme/game_haptics.dart';
-import '../theme/game_motion.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_header.dart';
-import '../widgets/game_pressable.dart';
+import '../widgets/language_pill.dart';
+import '../widgets/settings_rows.dart';
+import '../services/app_version_service.dart';
+import 'about_screen.dart';
 import 'account_information_screen.dart';
 import 'change_password_screen.dart';
 import 'feedback_screen.dart';
@@ -22,13 +25,15 @@ import 'legal_screen.dart';
 import 'my_feedback_screen.dart';
 import 'profile_visibility_screen.dart';
 import '../widgets/app_icon.dart';
+import '../models/localized_text.dart';
 
 /// The Settings screen: Account, Privacy, Preferences, About, then Sign
 /// Out. Per explicit instruction, Sign Out, Account Information, Change
-/// Password, Profile Visibility, Dark Mode, Feedback, and the Terms of
-/// Service / Privacy Policy pages (written by an admin in the portal's
-/// Settings > About) are the real ones. Push
-/// Notifications and Language are local UI state only -- push
+/// Password, Profile Visibility, Dark Mode, Language Preference (the
+/// language of the content written in the admin portal, see
+/// LanguageService), Feedback, and the Terms of Service / Privacy Policy
+/// pages (written by an admin in the portal's Settings > About) are the
+/// real ones. Push Notifications is local UI state only -- push
 /// notifications were deliberately dropped in favor of in-app-only
 /// notifications (see NotificationsScreen), so that toggle has nothing
 /// real left to control.
@@ -41,7 +46,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _pushNotifications = true;
-  String _language = 'English';
 
   Future<void> _confirmSignOut() async {
     if (context.read<AuthService>().isGuest) {
@@ -52,13 +56,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text('Sign out of UMSQuest?'),
-        content: const Text('You\'ll need to sign in again to continue.'),
+        title: Text(tr('Sign out of UMSQuest?', 'Log keluar daripada UMSQuest?')),
+        content: Text(tr('You\'ll need to sign in again to continue.', 'Anda perlu log masuk semula untuk meneruskan.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(tr('Cancel', 'Batal'))),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Sign Out', style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
+            child: Text(tr('Sign Out', 'Log Keluar'), style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -84,17 +88,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         icon: AppIcon(Icons.warning_amber_rounded, color: AppColors.of(dialogContext).warningText, size: 32),
-        title: const Text('You\'ll lose your guest progress'),
-        content: const Text(
-          'You are playing as a guest, so your points, badges and photos aren\'t saved to an account. '
-          'If you sign out now, you can\'t get them back.',
+        title: Text(tr('You\'ll lose your guest progress', 'Kemajuan tetamu anda akan hilang')),
+        content: Text(
+          tr(
+            'You are playing as a guest, so your points, badges and photos aren\'t saved to an account. '
+                'If you sign out now, you can\'t get them back.',
+            'Anda bermain sebagai tetamu, jadi mata, lencana dan foto anda tidak disimpan dalam akaun. '
+                'Jika anda log keluar sekarang, semuanya tidak dapat dikembalikan.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop('cancel'), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop('save'), child: const Text('Save progress')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop('cancel'), child: Text(tr('Cancel', 'Batal'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop('save'), child: Text(tr('Save progress', 'Simpan kemajuan'))),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop('signout'),
-            child: Text('Sign out anyway', style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
+            child: Text(tr('Sign out anyway', 'Log keluar juga'), style: TextStyle(color: AppColors.of(dialogContext).errorText, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -114,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colors = AppColors.of(context);
     final isGuest = context.watch<AuthService>().isGuest;
     final profile = context.watch<AuthService>().userProfile;
-    final displayName = (profile?.displayName.isNotEmpty ?? false) ? profile!.displayName : 'Explorer';
+    final displayName = (profile?.displayName.isNotEmpty ?? false) ? profile!.displayName : tr('Explorer', 'Penjelajah');
     final isStudent = profile?.userType == UserType.student;
 
     return Scaffold(
@@ -122,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: Column(
         children: [
           GameHeader(
-            title: 'Settings',
+            title: tr('Settings', 'Tetapan'),
             onBack: () => Navigator.of(context).pop(),
           ),
           Expanded(
@@ -163,83 +171,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                _SectionLabel('ACCOUNT', colors: colors),
+                SettingsSectionLabel(tr('ACCOUNT', 'AKAUN'), colors: colors),
                 const SizedBox(height: 8),
-                _SettingsCard(colors: colors, children: [
-                  _SettingsRow(
+                SettingsCard(colors: colors, children: [
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.badge_outlined,
-                    title: 'Account Information',
-                    subtitle: 'View your account details',
+                    title: tr('Account Information', 'Maklumat Akaun'),
+                    subtitle: tr('View your account details', 'Lihat butiran akaun anda'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountInformationScreen())),
                   ),
                   // Guests have no password yet; they get one by saving.
                   if (!isGuest) ...[
-                    _RowDivider(colors: colors),
-                    _SettingsRow(
+                    SettingsRowDivider(colors: colors),
+                    SettingsRow(
                       colors: colors,
                       icon: Icons.lock_outline,
-                      title: 'Change Password',
-                      subtitle: 'Update your password',
+                      title: tr('Change Password', 'Tukar Kata Laluan'),
+                      subtitle: tr('Update your password', 'Kemas kini kata laluan anda'),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
                     ),
                   ] else ...[
-                    _RowDivider(colors: colors),
-                    _SettingsRow(
+                    SettingsRowDivider(colors: colors),
+                    SettingsRow(
                       colors: colors,
                       icon: Icons.cloud_upload_outlined,
-                      title: 'Save your progress',
-                      subtitle: 'Link Google or an email to keep everything',
+                      title: tr('Save your progress', 'Simpan kemajuan anda'),
+                      subtitle: tr('Link Google or an email to keep everything', 'Pautkan Google atau e-mel supaya semuanya tersimpan'),
                       onTap: () => showGuestSaveSheet(context),
                     ),
                   ],
                 ]),
                 const SizedBox(height: 20),
-                _SectionLabel('PRIVACY', colors: colors),
+                SettingsSectionLabel(tr('PRIVACY', 'PRIVASI'), colors: colors),
                 const SizedBox(height: 8),
-                _SettingsCard(colors: colors, children: [
-                  _SettingsRow(
+                SettingsCard(colors: colors, children: [
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.shield_outlined,
-                    title: 'Profile Visibility',
-                    subtitle: 'Control what others see about you',
+                    title: tr('Profile Visibility', 'Keterlihatan Profil'),
+                    subtitle: tr('Control what others see about you', 'Kawal perkara yang orang lain lihat tentang anda'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileVisibilityScreen())),
                   ),
                 ]),
                 const SizedBox(height: 20),
-                _SectionLabel('PREFERENCES', colors: colors),
+                SettingsSectionLabel(tr('PREFERENCES', 'KEUTAMAAN'), colors: colors),
                 const SizedBox(height: 8),
-                _SettingsCard(colors: colors, children: [
+                SettingsCard(colors: colors, children: [
                   _ToggleRow(
                     colors: colors,
                     icon: Icons.notifications_rounded,
-                    title: 'Push Notifications',
-                    subtitle: 'Quest alerts & achievements',
+                    title: tr('Push Notifications', 'Pemberitahuan'),
+                    subtitle: tr('Quest alerts & achievements', 'Makluman misi & pencapaian'),
                     value: _pushNotifications,
                     onChanged: (v) => setState(() => _pushNotifications = v),
                   ),
-                  _RowDivider(colors: colors),
+                  SettingsRowDivider(colors: colors),
                   _ToggleRow(
                     colors: colors,
                     icon: Icons.dark_mode_rounded,
-                    title: 'Dark Mode',
-                    subtitle: 'Switch to dark theme',
+                    title: tr('Dark Mode', 'Mod Gelap'),
+                    subtitle: tr('Switch to dark theme', 'Tukar kepada tema gelap'),
                     value: context.watch<ThemeService>().isDarkMode,
                     onChanged: (v) => context.read<ThemeService>().setDarkMode(v),
                   ),
-                  _RowDivider(colors: colors),
+                  SettingsRowDivider(colors: colors),
                   Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        _RowIcon(icon: Icons.translate_rounded, colors: colors),
+                        SettingsRowIcon(icon: Icons.translate_rounded, colors: colors),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Language Preference', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                              Text('Choose English or Bahasa Melayu', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                              Text(tr('Language Preference', 'Pilihan Bahasa'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
+                              Text(tr('Menus, quests, places, rewards and badges', 'Menu, misi, tempat, ganjaran dan lencana'), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                             ],
                           ),
                         ),
@@ -251,20 +259,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: _LanguagePill(
+                          child: LanguagePill(
                             colors: colors,
                             label: 'English',
-                            selected: _language == 'English',
-                            onTap: () => setState(() => _language = 'English'),
+                            selected: !context.watch<LanguageService>().isMalay,
+                            onTap: () => context.read<LanguageService>().setLanguage('en'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: _LanguagePill(
+                          child: LanguagePill(
                             colors: colors,
                             label: 'Bahasa Melayu',
-                            selected: _language == 'Bahasa Melayu',
-                            onTap: () => setState(() => _language = 'Bahasa Melayu'),
+                            selected: context.watch<LanguageService>().isMalay,
+                            onTap: () => context.read<LanguageService>().setLanguage('ms'),
                           ),
                         ),
                       ],
@@ -272,53 +280,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 20),
-                _SectionLabel('ABOUT', colors: colors),
+                SettingsSectionLabel(tr('ABOUT', 'PERIHAL'), colors: colors),
                 const SizedBox(height: 8),
-                _SettingsCard(colors: colors, children: [
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        _RowIcon(icon: Icons.info_rounded, colors: colors),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text('App Version', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary))),
-                        const SizedBox(width: 12),
-                        Text('v2.0.0 (Beta)', style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w700)),
-                      ],
+                SettingsCard(colors: colors, children: [
+                  FutureBuilder<AppVersionInfo>(
+                    future: AppVersionService.load(),
+                    builder: (context, snapshot) => SettingsRow(
+                      colors: colors,
+                      icon: Icons.info_rounded,
+                      title: tr('About UMSQuest', 'Perihal UMSQuest'),
+                      subtitle: snapshot.data?.label ?? tr('Version, credits and support', 'Versi, kredit dan sokongan'),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutScreen())),
                     ),
                   ),
-                  _RowDivider(colors: colors),
-                  _SettingsRow(
+                  SettingsRowDivider(colors: colors),
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.description_outlined,
-                    title: 'Terms of Service',
+                    title: tr('Terms of Service', 'Terma Perkhidmatan'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.terms))),
                   ),
-                  _RowDivider(colors: colors),
-                  _SettingsRow(
+                  SettingsRowDivider(colors: colors),
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.privacy_tip_outlined,
-                    title: 'Privacy Policy',
+                    title: tr('Privacy Policy', 'Dasar Privasi'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
                   ),
-                  _RowDivider(colors: colors),
-                  _SettingsRow(
+                  SettingsRowDivider(colors: colors),
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.feedback_outlined,
-                    title: 'Feedback',
+                    title: tr('Feedback', 'Maklum Balas'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FeedbackScreen())),
                   ),
-                  _RowDivider(colors: colors),
-                  _SettingsRow(
+                  SettingsRowDivider(colors: colors),
+                  SettingsRow(
                     colors: colors,
                     icon: Icons.forum_outlined,
-                    title: 'My Feedback',
+                    title: tr('My Feedback', 'Maklum Balas Saya'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyFeedbackScreen())),
                   ),
                 ]),
                 const SizedBox(height: 24),
                 GameButton.danger(
-                  label: 'Sign Out of UMSQuest',
+                  label: tr('Sign Out of UMSQuest', 'Log Keluar daripada UMSQuest'),
                   icon: Icons.logout_rounded,
                   onPressed: _confirmSignOut,
                 ),
@@ -326,109 +332,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text, {required this.colors});
-  final String text;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(text, style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.4)),
-    );
-  }
-}
-
-/// A group of settings (Level 3, calm): the card colour on a hairline.
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children, required this.colors});
-  final List<Widget> children;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return GameCard.calm(
-      padding: EdgeInsets.zero,
-      child: Column(children: children),
-    );
-  }
-}
-
-class _RowDivider extends StatelessWidget {
-  const _RowDivider({required this.colors});
-  final AppColors colors;
-  @override
-  Widget build(BuildContext context) => Divider(height: 1, color: colors.divider, indent: 62, endIndent: 14);
-}
-
-/// A setting's icon on a small tile tinted with the App Theme's colour.
-class _RowIcon extends StatelessWidget {
-  const _RowIcon({required this.icon, required this.colors});
-  final IconData icon;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppColors.brandGreen.withValues(alpha: colors.isDark ? 0.22 : 0.12),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: AppIcon(icon, color: colors.accentText, size: 19),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.colors, required this.icon, required this.title, this.subtitle, required this.onTap});
-  final AppColors colors;
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        GameHaptics.select();
-        onTap();
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              _RowIcon(icon: icon, colors: colors),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: colors.textPrimary)),
-                    if (subtitle != null) Text(subtitle!, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardBackgroundSubtle),
-                child: AppIcon(Icons.chevron_right_rounded, size: 19, color: colors.textSecondary),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -450,7 +353,7 @@ class _ToggleRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Row(
         children: [
-          _RowIcon(icon: icon, colors: colors),
+          SettingsRowIcon(icon: icon, colors: colors),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -473,58 +376,6 @@ class _ToggleRow extends StatelessWidget {
             activeTrackColor: AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A language choice: the chosen one is lit in the App Theme's colour
-/// (deepened so white reads at 4.5:1) and raised on its edge, like the
-/// quest details' mode pill; the other is a quiet outline.
-class _LanguagePill extends StatelessWidget {
-  const _LanguagePill({required this.colors, required this.label, required this.selected, required this.onTap});
-  final AppColors colors;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white);
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: GamePressable(
-        onTap: onTap,
-        semanticLabel: label,
-        builder: (context, pressed) => AnimatedContainer(
-          duration: GameMotion.of(context, GameMotion.press),
-          margin: EdgeInsets.only(top: selected && pressed ? 2 : 0, bottom: selected && !pressed ? 3 : (selected ? 1 : 3)),
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected ? fill : colors.cardBackground,
-            gradient: selected
-                ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color.lerp(fill, Colors.white, 0.16)!, fill],
-                  )
-                : null,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? Colors.white.withValues(alpha: 0.3) : colors.cardBorder, width: 1.5),
-            boxShadow: selected ? [BoxShadow(color: Color.lerp(fill, Colors.black, 0.4)!, offset: Offset(0, pressed ? 1 : 3))] : null,
-          ),
-          // One line; "Bahasa Melayu" shrinks a little on 320 px phones with large text.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: selected ? Colors.white : colors.textSecondary, fontWeight: FontWeight.w900, fontSize: 13),
-            ),
-          ),
-        ),
       ),
     );
   }
