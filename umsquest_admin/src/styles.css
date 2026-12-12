@@ -807,6 +807,26 @@ a.btn { text-decoration: none; }
 .preset:hover { border-color: #9fdcc1; color: #0f8a5b; }
 .preset.on { background: var(--mint-soft); border-color: var(--mint); color: #0f8a5b; }
 
+/* location form: opening hours (usual hours + semester break, public holidays, ...) */
+.hours-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hours-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; gap: 8px 10px;
+  padding: 12px; border: 1px solid #eef1f5; border-radius: 14px; background: #fafbfc;
+}
+.hours-row.ms { grid-template-columns: minmax(0, 1fr); }
+.hours-row > .preset-row, .hours-row > .field-error { grid-column: 1 / -1; }
+.hours-fields { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 8px; }
+.form-field .hours-label { font-weight: 600; }
+.hours-add { align-items: center; margin-top: 2px; }
+.hours-add small { font-size: 12.5px; color: #7a8599; margin-right: 2px; }
+.form-field .hours-add .preset { padding-left: 10px; }
+.toggle-field.closed { border-color: #fca5a5; background: #fff5f5; }
+.toggle-field.closed input { accent-color: #dc2626; }
+.sheet-closed { padding: 9px 12px; border-radius: 12px; background: #fef2f2; color: #b91c1c; font-size: 12.5px; font-weight: 700; line-height: 1.4; }
+.hours-line { display: block; }
+.hours-line + .hours-line { margin-top: 6px; }
+.hours-line b { display: block; font-size: 12.5px; font-weight: 600; color: #7a8599; }
+
 /* location form: Tours card */
 .tour-minutes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .tour-minutes-input { position: relative; width: 112px; flex: none; }
@@ -909,6 +929,7 @@ a.btn { text-decoration: none; }
 }
 @media (max-width: 640px) {
   .form-row { grid-template-columns: 1fr; }
+  .hours-fields { grid-template-columns: minmax(0, 1fr); }
   .loc-row { gap: 12px; }
   .form-footer .btn { flex: 1 1 auto; }
   .form-footer-spacer { display: none; }

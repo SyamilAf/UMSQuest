@@ -4,7 +4,7 @@ import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
 import { msOf } from './translations';
-import { TOUR_INTERESTS } from './locationsData';
+import { TOUR_INTERESTS, closedNow } from './locationsData';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: tours/{id}  (curated, themed sets of stops)
@@ -103,6 +103,7 @@ export function stopProblem(location) {
   if (!location) return 'This location was deleted.';
   if (location.status !== 'active') return 'This location is hidden in the app (not active).';
   if (!location.touristHighlight) return 'This location is no longer included in visitor tours.';
+  if (closedNow(location)) return 'This location is closed for now, so the app skips it.';
   return null;
 }
 

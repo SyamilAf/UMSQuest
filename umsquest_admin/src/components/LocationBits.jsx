@@ -1,4 +1,4 @@
-import { categoryOf, imageSrc, STATUS_LABEL } from '../data/locationsData';
+import { categoryOf, closedNow, formatDay, imageSrc, STATUS_LABEL } from '../data/locationsData';
 
 export function LocationStatusChip({ status }) {
   const cls = status === 'active' ? 'chip-ok' : status === 'draft' ? 'chip-warn' : 'chip-muted';
@@ -15,6 +15,12 @@ export function TourChips({ location }) {
       {location.isEntryPoint && <span className="chip chip-muted">Tour start</span>}
     </>
   );
+}
+
+/** Shown while a location is closed for now (renovation, construction...). */
+export function ClosedChip({ location }) {
+  if (!closedNow(location)) return null;
+  return <span className="chip chip-danger">{location.reopensOn ? `Closed until ${formatDay(location.reopensOn)}` : 'Closed for now'}</span>;
 }
 
 export function QuestCountChip({ count }) {

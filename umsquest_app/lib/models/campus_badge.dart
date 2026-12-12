@@ -28,6 +28,8 @@ import 'localized_text.dart';
 ///   'categoryCount'    -- quests of criteriaCategory completed >= threshold
 ///   'streak'           -- quests completed on threshold days in a row
 ///   'badgeCount'       -- other badges earned >= threshold
+///   'toursCompleted'   -- campus tours finished (tourProgress records
+///                         with status 'completed') >= threshold
 ///
 /// Badge Management (admin portal) also sets rarity, student-only,
 /// secret, status, display order and the badge art -- kept exactly as

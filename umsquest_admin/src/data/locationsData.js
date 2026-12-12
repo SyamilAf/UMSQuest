@@ -3,12 +3,16 @@ import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLiveQuery } from './useLive';
 import { toDate } from './usersData';
+import { extraHoursOf } from './openingHours';
 import { msOf } from './translations';
 
 // ---------------------------------------------------------------------------
 // Firestore shape: locations/{id}
 //   name, category, description (short), fullDescription,
-//   latitude, longitude, address, openingHours, tags[],
+//   latitude, longitude, address, tags[],
+//   openingHours, openingHoursLabel, extraHours[] (see openingHours.js),
+//   temporarilyClosed, closureNote, reopensOn 'YYYY-MM-DD' or '' (closed for now: still shown,
+//   marked closed, left out of tours; open again from reopensOn, campus time),
 //   status: 'draft' | 'active' | 'inactive', isActive (= status === 'active'),
 //   coverThumb (small base64 JPEG), hasCoverImage, galleryCount, type: 'landmark',
 //   touristHighlight, tourPriority, visitMinutes, isEntryPoint, interests[] (Campus Tours, below),
@@ -16,7 +20,7 @@ import { msOf } from './translations';
 // Full-size photo: locationImages/{id}.image (base64 JPEG), loaded on demand.
 // `description` stays the short text, because the current app already shows it.
 // Bahasa Melayu (optional): translations.ms { name, description, fullDescription,
-// address, openingHours, tags[] } (see translations.js).
+// address, openingHours, openingHoursLabel, extraHours[], closureNote, tags[] } (see translations.js).
 // ---------------------------------------------------------------------------
 
 export const LOCATION_CATEGORIES = [
@@ -143,6 +147,34 @@ export const BUILT_IN_LANDMARKS = [
   },
 ];
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Today's date on campus (UTC+8), as 'YYYY-MM-DD'. */
+export const campusToday = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+
+/** The day after 'YYYY-MM-DD'. */
+export function nextDay(day) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Closed for now today: switched on, and its reopening day (if any) hasn't come. */
+export const closedNow = (l) => l.temporarilyClosed === true && (!l.reopensOn || l.reopensOn > campusToday());
+
+const MONTHS = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ms: ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'] };
+const MONTHS_LONG = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  ms: ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'],
+};
+
+/** '2027-03-01' -> '1 Mar 2027' (long: '1 March 2027', as the app writes it). */
+export function formatDay(day, { lang = 'en', long = false } = {}) {
+  if (!day || !DAY.test(day)) return '';
+  const [y, m, d] = day.split('-').map(Number);
+  return `${d} ${(long ? MONTHS_LONG : MONTHS)[lang][m - 1]} ${y}`;
+}
+
 export function normalizeLocation(d) {
   // Older documents (created before this module) have no status: the app
   // already shows them, so they count as active unless isActive is false.
@@ -161,6 +193,11 @@ export function normalizeLocation(d) {
     longitude: typeof d.longitude === 'number' ? d.longitude : null,
     address: d.address ?? '',
     openingHours: d.openingHours ?? '',
+    openingHoursLabel: d.openingHoursLabel ?? '',
+    extraHours: extraHoursOf(d),
+    temporarilyClosed: d.temporarilyClosed === true,
+    closureNote: typeof d.closureNote === 'string' ? d.closureNote : '',
+    reopensOn: typeof d.reopensOn === 'string' && DAY.test(d.reopensOn) ? d.reopensOn : '',
     tags: Array.isArray(d.tags) ? d.tags : [],
     touristHighlight: d.touristHighlight === true,
     tourPriority: TOUR_PRIORITY_LABEL[d.tourPriority] ? d.tourPriority : DEFAULT_TOUR_PRIORITY,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../screens/quest_detail_screen.dart';
 import '../theme/app_colors.dart';
+import 'closed_place_note.dart';
 import 'game_button.dart';
 import 'map_card.dart';
 import 'quest_marker.dart';
@@ -21,10 +23,14 @@ import '../models/localized_text.dart';
 /// "View Challenge" opens the quest; "Navigate" (when the map passes
 /// [onNavigate]) starts walking directions to the quest's place.
 class QuestInfoCard extends StatelessWidget {
-  const QuestInfoCard({super.key, required this.quest, this.onNavigate});
+  const QuestInfoCard({super.key, required this.quest, this.onNavigate, this.closedPlace});
 
   final CampusQuest quest;
   final VoidCallback? onNavigate;
+
+  /// The place this quest happens at, when it's closed for now (see
+  /// closedPlaceFor): said on the card, and Navigate becomes "Navigate anyway".
+  final CampusLocation? closedPlace;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +93,18 @@ class QuestInfoCard extends StatelessWidget {
         Text(quest.description, style: TextStyle(fontSize: 14, height: 1.4, color: colors.textSecondary)),
         const SizedBox(height: 14),
         RewardGainChips(xp: quest.xpReward, points: quest.points),
+        if (closedPlace case final place?) ...[
+          const SizedBox(height: 14),
+          ClosedPlaceNote(location: place, named: true),
+        ],
 
         const SizedBox(height: 20),
         if (onNavigate != null) ...[
-          GameButton.secondary(label: tr('Navigate', 'Navigasi'), icon: Icons.navigation_rounded, onPressed: onNavigate),
+          GameButton.secondary(
+            label: closedPlace != null ? tr('Navigate anyway', 'Navigasi juga') : tr('Navigate', 'Navigasi'),
+            icon: Icons.navigation_rounded,
+            onPressed: onNavigate,
+          ),
           const SizedBox(height: 10),
         ],
         GameButton(

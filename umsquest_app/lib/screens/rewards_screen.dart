@@ -21,6 +21,7 @@ import '../services/quest_progress_service.dart';
 import '../services/quests_service.dart';
 import '../services/rewards_service.dart';
 import '../services/theme_service.dart';
+import '../services/tour_run.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_layout.dart';
@@ -114,6 +115,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
   List<CampusTitle> _allTitles = [];
   UserStats _stats = const UserStats();
   List<QuestProgress> _completedProgress = [];
+
+  /// Finished campus tours (the toursCompleted badges' progress).
+  int _toursCompleted = 0;
   Map<String, CampusQuest> _questsById = {};
   List<CampusBadge> _recentlyUnlocked = [];
   int _shownBadgeCount = 0;
@@ -165,6 +169,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         _questsService.fetchAllQuestsIncludingInactive(),
         _rewardsService.fetchAllRewards(),
         _rewardsService.getUserRewards(userId, force: force),
+        TourRunStore.completedCount(userId),
       ]);
 
       final progressByQuestId = results[4] as Map<String, QuestProgress>;
@@ -177,6 +182,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         _allTitles = results[2] as List<CampusTitle>;
         _stats = results[3] as UserStats;
         _completedProgress = progressByQuestId.values.where((p) => p.completionCount > 0).toList();
+        _toursCompleted = results[8] as int;
         _questsById = {for (final quest in allQuests) quest.id: quest};
         _recentlyUnlocked = newlyUnlocked;
         _allRewards = results[6] as List<CampusReward>;
@@ -393,6 +399,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
         _completedProgress,
         _questsById,
         earnedBadgeCount: _earnedBadges.length,
+        toursCompleted: _toursCompleted,
       );
 
   void _openBadge(CampusBadge badge) {

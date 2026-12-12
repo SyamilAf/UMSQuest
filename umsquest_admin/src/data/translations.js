@@ -13,6 +13,8 @@ import { deleteField } from 'firebase/firestore';
 //           uses them only when every answer is translated)
 //   locations: translations.ms.tags, in the same order as the English tags
 //              (the English tags stay: the app also uses them as codes)
+//   locations: translations.ms.extraHours [{ id, label, hours }] (see openingHours.js)
+//              and translations.ms.closureNote (why it's closed for now)
 //   locationPhotos/{id}: translations.ms.caption
 // System texts:
 //   appConfig/legal: translations.ms.termsOfService / privacyPolicy, with

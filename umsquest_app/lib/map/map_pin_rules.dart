@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart' as geo;
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../services/directions_service.dart';
+import '../widgets/map_marker_art.dart';
 import '../models/localized_text.dart';
 
 // The campus map's rules for which pins appear and what they carry, shared
@@ -42,6 +43,20 @@ List<CampusQuest> questsAtLocation(CampusLocation location, List<CampusQuest> ma
     );
     return metres <= 100;
   }).toList();
+}
+
+/// A place's pin: grey with a construction badge while it's closed for now,
+/// otherwise from the state of the quests there.
+PinStyle pinStyleForPlace(CampusLocation location, List<CampusQuest> here) =>
+    location.isClosedNow ? PinStyle.closed : pinStyleForStates(here.map((q) => q.state));
+
+/// The place a quest happens at (same rule as the pins) when that place is
+/// closed for now, or null.
+CampusLocation? closedPlaceFor(CampusQuest quest, Iterable<CampusLocation> locations) {
+  for (final location in locations) {
+    if (location.isClosedNow && questsAtLocation(location, [quest]).isNotEmpty) return location;
+  }
+  return null;
 }
 
 /// Places where bikes can be rented: tagged "Bike Rental" in the admin

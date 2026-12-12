@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { categoryOf, imageSrc } from '../data/locationsData';
+import { categoryOf, closedNow, formatDay, imageSrc } from '../data/locationsData';
 import { fetchPhotoImage } from '../data/locationPhotos';
+import { hoursLines } from '../data/openingHours';
 import { mapboxConfigured } from '../config/mapbox';
 import { localize, localizeTags, msOf, text } from '../data/translations';
 import { PREVIEW_MS_NOTE, PreviewLang } from './LangBits';
@@ -11,7 +12,9 @@ const MapPicker = lazy(() => import('./MapPicker'));
  * How a location will look in the mobile app: the map with its marker, and
  * the information card players see when they tap it.
  * location: { name, category, description, fullDescription, address,
- *             openingHours, tags, latitude, longitude, status, ms }
+ *             openingHours, openingHoursLabel, extraHours, temporarilyClosed,
+ *             closureNote, tags, latitude,
+ *             longitude, status, ms }
  *   ms: its Bahasa Melayu (translations.ms shape), for the BM view.
  * gallery: [{ id, thumb, full?, caption, captionMs }] extra photos after the cover.
  */
@@ -20,7 +23,7 @@ export default function LocationPreview({ location: base, coverSrc, gallery = []
   const [showMore, setShowMore] = useState(false);
   const bm = lang === 'ms';
   const location = bm
-    ? { ...localize(base, ['name', 'description', 'fullDescription', 'address', 'openingHours']), tags: localizeTags(base.tags, base.ms?.tags) }
+    ? { ...localize(base, ['name', 'description', 'fullDescription', 'address', 'closureNote']), tags: localizeTags(base.tags, base.ms?.tags) }
     : base;
   const [viewerIndex, setViewerIndex] = useState(null);
   useEffect(() => {
@@ -35,6 +38,8 @@ export default function LocationPreview({ location: base, coverSrc, gallery = []
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose, viewerIndex]);
 
+  const hours = hoursLines(base, bm ? base.ms : null);
+  const closed = closedNow(base);
   const category = categoryOf(location.category);
   const hasPoint = Number.isFinite(location.latitude) && Number.isFinite(location.longitude);
   const cover = coverSrc ?? imageSrc(location.coverThumb);
@@ -108,9 +113,15 @@ export default function LocationPreview({ location: base, coverSrc, gallery = []
                 {category.icon} {category.label}
               </span>
               <h4>{location.name?.trim() || 'Location name'}</h4>
-              {(location.openingHours || location.address) && (
+              {closed && <div className="sheet-closed">{closedText(location, bm)}</div>}
+              {(hours.length > 0 || location.address) && (
                 <div className="sheet-meta">
-                  {location.openingHours && <span>🕒 {location.openingHours}</span>}
+                  {hours.map((h) => (
+                    <span key={h.label}>
+                      🕒 {h.label && `${h.label}: `}
+                      {h.hours}
+                    </span>
+                  ))}
                   {location.address && <span>📌 {location.address}</span>}
                 </div>
               )}
@@ -141,7 +152,9 @@ export default function LocationPreview({ location: base, coverSrc, gallery = []
                   ))}
                 </div>
               )}
-              <span className="sheet-explore">Explore</span>
+              <span className={`sheet-explore ${closed ? 'closed' : ''}`}>
+                {closed ? (bm ? 'Navigasi juga' : 'Navigate anyway') : 'Explore'}
+              </span>
             </div>
           </div>
           {viewerIndex !== null && (
@@ -154,6 +167,17 @@ export default function LocationPreview({ location: base, coverSrc, gallery = []
       </div>
     </div>
   );
+}
+
+/** The app's closed notice (lib/widgets/closed_place_note.dart): "Closed for now: Roof repairs. Reopens 1 March 2027." */
+function closedText(location, bm) {
+  const head = bm ? 'Ditutup buat sementara' : 'Closed for now';
+  const reason = location.closureNote?.trim() ?? '';
+  const day = formatDay(location.reopensOn, { lang: bm ? 'ms' : 'en', long: true });
+  const reopens = day ? (bm ? `Dibuka semula ${day}.` : `Reopens ${day}.`) : '';
+  if (reason) return [`${head}: ${/[.!?]$/.test(reason) || !reopens ? reason : `${reason}.`}`, reopens].filter(Boolean).join(' ');
+  if (reopens) return `${head}. ${reopens}`;
+  return bm ? `${head} sehingga diberitahu kelak.` : `${head}, until further notice.`;
 }
 
 /** The app's full-screen photo viewer, inside the phone frame. */

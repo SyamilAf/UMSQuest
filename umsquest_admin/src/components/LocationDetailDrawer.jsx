@@ -4,10 +4,11 @@ import { useAuth } from '../auth/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import LocationPreview from './LocationPreview';
 import PhotoViewer from './PhotoViewer';
-import { LocationStatusChip, QuestMiniList, TourChips } from './LocationBits';
-import { TOUR_INTEREST_LABEL, TOUR_PRIORITY_LABEL, categoryOf, imageSrc, useLocationImage } from '../data/locationsData';
+import { ClosedChip, LocationStatusChip, QuestMiniList, TourChips } from './LocationBits';
+import { TOUR_INTEREST_LABEL, TOUR_PRIORITY_LABEL, categoryOf, closedNow, formatDay, imageSrc, useLocationImage } from '../data/locationsData';
 import { deleteLocation, setLocationStatus } from '../data/locationActions';
 import { fetchPhotoImage, useLocationPhotos } from '../data/locationPhotos';
+import { hoursLines } from '../data/openingHours';
 import { mapboxConfigured } from '../config/mapbox';
 
 const MapPicker = lazy(() => import('./MapPicker'));
@@ -127,6 +128,7 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
                     {category.icon} {category.label}
                   </span>
                   <LocationStatusChip status={location.status} />
+                  <ClosedChip location={location} />
                   <TourChips location={location} />
                 </div>
               </header>
@@ -204,8 +206,25 @@ export default function LocationDetailDrawer({ locationId, location, loading, li
                   </dd>
                   <dt>Address / area</dt>
                   <dd>{location.address || '—'}</dd>
+                  {closedNow(location) && (
+                    <>
+                      <dt>Closed for now</dt>
+                      <dd>
+                        {location.closureNote || (location.reopensOn ? '' : 'Until further notice')}
+                        {location.reopensOn && <span className="hours-line">Reopens {formatDay(location.reopensOn, { long: true })}</span>}
+                      </dd>
+                    </>
+                  )}
                   <dt>Opening hours</dt>
-                  <dd>{location.openingHours || '—'}</dd>
+                  <dd>
+                    {hoursLines(location).map((h) => (
+                      <span key={h.label} className="hours-line">
+                        {h.label && <b>{h.label}</b>}
+                        {h.hours}
+                      </span>
+                    ))}
+                    {hoursLines(location).length === 0 && '—'}
+                  </dd>
                   <dt>Tags</dt>
                   <dd>
                     {location.tags.length ? (

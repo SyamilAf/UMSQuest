@@ -151,6 +151,8 @@ String badgeRequirementText(CampusBadge badge, Map<String, CampusQuest> questsBy
       return ms ? 'Kumpul $n mata' : 'Earn $n points';
     case 'level':
       return ms ? 'Capai tahap $n' : 'Reach level $n';
+    case 'toursCompleted':
+      return ms ? 'Tamatkan $n lawatan kampus' : 'Finish ${plural('campus tour')}';
     case 'uniqueLocations':
       return ms ? 'Lawati $n lokasi berbeza' : 'Visit $n different location${n == 1 ? '' : 's'}';
     case 'specificLocation':

@@ -10,6 +10,8 @@ import '../services/locations_service.dart';
 import '../theme/app_colors.dart';
 import 'game_button.dart';
 import 'map_card.dart';
+import 'opening_hours_lines.dart';
+import 'closed_place_note.dart';
 import 'app_icon.dart';
 import '../models/localized_text.dart';
 
@@ -117,6 +119,8 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
     final photos = _viewerPhotos;
     final morePhotos = photos.length > 1 ? photos.sublist(1) : const <GalleryPhotoItem>[];
 
+    final hours = location.hoursLines;
+    final closed = location.isClosedNow;
     return MapSheet(
       children: [
         if (photos.isNotEmpty) ...[
@@ -186,10 +190,20 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
           style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: colors.textPrimary),
         ),
 
-        if (location.openingHours.isNotEmpty || location.address.isNotEmpty) ...[
+        // Closed until further notice: said before anything else, so the
+        // player knows before setting off.
+        if (closed) ...[
           const SizedBox(height: 10),
-          if (location.openingHours.isNotEmpty)
-            _MetaRow(icon: Icons.schedule, text: location.openingHours, colors: colors),
+          ClosedPlaceNote(location: location),
+        ],
+
+        if (hours.isNotEmpty || location.address.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          if (hours.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: OpeningHoursLines(lines: hours, colors: colors),
+            ),
           if (location.address.isNotEmpty)
             _MetaRow(icon: Icons.place_outlined, text: location.address, colors: colors),
         ],
@@ -250,11 +264,19 @@ class _LocationInfoCardState extends State<LocationInfoCard> {
         ],
 
         const SizedBox(height: 20),
-        GameButton(
-          label: widget.onNavigate != null ? tr('Navigate', 'Navigasi') : tr('Close', 'Tutup'),
-          icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
-          onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
-        ),
+        if (widget.onNavigate != null && closed)
+          // Still possible (to see it from outside), but not the main action.
+          GameButton.secondary(
+            label: tr('Navigate anyway', 'Navigasi juga'),
+            icon: Icons.navigation_rounded,
+            onPressed: widget.onNavigate,
+          )
+        else
+          GameButton(
+            label: widget.onNavigate != null ? tr('Navigate', 'Navigasi') : tr('Close', 'Tutup'),
+            icon: widget.onNavigate != null ? Icons.navigation_rounded : Icons.close_rounded,
+            onPressed: widget.onNavigate ?? () => Navigator.of(context).pop(),
+          ),
       ],
     );
   }

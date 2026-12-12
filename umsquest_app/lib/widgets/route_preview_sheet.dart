@@ -235,7 +235,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
     );
 
     final report = widget.onHeightChanged;
-    return report == null ? panel : _SizeReporter(onHeight: report, child: panel);
+    return report == null ? panel : SizeReporter(onHeight: report, child: panel);
   }
 
   /// One card per route option (fastest first), or a loading row.
@@ -278,7 +278,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
     final notes = <Widget>[];
     if (failed) {
       notes.add(
-        _Note(
+        PanelNote(
           icon: Icons.wifi_off_rounded,
           text: route == null
               ? tr('Couldn’t load ${mode.routeNoun}s. Check your internet connection.', 'Tidak dapat memuatkan ${mode.routeNoun}. Semak sambungan internet anda.')
@@ -298,7 +298,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
       );
     } else if (route != null && route.isStraightLine) {
       notes.add(
-        _Note(
+        PanelNote(
           icon: Icons.straighten_rounded,
           text: tr('No mapped path found, so this shows a direct line.', 'Tiada laluan berpeta ditemui, jadi ini menunjukkan garis lurus.'),
           background: colors.cardBackgroundSubtle,
@@ -311,13 +311,13 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
       final goThereFirst = rental.onGoThereFirst;
       notes.add(
         goThereFirst == null
-            ? _Note(
+            ? PanelNote(
                 icon: Icons.pedal_bike_rounded,
                 text: tr('Need a bike? You can rent one at ${rental.name}.', 'Perlukan basikal? Anda boleh menyewanya di ${rental.name}.'),
                 background: colors.successBackground,
                 foreground: colors.successText,
               )
-            : _Note(
+            : PanelNote(
                 icon: Icons.pedal_bike_rounded,
                 text: tr('Bike rental: ${rental.name}, ${formatDistance(rental.metersFromYou)} from you', 'Sewa basikal: ${rental.name}, ${formatDistance(rental.metersFromYou)} dari anda'),
                 background: colors.successBackground,
@@ -341,7 +341,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
     }
     if (mode == TravelMode.driving && !loading && route == null && !failed) {
       notes.add(
-        _Note(
+        PanelNote(
           icon: Icons.wrong_location_outlined,
           text: tr('No car route found to here.', 'Tiada laluan kereta ditemui ke sini.'),
           background: colors.warningBackground,
@@ -360,7 +360,7 @@ class _RoutePreviewPanelState extends State<RoutePreviewPanel> {
     }
     if (mode == TravelMode.driving && widget.showCarNote) {
       notes.add(
-        _Note(
+        PanelNote(
           icon: Icons.phonelink_erase_rounded,
           text: tr('Don’t use your phone while driving. Ask a passenger to navigate.', 'Jangan gunakan telefon semasa memandu. Minta penumpang untuk menavigasi.'),
           background: colors.warningBackground,
@@ -548,21 +548,22 @@ class _TagChip extends StatelessWidget {
   }
 }
 
-/// Calls [onHeight] after layout whenever the child's height changes.
-class _SizeReporter extends SingleChildRenderObjectWidget {
-  const _SizeReporter({required this.onHeight, required super.child});
+/// Calls [onHeight] after layout whenever the child's height changes (the
+/// map panels report theirs, so the map keeps what it shows above them).
+class SizeReporter extends SingleChildRenderObjectWidget {
+  const SizeReporter({super.key, required this.onHeight, required super.child});
 
   final ValueChanged<double> onHeight;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderSizeReporter(onHeight);
+  RenderObject createRenderObject(BuildContext context) => RenderSizeReporter(onHeight);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderSizeReporter renderObject) => renderObject.onHeight = onHeight;
+  void updateRenderObject(BuildContext context, RenderSizeReporter renderObject) => renderObject.onHeight = onHeight;
 }
 
-class _RenderSizeReporter extends RenderProxyBox {
-  _RenderSizeReporter(this.onHeight);
+class RenderSizeReporter extends RenderProxyBox {
+  RenderSizeReporter(this.onHeight);
 
   ValueChanged<double> onHeight;
   double? _last;
@@ -687,8 +688,10 @@ class _ModeChip extends StatelessWidget {
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note({
+/// A tinted note in a map panel: an icon, a sentence and an optional action.
+class PanelNote extends StatelessWidget {
+  const PanelNote({
+    super.key,
     required this.icon,
     required this.text,
     required this.background,

@@ -14,6 +14,7 @@ import {
 import { db } from '../firebase';
 import { BUILT_IN_LANDMARKS, VISIT_MINUTES_DEFAULT } from './locationsData';
 import { deleteAllPhotos, saveGallery } from './locationPhotos';
+import { hoursFieldsFrom } from './openingHours';
 import { msForCreate, msForUpdate } from './translations';
 
 /** "Marine Museum" -> "marine_museum", same style as the existing IDs (ums_mosque). */
@@ -46,7 +47,11 @@ function fieldsFrom(values) {
     latitude: Number(values.latitude),
     longitude: Number(values.longitude),
     address: values.address.trim(),
-    openingHours: values.openingHours.trim(),
+    ...hoursFieldsFrom(values),
+    // Closed for now. The note is kept while the place is open again, for next time.
+    temporarilyClosed: values.temporarilyClosed === true,
+    closureNote: values.closureNote.trim(),
+    reopensOn: values.temporarilyClosed ? values.reopensOn : '',
     tags: values.tags,
     type: 'landmark',
     ...tourFieldsFrom(values),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/campus_location.dart';
 import '../models/campus_quest.dart';
 import '../services/directions_service.dart';
+import '../services/tour_run.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_marker.dart';
 import '../models/localized_text.dart';
@@ -106,13 +107,16 @@ Widget buildWebNearbyCard(WebNavTarget nav, {required double? directMeters, requ
 
 /// Arrived: the "Location Discovered!" celebration. With [bikeOnTo] (the
 /// player walked to a bike rental place first), the main button continues
-/// by bike to that destination instead.
+/// by bike to that destination instead. With [tourRun] (a tour stop), it
+/// says which stop this is and the main button plays the quest here.
 Widget buildWebDiscoveryOverlay(
   WebDiscovery discovery, {
   required VoidCallback onPrimary,
   required VoidCallback onContinue,
   WebNavTarget? bikeOnTo,
   VoidCallback? onBikeOn,
+  TourRun? tourRun,
+  VoidCallback? onDoQuest,
 }) {
   final nav = discovery.target;
   final playable = nav.playableQuests;
@@ -129,6 +133,21 @@ Widget buildWebDiscoveryOverlay(
     follow = tr('You’ve completed every quest here. Great exploring!', 'Anda telah menyelesaikan semua misi di sini. Hebat, penjelajah!');
   } else {
     follow = tr('Keep exploring to unlock more quests, badges and rewards.', 'Teruskan meneroka untuk membuka lebih banyak misi, lencana dan ganjaran.');
+  }
+
+  if (tourRun != null) {
+    return DiscoveryOverlay(
+      name: nav.name,
+      icon: nav.icon,
+      thumb: nav.thumb,
+      firstTime: discovery.firstTime,
+      message: '$opening ${tr('Stop ${tourRun.stopNumber} of ${tourRun.stopCount} on your tour.', 'Hentian ${tourRun.stopNumber} daripada ${tourRun.stopCount} dalam lawatan anda.')}',
+      rewardText: xp > 0 ? tr('Up to +$xp XP here', 'Sehingga +$xp XP di sini') : null,
+      primaryLabel: playable.isEmpty ? null : (playable.length == 1 ? tr('Do quest', 'Buat misi') : tr('Do quests', 'Buat misi')),
+      onPrimary: onDoQuest,
+      continueLabel: tr('Continue', 'Teruskan'),
+      onContinue: onContinue,
+    );
   }
 
   return DiscoveryOverlay(

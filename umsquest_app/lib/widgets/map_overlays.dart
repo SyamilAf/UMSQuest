@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'game_pressable.dart';
+import 'game_stat_tile.dart';
 import 'map_card.dart';
 import 'app_icon.dart';
 import '../models/localized_text.dart';
@@ -77,6 +79,37 @@ class ExplorationProgressCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The map's Tours button (under the back button): a pill with the tour
+/// coin and "Tours", 48 px tall, that opens Campus Tours.
+class MapToursButton extends StatelessWidget {
+  const MapToursButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return GamePressable(
+        onTap: onPressed,
+        semanticLabel: tr('Campus Tours', 'Lawatan Kampus'),
+        builder: (context, pressed) => MapCard.pill(
+          padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GameCoin(icon: Icons.route_rounded, gem: AppColors.brandGreen, size: 34),
+              const SizedBox(width: 8),
+              Text(
+                tr('Tours', 'Lawatan'),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: colors.textPrimary),
+              ),
+            ],
+          ),
+        ),
     );
   }
 }

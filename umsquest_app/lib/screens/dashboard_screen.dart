@@ -25,6 +25,7 @@ import '../widgets/campus_artwork.dart';
 import '../widgets/campus_theme.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_entrance.dart';
+import '../widgets/game_nav_tile.dart';
 import '../widgets/game_pressable.dart';
 import '../widgets/next_quest_panel.dart';
 import '../theme/game_motion.dart';
@@ -39,6 +40,7 @@ import 'notifications_screen.dart';
 import 'quest_detail_screen.dart';
 import 'quest_history_screen.dart';
 import 'rewards_screen.dart';
+import 'tours_screen.dart';
 import 'app_tabs.dart';
 import '../widgets/app_icon.dart';
 import '../models/localized_text.dart';
@@ -132,6 +134,9 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   List<_FeaturedPlace> _featuredPlaces = [];
   bool _isLoadingQuests = true;
 
+  /// Campus Tours shows once the UMS team has picked a place for tours.
+  bool _toursOpen = false;
+
   /// This player's place on the all-time leaderboard; null for guests,
   /// before it loads, or when they have no entry yet.
   int? _myRank;
@@ -146,6 +151,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     _loadUserStats();
     _loadUnreadCount();
     _loadTitles();
+    _loadToursOpen();
   }
 
   @override
@@ -169,6 +175,18 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     _loadTodaysQuests();
     _loadUserStats();
     _loadUnreadCount();
+  }
+
+  /// Whether any published place is picked for tours (the places are
+  /// cached, so this costs nothing once the map or a quest loaded them).
+  Future<void> _loadToursOpen() async {
+    try {
+      final locations = await _locationsService.fetchAllLocations();
+      final open = locations.any((l) => l.isVisibleToPlayers && l.touristHighlight);
+      if (mounted && open != _toursOpen) setState(() => _toursOpen = open);
+    } catch (_) {
+      // No card until the places load.
+    }
   }
 
   /// The admin's titles, so the level card can show the one this player
@@ -478,6 +496,16 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                           unlocked: studentFeaturesUnlocked,
                           points: stats.totalPoints,
                           percent: studentFeaturesPercent,
+                        ),
+                      ],
+                      if (_toursOpen) ...[
+                        const SizedBox(height: 12),
+                        GameNavTile(
+                          icon: Icons.route_rounded,
+                          tone: AppColors.brandGreen,
+                          title: tr('Campus Tours', 'Lawatan Kampus'),
+                          subtitle: tr('A walk or ride past the best of UMS, planned around your time.', 'Berjalan atau berbasikal melalui yang terbaik di UMS, dirancang mengikut masa anda.'),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ToursScreen())),
                         ),
                       ],
                       const SizedBox(height: 24),

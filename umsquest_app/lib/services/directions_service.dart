@@ -399,6 +399,93 @@ class DirectionsService {
     return !answer.failed && short ? line() : null;
   }
 
+  /// Mapbox Directions takes at most 25 coordinates per request (walking,
+  /// cycling and driving, December 2026).
+  static const maxWaypoints = 25;
+
+  /// The way along [points] in order, as ONE Directions request (one per 25
+  /// points): a path for each leg, points[i] → points[i + 1]. A leg Mapbox
+  /// has no sensible route for (none, or a detour the mode rejects) is null,
+  /// so the caller draws it straight. Null when the request failed
+  /// (offline, timeout, refused). Used to draw a planned tour; its times
+  /// come from the Matrix API (TravelMatrixService).
+  Future<List<List<RoutePoint>?>?> legPaths(List<RoutePoint> points, TravelMode mode) async {
+    if (points.length < 2) return const [];
+    final legs = <List<RoutePoint>?>[];
+    // Chunks share their end point, so every leg is asked for once.
+    for (var first = 0; first < points.length - 1; first += maxWaypoints - 1) {
+      final chunk = points.sublist(first, math.min(points.length, first + maxWaypoints));
+      final part = await _legRequest(chunk, mode);
+      if (part == null) return null;
+      legs.addAll(part);
+    }
+    return legs;
+  }
+
+  Future<List<List<RoutePoint>?>?> _legRequest(List<RoutePoint> points, TravelMode mode) async {
+    try {
+      final uri = Uri.https(
+        'api.mapbox.com',
+        '/directions/v5/${mode.profile}/${points.map((p) => '${p.lng},${p.lat}').join(';')}',
+        {
+          'geometries': 'geojson',
+          'overview': 'false',
+          'steps': 'true',
+          'access_token': directionsAccessToken,
+        },
+      );
+      final client = createDirectionsClient();
+      try {
+        final response = await client.send(http.Request('GET', uri)).timeout(const Duration(seconds: 10));
+        final body = await response.stream.transform(utf8.decoder).join();
+        // 422 is "no route between these points": every leg is drawn straight.
+        if (response.statusCode == 422) return List.filled(points.length - 1, null);
+        if (response.statusCode != 200) return null;
+        final json = jsonDecode(body);
+        return json is Map<String, dynamic> ? parseLegPaths(json, points, mode) : null;
+      } finally {
+        client.close();
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The legs of a Directions answer with steps (see [legPaths]), or null
+  /// when the answer is unusable. Each leg runs door to door: from its
+  /// point, along the steps, to the next point.
+  static List<List<RoutePoint>?>? parseLegPaths(Map<String, dynamic> json, List<RoutePoint> points, TravelMode mode) {
+    final count = points.length - 1;
+    final code = json['code'];
+    if (code == 'NoRoute' || code == 'NoSegment') return List.filled(count, null);
+    if (code != 'Ok') return null;
+    final routes = json['routes'];
+    if (routes is! List || routes.isEmpty) return List.filled(count, null);
+    final legs = (routes.first as Map<String, dynamic>)['legs'];
+    if (legs is! List || legs.length != count) return null;
+    return [
+      for (var i = 0; i < count; i++) _leg(legs[i], points[i], points[i + 1], mode),
+    ];
+  }
+
+  static List<RoutePoint>? _leg(Object? leg, RoutePoint from, RoutePoint to, TravelMode mode) {
+    if (leg is! Map<String, dynamic>) return null;
+    final meters = (leg['distance'] as num?)?.toDouble();
+    if (meters != null && !mode.acceptsDetour(meters, distanceBetween(from, to))) return null;
+    final path = <RoutePoint>[from];
+    for (final step in leg['steps'] as List<dynamic>? ?? const []) {
+      final coords = ((step as Map<String, dynamic>)['geometry'] as Map<String, dynamic>?)?['coordinates'] as List<dynamic>?;
+      for (final c in coords ?? const []) {
+        final point = RoutePoint(((c as List)[1] as num).toDouble(), (c[0] as num).toDouble());
+        final last = path.last;
+        // Each step starts where the one before ended.
+        if (point.lat != last.lat || point.lng != last.lng) path.add(point);
+      }
+    }
+    path.add(to);
+    return path.length > 2 ? path : null;
+  }
+
   static const straightLegMeters = 25.0;
   // 150 m: a shortcut drawn up to a big building often stops at its edge,
   // about 100 m from the place's pin in its middle; with 80 m, Mapbox sent

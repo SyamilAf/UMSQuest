@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/game_motion.dart';
+import 'app_icon.dart';
 import 'game_pressable.dart';
 
 /// A language choice (DESIGN.md, Settings): the chosen one is lit in the
@@ -9,7 +10,9 @@ import 'game_pressable.dart';
 /// edge, like the quest details' mode pill; the other is a quiet outline.
 ///
 /// Settings' Language Preference uses the full size. [compact] is a small
-/// EN / BM switch, with the full language name as [semanticLabel].
+/// EN / BM switch, with the full language name as [semanticLabel]. The
+/// Tours builder uses it for its choices too: with an [icon] (Walk, Bike),
+/// and [exclusive] false where several can be picked (interests).
 class LanguagePill extends StatelessWidget {
   const LanguagePill({
     super.key,
@@ -19,6 +22,8 @@ class LanguagePill extends StatelessWidget {
     required this.onTap,
     this.compact = false,
     this.semanticLabel,
+    this.icon,
+    this.exclusive = true,
   });
 
   final AppColors colors;
@@ -30,12 +35,30 @@ class LanguagePill extends StatelessWidget {
   /// What a screen reader says (defaults to [label]).
   final String? semanticLabel;
 
+  /// Shown before the label.
+  final IconData? icon;
+
+  /// One of a group (a screen reader hears it as such); false for a choice
+  /// that can be picked alongside others.
+  final bool exclusive;
+
   @override
   Widget build(BuildContext context) {
     final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white);
     final edge = compact ? 2.0 : 3.0;
+    final ink = selected ? Colors.white : colors.textSecondary;
+    final text = Text(
+      label,
+      maxLines: 1,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: ink,
+        fontWeight: FontWeight.w900,
+        fontSize: compact ? 12.5 : 13,
+      ),
+    );
     return Semantics(
-      inMutuallyExclusiveGroup: true,
+      inMutuallyExclusiveGroup: exclusive,
       checked: selected,
       child: GamePressable(
         onTap: onTap,
@@ -69,16 +92,16 @@ class LanguagePill extends StatelessWidget {
             heightFactor: 1,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: selected ? Colors.white : colors.textSecondary,
-                  fontWeight: FontWeight.w900,
-                  fontSize: compact ? 12.5 : 13,
-                ),
-              ),
+              child: icon == null
+                  ? text
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(icon, size: 18, color: selected ? Colors.white : AppColors.of(context).accentText),
+                        const SizedBox(width: 6),
+                        text,
+                      ],
+                    ),
             ),
           ),
         ),

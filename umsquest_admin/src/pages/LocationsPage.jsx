@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import LocationDetailDrawer from '../components/LocationDetailDrawer';
-import { LocationStatusChip, LocationThumb, QuestCountChip, TourChips } from '../components/LocationBits';
+import { ClosedChip, LocationStatusChip, LocationThumb, QuestCountChip, TourChips } from '../components/LocationBits';
 import { BmMissingChip } from '../components/LangBits';
 import { BM_FILTERS, bmMissing } from '../data/translations';
 import { importBuiltInLandmarks, missingBuiltIns } from '../data/locationActions';
@@ -260,6 +260,7 @@ export default function LocationsPage() {
                       {l.description && <span className="loc-row-desc">{l.description}</span>}
                       <span className="loc-row-tags">
                         <LocationStatusChip status={l.status} />
+                        <ClosedChip location={l} />
                         <TourChips location={l} />
                         {!quests.loading && <QuestCountChip count={questsByLocation[l.id]?.length ?? 0} />}
                         {bmMissing(l) && <BmMissingChip />}

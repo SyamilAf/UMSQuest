@@ -44,6 +44,10 @@ class AppColors {
     return AppColors._(isDark);
   }
 
+  /// [of] for code outside build (a tap handler opening a sheet): reads
+  /// the mode without listening.
+  static AppColors read(BuildContext context) => AppColors._(context.read<ThemeService>().isDarkMode);
+
   /// The brand colours come from the active App Theme reward (see
   /// ThemeService), or the standard UMSQuest green. Same in both light and
   /// dark mode: the header gradient is dark enough to read on either.

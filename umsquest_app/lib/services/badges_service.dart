@@ -16,6 +16,7 @@ import 'notifications_service.dart';
 import 'quest_progress_service.dart';
 import 'quests_service.dart';
 import 'session_cache.dart';
+import 'tour_run.dart';
 
 /// Badge/title DEFINITIONS (`badges`, `titles` collections) are admin-owned
 /// and read-only from this app, same pattern as LocationsService/
@@ -179,16 +180,20 @@ class BadgesService {
         allBadges.where((b) => !earnedBadgeIds.contains(b.id) && (!b.isStudentOnly || student == true)).toList();
     if (unearnedBadges.isEmpty) return [];
 
+    // Finished campus tours, read only when a badge asks for them.
+    final toursNeeded = unearnedBadges.any((b) => b.criteriaType == 'toursCompleted');
     final reads = await Future.wait<Object>([
       _progressService.computeUserStats(userId),
+      if (toursNeeded) TourRunStore.completedCount(userId) else Future.value(0),
       _progressService.getAllProgressForUser(userId),
       // Every quest, including deactivated ones, so past completions still count.
       _questsService.fetchAllQuestsIncludingInactive(),
     ]);
     final stats = reads[0] as UserStats;
-    final progressByQuestId = reads[1] as Map<String, QuestProgress>;
+    final toursCompleted = reads[1] as int;
+    final progressByQuestId = reads[2] as Map<String, QuestProgress>;
     final completedProgress = progressByQuestId.values.where((p) => p.completionCount > 0).toList();
-    final allQuests = reads[2] as List<CampusQuest>;
+    final allQuests = reads[3] as List<CampusQuest>;
     final questsById = {for (final quest in allQuests) quest.id: quest};
 
     final newlyEarned = <CampusBadge>[];
@@ -202,7 +207,7 @@ class BadgesService {
       changed = false;
       for (final badge in unearnedBadges) {
         if (newlyEarned.contains(badge)) continue;
-        if (!_isCriteriaMet(badge, stats, completedProgress, questsById, earnedCount)) continue;
+        if (!_isCriteriaMet(badge, stats, completedProgress, questsById, earnedCount, toursCompleted)) continue;
 
         final userBadge = UserBadge(userId: userId, badgeId: badge.id, earnedAt: DateTime.now());
         await _userBadgesCollection
@@ -241,6 +246,7 @@ class BadgesService {
     List<QuestProgress> completedProgress,
     Map<String, CampusQuest> questsById, {
     int earnedBadgeCount = 0,
+    int toursCompleted = 0,
   }) {
     final target = badge.criteriaThreshold;
     switch (badge.criteriaType) {
@@ -260,6 +266,8 @@ class BadgesService {
         return (_longestStreak(completedProgress), target);
       case 'badgeCount':
         return (earnedBadgeCount, target);
+      case 'toursCompleted':
+        return (toursCompleted, target);
       default:
         return null;
     }
@@ -271,6 +279,7 @@ class BadgesService {
     List<QuestProgress> completedProgress,
     Map<String, CampusQuest> questsById,
     int earnedBadgeCount,
+    int toursCompleted,
   ) {
     final target = badge.criteriaThreshold;
     switch (badge.criteriaType) {
@@ -292,7 +301,7 @@ class BadgesService {
           });
         });
       default:
-        final progress = progressTowardBadge(badge, stats, completedProgress, questsById, earnedBadgeCount: earnedBadgeCount);
+        final progress = progressTowardBadge(badge, stats, completedProgress, questsById, earnedBadgeCount: earnedBadgeCount, toursCompleted: toursCompleted);
         return progress != null && target > 0 && progress.$1 >= target;
     }
   }

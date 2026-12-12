@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import 'quest_marker.dart';
 import 'app_icon.dart';
 
@@ -32,6 +33,9 @@ enum PinStyle {
 
   /// Only locked quests here: grey with a lock.
   locked,
+
+  /// The place is closed for now: grey with a red construction badge.
+  closed,
 }
 
 /// Picks the pin style for a set of quest states ('available', 'special',
@@ -57,6 +61,7 @@ Color? pinPulseColor(PinStyle style) {
     case PinStyle.explore:
     case PinStyle.completed:
     case PinStyle.locked:
+    case PinStyle.closed:
       return null;
   }
 }
@@ -87,6 +92,8 @@ _PinColors _colorsFor(PinStyle style) {
       return const _PinColors(Color(0xFF34C77B), Color(0xFF138A4E), Color(0xFF15803D));
     case PinStyle.locked:
       return const _PinColors(Color(0xFFB4BAC4), Color(0xFF6B7280), Color(0xFF6B7280));
+    case PinStyle.closed:
+      return const _PinColors(Color(0xFFA8AFBA), Color(0xFF5B6270), Color(0xFF5B6270));
   }
 }
 
@@ -198,6 +205,8 @@ Future<Uint8List> createPinImage({
         _badge(canvas, badge, const Color(0xFFF2B705), icon: Icons.check_rounded);
       case PinStyle.locked:
         _badge(canvas, badge, const Color(0xFF4B5563), icon: Icons.lock_rounded);
+      case PinStyle.closed:
+        _badge(canvas, badge, const Color(0xFFDC2626), icon: Icons.construction_rounded);
       case PinStyle.explore:
         break;
     }
@@ -695,6 +704,65 @@ Size _routeLabelSizeFor(TextPainter painter) => Size(
       painter.width + _labelPadX * 2 + _labelShadowRoom * 2,
       painter.height + _labelPadY * 2 + _labelTail + _labelShadowRoom,
     );
+
+/// A stop on the tour preview map, drawn like a [GameCoin] (DESIGN.md,
+/// "Stat tile"): the App Theme's colour lit from the top left, a white
+/// ring, a darker edge under it and a gloss, with the stop's number ([text])
+/// or the tour's start or end flag ([icon]). Anchor it at its centre.
+Future<StyleImage> createTourStopImage({String? text, IconData? icon, required double pixelRatio}) async {
+  const size = 44.0;
+  const r = 15.0;
+  final fill = AppColors.readableOn(AppColors.brandGreen, Colors.white, minContrast: 3);
+  final edge = Color.lerp(fill, Colors.black, 0.4)!;
+  final bytes = await _render(size, size, pixelRatio, (canvas) {
+    // The centre sits 2px up, so the coin and its edge balance on the point.
+    const c = Offset(size / 2, size / 2 - 2);
+    canvas.drawCircle(
+      c.translate(0, 5),
+      r + 2,
+      Paint()
+        ..color = const Color(0x40000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawCircle(c.translate(0, 3), r + 2, Paint()..color = edge);
+    canvas.drawCircle(c, r + 2, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          c.translate(-r, -r),
+          c.translate(r, r),
+          [Color.lerp(fill, Colors.white, 0.3)!, fill, Color.lerp(fill, Colors.black, 0.15)!],
+          const [0, 0.5, 1],
+        ),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: c.translate(0, -r * 0.58), width: r, height: r * 0.42),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+    if (text != null) {
+      final painter = TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontSize: text.length > 1 ? 13 : 15,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            height: 1,
+            shadows: const [Shadow(color: Color(0x4D000000), offset: Offset(0, 1))],
+          ),
+        ),
+      )..layout();
+      painter.paint(canvas, Offset(c.dx - painter.width / 2, c.dy - painter.height / 2));
+      painter.dispose();
+    } else if (icon != null) {
+      _drawIcon(canvas, icon, 17, Colors.white, c);
+    }
+  });
+  return StyleImage(bytes, (size * pixelRatio).ceil(), (size * pixelRatio).ceil());
+}
 
 // ------------------------------------------------------------------ helpers
 

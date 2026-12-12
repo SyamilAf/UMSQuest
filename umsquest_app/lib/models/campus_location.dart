@@ -32,6 +32,51 @@ class CampusLocation {
   final String fullDescriptionEn;
   final String addressEn;
   final String openingHoursEn;
+
+  /// When [openingHoursEn] applies, e.g. "Semester": set only when there are
+  /// [extraHoursEn] too.
+  final String openingHoursLabelEn;
+
+  /// Hours at other times of the year (semester break, public holidays...).
+  final List<LocationHours> extraHoursEn;
+
+  /// Closed until further notice (renovation, construction...). The place
+  /// stays on the map, marked closed, and tours leave it out.
+  final bool temporarilyClosed;
+
+  /// Why it's closed, in English ('' when the admin gave no reason).
+  final String closureNoteEn;
+
+  /// Why it's closed, in the app's language.
+  String get closureNote => AppLanguage.pick(closureNoteEn, ms['closureNote']);
+
+  /// The day it opens again by itself (a date only, campus calendar), or
+  /// null: closed until an admin switches it off.
+  final DateTime? reopensOn;
+
+  /// The moment it opens again: midnight starting [reopensOn], campus time.
+  DateTime? get reopensAt {
+    final day = reopensOn;
+    return day == null ? null : DateTime.utc(day.year, day.month, day.day).subtract(const Duration(hours: 8));
+  }
+
+  /// Closed for now at [instant] (before its reopening day, if it has one).
+  bool isClosedAt(DateTime instant) {
+    final reopens = reopensAt;
+    return temporarilyClosed && (reopens == null || instant.isBefore(reopens));
+  }
+
+  /// Closed for now at this moment: marked closed on the map and its card.
+  bool get isClosedNow => isClosedAt(DateTime.now());
+
+  /// "2027-03-01" from the portal, as a date; null for anything else.
+  static DateTime? parseDay(Object? value) {
+    final match = value is String ? RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value.trim()) : null;
+    if (match == null) return null;
+    final (y, m, d) = (int.parse(match[1]!), int.parse(match[2]!), int.parse(match[3]!));
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    return DateTime(y, m, d);
+  }
   final List<String> tagsEn;
 
   /// The location's Bahasa Melayu (translations.ms). Its tags line up with
@@ -44,7 +89,27 @@ class CampusLocation {
   String get description => AppLanguage.pick(descriptionEn, ms['description']);
   String get fullDescription => AppLanguage.pick(fullDescriptionEn, ms['fullDescription']);
   String get address => AppLanguage.pick(addressEn, ms['address']);
-  String get openingHours => AppLanguage.pick(openingHoursEn, ms['openingHours']);
+
+  /// Every line of opening hours, in the app's language: the usual hours
+  /// (with no label when they're the only ones), then the extra ones. The
+  /// app can't tell which applies today, so it always shows them all.
+  List<LocationHours> get hoursLines {
+    final malay = msById(ms['extraHours']);
+    return [
+      if (openingHoursEn.trim().isNotEmpty)
+        LocationHours(
+          id: '',
+          label: extraHoursEn.isEmpty ? '' : AppLanguage.pick(openingHoursLabelEn, ms['openingHoursLabel']),
+          hours: AppLanguage.pick(openingHoursEn, ms['openingHours']),
+        ),
+      for (final h in extraHoursEn)
+        LocationHours(
+          id: h.id,
+          label: AppLanguage.pick(h.label, malay[h.id]?['label']),
+          hours: AppLanguage.pick(h.hours, malay[h.id]?['hours']),
+        ),
+    ];
+  }
 
   /// The tags to show, in the app's language.
   List<String> get tags {
@@ -72,6 +137,25 @@ class CampusLocation {
   /// 0 means the app doesn't need to look for any.
   final int galleryCount;
 
+  // Campus Tours (set in the portal's Tours card). Missing = not in tours.
+
+  /// The app may suggest this place as a tour stop.
+  final bool touristHighlight;
+
+  /// 'must_see', 'recommended' or 'optional' (read only when
+  /// [touristHighlight] is true).
+  final String tourPriority;
+
+  /// Typical minutes a visitor spends here.
+  final int visitMinutes;
+
+  /// A good place to start a tour (e.g. the main gate), even if it isn't a
+  /// stop itself.
+  final bool isEntryPoint;
+
+  /// Interest codes: nature, heritage, architecture, food, views, learning.
+  final List<String> interests;
+
   const CampusLocation({
     required this.id,
     required String name,
@@ -83,6 +167,11 @@ class CampusLocation {
     String fullDescription = '',
     String address = '',
     String openingHours = '',
+    String openingHoursLabel = '',
+    List<LocationHours> extraHours = const [],
+    this.temporarilyClosed = false,
+    String closureNote = '',
+    this.reopensOn,
     List<String> tags = const [],
     this.status = 'active',
     this.isActive = true,
@@ -90,11 +179,19 @@ class CampusLocation {
     this.hasCoverImage = false,
     this.galleryCount = 0,
     this.ms = const {},
+    this.touristHighlight = false,
+    this.tourPriority = 'recommended',
+    this.visitMinutes = 15,
+    this.isEntryPoint = false,
+    this.interests = const [],
   })  : nameEn = name,
         descriptionEn = description,
         fullDescriptionEn = fullDescription,
         addressEn = address,
         openingHoursEn = openingHours,
+        openingHoursLabelEn = openingHoursLabel,
+        extraHoursEn = extraHours,
+        closureNoteEn = closureNote,
         tagsEn = tags;
 
   // The Mapbox `point` getter lives in lib/map/mapbox_points.dart
@@ -127,6 +224,11 @@ class CampusLocation {
       category: data['category'] as String? ?? 'landmark',
       address: data['address'] as String? ?? '',
       openingHours: data['openingHours'] as String? ?? '',
+      openingHoursLabel: data['openingHoursLabel'] as String? ?? '',
+      extraHours: LocationHours.listFrom(data['extraHours']),
+      temporarilyClosed: data['temporarilyClosed'] == true,
+      closureNote: (data['closureNote'] as String? ?? '').trim(),
+      reopensOn: parseDay(data['reopensOn']),
       tags: (data['tags'] as List<dynamic>?)?.whereType<String>().toList() ?? const [],
       status: status,
       isActive: isActive,
@@ -134,6 +236,16 @@ class CampusLocation {
       hasCoverImage: data['hasCoverImage'] as bool? ?? false,
       galleryCount: (data['galleryCount'] as num?)?.toInt() ?? 0,
       ms: msOf(data),
+      touristHighlight: data['touristHighlight'] == true,
+      tourPriority: const ['must_see', 'recommended', 'optional'].contains(data['tourPriority'])
+          ? data['tourPriority'] as String
+          : 'recommended',
+      visitMinutes: switch (data['visitMinutes']) {
+        final num n when n > 0 => n.round(),
+        _ => 15,
+      },
+      isEntryPoint: data['isEntryPoint'] == true,
+      interests: (data['interests'] as List<dynamic>?)?.whereType<String>().toList() ?? const [],
     );
   }
 
@@ -148,12 +260,44 @@ class CampusLocation {
       'category': category,
       'address': addressEn,
       'openingHours': openingHoursEn,
+      'openingHoursLabel': openingHoursLabelEn,
+      'extraHours': [for (final h in extraHoursEn) {'id': h.id, 'label': h.label, 'hours': h.hours}],
+      'temporarilyClosed': temporarilyClosed,
+      'closureNote': closureNoteEn,
+      'reopensOn': switch (reopensOn) {
+        final d? => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+        null => '',
+      },
       'tags': tagsEn,
       'status': status,
       'isActive': isActive,
       'hasCoverImage': hasCoverImage,
       'galleryCount': galleryCount,
     };
+  }
+}
+
+/// One line of a location's opening hours: when it applies ("Semester
+/// break"; '' when the place has only one) and the hours as typed.
+class LocationHours {
+  const LocationHours({required this.id, required this.label, required this.hours});
+
+  final String id;
+  final String label;
+  final String hours;
+
+  /// The document's extraHours; lines without hours are left out.
+  static List<LocationHours> listFrom(Object? list) {
+    if (list is! List) return const [];
+    return [
+      for (final item in list)
+        if (item is Map && item['hours'] is String && (item['hours'] as String).trim().isNotEmpty)
+          LocationHours(
+            id: item['id'] is String ? item['id'] as String : '',
+            label: item['label'] is String ? (item['label'] as String).trim() : '',
+            hours: (item['hours'] as String).trim(),
+          ),
+    ];
   }
 }
 

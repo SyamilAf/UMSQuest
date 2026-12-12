@@ -3,13 +3,18 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GalleryEditor from '../components/GalleryEditor';
 import { BmRef, LangSwitch } from '../components/LangBits';
+import OpeningHoursField from '../components/OpeningHoursField';
 import LocationPreview from '../components/LocationPreview';
 import LocationTourCard, { visitMinutesError } from '../components/LocationTourCard';
 import { LocationStatusChip } from '../components/LocationBits';
 import { saveLocation } from '../data/locationActions';
 import { GALLERY_MAX, useLocationPhotos } from '../data/locationPhotos';
+import { hoursErrors, hoursMsForForm, hoursMsFrom } from '../data/openingHours';
 import {
   CAMPUS_CENTER,
+  campusToday,
+  formatDay,
+  nextDay,
   LOCATION_CATEGORIES,
   SUGGESTED_TAGS,
   DEFAULT_TOUR_PRIORITY,
@@ -27,9 +32,9 @@ import { cleanMs, tagMapFrom, tagMsFor, tagsMsFrom, text } from '../data/transla
 const MapPicker = lazy(() => import('../components/MapPicker'));
 
 const SHORT_MAX = 160;
-const HOURS_PRESETS = ['Open 24 hours', 'Daily, 8:00 AM – 5:00 PM', 'Mon – Fri, 8:00 AM – 5:00 PM'];
-const HOURS_PRESETS_MS = ['Dibuka 24 jam', 'Setiap hari, 8:00 pagi – 5:00 petang', 'Isnin – Jumaat, 8:00 pagi – 5:00 petang'];
-const EMPTY_MS = { name: '', description: '', fullDescription: '', address: '', openingHours: '' };
+const MS_TEXT = { name: '', description: '', fullDescription: '', address: '', openingHours: '', closureNote: '' };
+const CLOSURE_MAX = 160;
+const EMPTY_MS = { ...MS_TEXT, extraHours: {} }; // extraHours: line id -> { label, hours }
 
 const EMPTY = {
   name: '',
@@ -40,6 +45,11 @@ const EMPTY = {
   longitude: '',
   address: '',
   openingHours: '',
+  openingHoursLabel: '',
+  extraHours: [],
+  temporarilyClosed: false,
+  closureNote: '',
+  reopensOn: '',
   tags: [],
   ms: EMPTY_MS, // Bahasa Melayu text fields
   msTags: {}, // English tag -> the Malay typed for it (suggested tags have built-in Malay)
@@ -64,6 +74,11 @@ function validate(values) {
   const lng = toNumber(values.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) errors.coordinates = 'Click the map to place the location.';
   else if (lat < -90 || lat > 90 || lng < -180 || lng > 180) errors.coordinates = 'These coordinates are not valid.';
+  if (values.temporarilyClosed && values.reopensOn && values.reopensOn <= campusToday()) {
+    errors.reopensOn = 'This day has already come. Pick a later day, or leave it empty.';
+  }
+  const hours = hoursErrors(values);
+  if (hours) errors.hours = hours;
   const minutes = visitMinutesError(values);
   if (minutes) errors.visitMinutes = minutes;
   return errors;
@@ -125,8 +140,16 @@ export default function LocationFormPage() {
       longitude: existing.longitude ?? '',
       address: existing.address,
       openingHours: existing.openingHours,
+      openingHoursLabel: existing.openingHoursLabel,
+      extraHours: existing.extraHours,
+      temporarilyClosed: existing.temporarilyClosed,
+      closureNote: existing.closureNote,
+      reopensOn: existing.reopensOn,
       tags: existing.tags,
-      ms: { ...EMPTY_MS, ...Object.fromEntries(Object.keys(EMPTY_MS).map((k) => [k, text(existing.ms[k])])) },
+      ms: {
+        ...Object.fromEntries(Object.keys(MS_TEXT).map((k) => [k, text(existing.ms[k])])),
+        ...hoursMsForForm(existing),
+      },
       msTags: tagMapFrom(existing.tags, existing.ms.tags),
       touristHighlight: existing.touristHighlight,
       tourPriority: existing.tourPriority,
@@ -165,6 +188,13 @@ export default function LocationFormPage() {
     setDirty(true);
   };
   const bmToDo = ['name', 'description'].filter((f) => text(values[f]) && !text(values.ms[f])).length;
+
+  // Everything in Malay, in the shape it's saved (and previewed) in.
+  const msToSave = () => ({
+    ...values.ms,
+    ...hoursMsFrom(values),
+    tags: tagsMsFrom(values.tags, values.msTags),
+  });
 
   const point = useMemo(() => {
     const lat = toNumber(values.latitude);
@@ -241,7 +271,7 @@ export default function LocationFormPage() {
       const id = await saveLocation({
         id: isNew ? undefined : locationId,
         values,
-        ms: cleanMs({ ...values.ms, tags: tagsMsFrom(values.tags, values.msTags) }),
+        ms: cleanMs(msToSave()),
         status: isNew && !status ? 'draft' : status,
         cover,
         gallery: galleryChanged ? { items: gallery, original: existingPhotos.photos } : undefined,
@@ -287,7 +317,7 @@ export default function LocationFormPage() {
   const showDraftPublish = isNew || status === 'draft';
   const previewLocation = {
     ...values,
-    ms: { ...values.ms, tags: tagsMsFrom(values.tags, values.msTags) },
+    ms: msToSave(),
     latitude: point?.latitude,
     longitude: point?.longitude,
     status: isNew ? 'draft' : status,
@@ -410,43 +440,89 @@ export default function LocationFormPage() {
             )}
 
             {bm ? (
-              <div className="form-row">
-                <label className="form-field">
-                  <span>Address / campus area</span>
-                  <BmRef text={values.address} empty="No address in English" />
-                  <input value={values.ms.address} onChange={(e) => setMs('address')(e.target.value)} placeholder="Only if it differs, e.g. berhampiran Fakulti Sains" />
-                </label>
-                <label className="form-field">
-                  <span>Opening hours</span>
-                  <BmRef text={values.openingHours} empty="No opening hours in English" />
-                  <input value={values.ms.openingHours} onChange={(e) => setMs('openingHours')(e.target.value)} placeholder="cth. Setiap hari, 8:00 pagi – 5:00 petang" />
-                  <span className="preset-row">
-                    {HOURS_PRESETS_MS.map((p) => (
-                      <button key={p} type="button" className="preset" onClick={() => setMs('openingHours')(p)}>
-                        {p}
-                      </button>
-                    ))}
-                  </span>
-                </label>
-              </div>
+              <label className="form-field">
+                <span>Address / campus area</span>
+                <BmRef text={values.address} empty="No address in English" />
+                <input value={values.ms.address} onChange={(e) => setMs('address')(e.target.value)} placeholder="Only if it differs, e.g. berhampiran Fakulti Sains" />
+              </label>
             ) : (
-            <div className="form-row">
               <label className="form-field">
                 <span>Address / campus area</span>
                 <input value={values.address} onChange={(e) => set('address')(e.target.value)} placeholder="e.g. Jalan UMS, near Faculty of Science" />
               </label>
-              <label className="form-field">
-                <span>Opening hours</span>
-                <input value={values.openingHours} onChange={(e) => set('openingHours')(e.target.value)} placeholder="e.g. Daily, 8:00 AM – 5:00 PM" />
-                <span className="preset-row">
-                  {HOURS_PRESETS.map((p) => (
-                    <button key={p} type="button" className="preset" onClick={() => set('openingHours')(p)}>
-                      {p}
-                    </button>
-                  ))}
-                </span>
-              </label>
-            </div>
+            )}
+
+            {/* Hours problems show after a failed save, then update as the admin fixes them. */}
+            <OpeningHoursField values={values} set={set} setMs={setMs} errors={errors.hours ? hoursErrors(values) : undefined} bm={bm} />
+
+            {bm ? (
+              values.temporarilyClosed && (
+                <label className="form-field">
+                  <span>Why it’s closed</span>
+                  <BmRef text={values.closureNote} empty="No reason in English" />
+                  <input
+                    value={values.ms.closureNote}
+                    onChange={(e) => setMs('closureNote')(e.target.value)}
+                    maxLength={CLOSURE_MAX}
+                    placeholder="cth. Kerja pengubahsuaian hingga Mac 2027"
+                  />
+                </label>
+              )
+            ) : (
+              <>
+                <label className={`toggle-field ${values.temporarilyClosed ? 'closed' : ''}`}>
+                  <input type="checkbox" checked={values.temporarilyClosed} onChange={(e) => set('temporarilyClosed')(e.target.checked)} />
+                  <span>
+                    <strong>Closed for now, until further notice</strong>
+                    <small>For renovation, construction or anything else. Players still see the place, marked as closed, and tours skip it.</small>
+                  </span>
+                </label>
+                {values.temporarilyClosed && (
+                  <label className="form-field">
+                    <span>
+                      Why it’s closed
+                      <i className="counter">
+                        {values.closureNote.trim().length}/{CLOSURE_MAX}
+                      </i>
+                    </span>
+                    <input
+                      value={values.closureNote}
+                      onChange={(e) => set('closureNote')(e.target.value)}
+                      maxLength={CLOSURE_MAX}
+                      placeholder="e.g. Renovation works until March 2027"
+                    />
+                    <small className="form-hint inline">Optional. Players see it on the place’s card.</small>
+                  </label>
+                )}
+                {values.temporarilyClosed && (
+                  <div className="form-field">
+                    <span>Reopens on</span>
+                    <div className="tag-add">
+                      <input
+                        type="date"
+                        value={values.reopensOn}
+                        min={nextDay(campusToday())}
+                        onChange={(e) => set('reopensOn')(e.target.value)}
+                        aria-label="Reopens on"
+                      />
+                      {values.reopensOn && (
+                        <button type="button" className="btn btn-ghost" onClick={() => set('reopensOn')('')}>
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    {errors.reopensOn ? (
+                      <small className="field-error">{errors.reopensOn}</small>
+                    ) : (
+                      <small className="form-hint inline">
+                        {values.reopensOn
+                          ? `Optional. From ${formatDay(values.reopensOn, { long: true })}, the app shows the place as open again by itself.`
+                          : 'Optional. Leave it empty to keep the place closed until you switch this off.'}
+                      </small>
+                    )}
+                  </div>
+                )}
+              </>
             )}
 
             {bm ? (

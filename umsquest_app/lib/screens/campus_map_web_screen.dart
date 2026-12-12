@@ -39,7 +39,10 @@ import '../widgets/map_overlays.dart';
 import '../widgets/navigation_overlays.dart';
 import '../widgets/quest_info_card.dart';
 import '../widgets/route_preview_sheet.dart';
+import '../widgets/tour_preview_panel.dart';
+import '../widgets/tour_run_overlays.dart';
 import 'campus_map_web_fallback_screen.dart';
+import 'tours_screen.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_icon.dart';
 
@@ -61,11 +64,14 @@ import '../widgets/app_icon.dart';
 /// If this browser has no WebGL, or GL JS doesn't load, the flat map
 /// (CampusMapWebFallbackScreen) is shown instead, so the map always works.
 class CampusMapWebScreen extends StatefulWidget {
-  const CampusMapWebScreen({super.key, this.focusLocationId});
+  const CampusMapWebScreen({super.key, this.focusLocationId, this.tour});
 
   /// Opens with the map centred on this location and its info card shown
   /// (e.g. from a "New location" notification).
   final String? focusLocationId;
+
+  /// Opens with this tour's preview (Campus Tours on the dashboard).
+  final TourSetup? tour;
 
   @override
   State<CampusMapWebScreen> createState() => _CampusMapWebScreenState();
@@ -76,9 +82,10 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_useFlatMap) return CampusMapWebFallbackScreen(focusLocationId: widget.focusLocationId);
+    if (_useFlatMap) return CampusMapWebFallbackScreen(focusLocationId: widget.focusLocationId, tour: widget.tour);
     return _GlCampusMap(
       focusLocationId: widget.focusLocationId,
+      tour: widget.tour,
       onUnavailable: () {
         if (mounted && !_useFlatMap) setState(() => _useFlatMap = true);
       },
@@ -87,9 +94,10 @@ class _CampusMapWebScreenState extends State<CampusMapWebScreen> {
 }
 
 class _GlCampusMap extends StatefulWidget {
-  const _GlCampusMap({required this.focusLocationId, required this.onUnavailable});
+  const _GlCampusMap({required this.focusLocationId, required this.tour, required this.onUnavailable});
 
   final String? focusLocationId;
+  final TourSetup? tour;
 
   /// GL JS couldn't start: show the flat map instead.
   final VoidCallback onUnavailable;
@@ -253,6 +261,27 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   static const _shortcutStartSource = 'umsq-shortcut-starts';
   static const _labelLayer = 'umsq-route-labels';
 
+  /// Campus Tours: the planned tour as a flat overview (its path as the
+  /// trail, numbered stops), from choosing a tour until Start or Cancel.
+  TourPreview? _tour;
+  double _tourPanelHeight = 0;
+  int _tourFitted = -1;
+  double _tourFittedPanel = 0;
+  Timer? _tourFitTimer;
+  RoutePoint? _tourCenterBefore;
+  double? _tourZoomBefore;
+  int _tourDrawRun = 0;
+  bool _tourRequestDone = false;
+
+  /// The tour being played (or paused), and the navigation it started: only
+  /// arriving there counts as reaching the tour's stop.
+  TourRun? _run;
+  WebNavTarget? _tourNav;
+  bool _tourBusy = false;
+  bool _savedTourAsked = false;
+  static const _tourStopSource = 'umsq-tour-stops';
+  static const _tourStopLayer = 'umsq-tour-stops';
+
   /// Whether the bike rental pins show the highlighted badge.
   bool _bikeBadgeShown = false;
 
@@ -297,6 +326,11 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _trailTimer?.cancel();
     _choiceFitTimer?.cancel();
     _choice?.selection.dispose();
+    _tourFitTimer?.cancel();
+    _tour?.dispose();
+    // Leaving the map mid-tour pauses it (saved, to resume later).
+    _run?.removeListener(_onRunChanged);
+    _run?.pause();
     _slowContentTimer?.cancel();
     _data?.dispose();
     _wakeLock.release();
@@ -457,7 +491,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _syncPins();
     _syncPlayer();
     _updatePulse();
+    _syncTour();
     _maybeFocusRequestedLocation();
+    _maybeOpenRequestedTour();
   }
 
   /// Our sources and layers, from the bottom up: the route trail, the
@@ -474,6 +510,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     map.addGeoJsonSource(_playerSource, _noFeatures);
 
     map.addGeoJsonSource(_targetSource, _noFeatures);
+    map.addGeoJsonSource(_tourStopSource, _noFeatures);
 
     // The route, drawn like the phone map's trail: a soft green glow that
     // gently pulses, a dark-green edge, a bright core, a thin shine, ">>"
@@ -720,6 +757,20 @@ class _GlCampusMapState extends State<_GlCampusMap> {
         'icon-ignore-placement': true,
       },
     });
+    // A tour's stops: numbered coins over the player and the trail.
+    map.addLayerIfMissing({
+      'id': _tourStopLayer,
+      'type': 'symbol',
+      'source': _tourStopSource,
+      'layout': {
+        'icon-image': ['get', 'image'],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        // Earlier stops on top where they overlap.
+        'symbol-sort-key': ['get', 'sort'],
+      },
+      'paint': {'icon-emissive-strength': 1},
+    });
     // Route selection, on top of everything: a wide invisible line over the
     // other routes so they're easy to tap, and the "6 min · 450 m" labels.
     map.addLayerIfMissing({
@@ -828,7 +879,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       for (final location in locations) {
         final here = questsAtLocation(location, quests);
         shownOnLandmark.addAll(here.map((q) => q.id));
-        final style = pinStyleForStates(here.map((q) => q.state));
+        final style = pinStyleForPlace(location, here);
         // Bike rental places (tagged "Bike Rental") get a bike badge.
         final rental = isBikeRental(location);
         pins.add(_GlPin(
@@ -874,6 +925,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     await _syncPins();
     _updatePulse();
     _maybeFocusRequestedLocation();
+    _maybeOpenRequestedTour();
   }
 
   /// Puts the current pins on the map. Needs both the style and the data,
@@ -891,7 +943,9 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       }
       map.setGeoJson(_pinSource, {
         'type': 'FeatureCollection',
+        // A tour on show: the pins step aside, so its numbered stops read clearly.
         'features': [
+          if (_tour == null)
           for (final pin in pins)
             {
               'type': 'Feature',
@@ -972,8 +1026,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   }
 
   void _onPinTap(_GlPin pin) {
-    // Choosing a route: the pins stay on the map but don't open cards.
-    if (_choice != null) return;
+    // Choosing a route or a tour: the pins don't open cards.
+    if (_choice != null || _tour != null) return;
     final location = pin.location;
     if (location != null) {
       _showLocationCard(location);
@@ -1012,6 +1066,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       isScrollControlled: true,
       builder: (sheetContext) => QuestInfoCard(
         quest: quest,
+        closedPlace: closedPlaceFor(quest, _locations),
         onNavigate: quest.hasMapPosition
             ? () {
                 Navigator.of(sheetContext).pop();
@@ -1088,6 +1143,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _syncPlayer();
     if (_nav != null) {
       _updateNavigation(position);
+      if (identical(_nav, _tourNav)) _run?.addPosition(RoutePoint(position.latitude, position.longitude));
       _followPlayer();
     } else if (_is3D) {
       // The 3D view chases the player, like the phone map's.
@@ -1492,6 +1548,360 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     if (selection?.selected != null && _trailTimer == null) _startTrailAnimation();
   }
 
+  // ---------------------------------------------------------------------
+  // Campus Tours: the tour preview
+  // ---------------------------------------------------------------------
+
+  /// The map's Tours button: Campus Tours, then the chosen tour's preview.
+  Future<void> _openTours() async {
+    final setup = await Navigator.of(context).push<TourSetup>(
+      MaterialPageRoute(builder: (_) => const ToursScreen(forMap: true)),
+    );
+    if (setup != null && mounted) await _openTourPreview(setup);
+  }
+
+  /// [CampusMapWebScreen.tour]: once the map and the places are both there.
+  void _maybeOpenRequestedTour() {
+    // A tour left unfinished, once the places are there.
+    if (!_savedTourAsked && _contentArrived) {
+      _savedTourAsked = true;
+      _loadSavedTour();
+    }
+    final tour = widget.tour;
+    if (tour == null || _tourRequestDone || !_contentArrived || !_everStyleLoaded || _map == null || !mounted) return;
+    _tourRequestDone = true;
+    _openTourPreview(tour);
+  }
+
+  /// Plans [setup] from where the player is and shows it: a flat, north-up
+  /// overview with the path as the trail and every stop numbered, and the
+  /// tour panel under it.
+  Future<void> _openTourPreview(TourSetup setup) async {
+    // "Resume" on the Tours screen: carry on with the paused tour.
+    if (setup.resume) {
+      if (_run == null) await _loadSavedTour();
+      if (mounted && _run != null && _nav == null) _continueTour();
+      return;
+    }
+    if (_map == null || _nav != null) return;
+    var position = _position;
+    if (position == null) {
+      setState(() {
+        _isLocating = true;
+        _locationNotice = null;
+      });
+      if (await _ensureLocationPermission()) {
+        try {
+          position = await geo.Geolocator.getCurrentPosition(
+            locationSettings: const geo.LocationSettings(accuracy: geo.LocationAccuracy.high),
+          );
+          _handlePosition(position);
+        } catch (_) {}
+        if (_positionSubscription == null) unawaited(_startPlayerTracking());
+      }
+      if (mounted) setState(() => _isLocating = false);
+    }
+    if (!mounted) return;
+    if (position == null) {
+      setState(() => _locationNotice = tr('Allow location for this site in your browser settings to plan a tour from where you are.', 'Benarkan lokasi untuk laman ini dalam tetapan pelayar anda untuk merancang lawatan dari lokasi anda.'));
+      return;
+    }
+    _closeRouteChoice();
+    _closeTour();
+    final preview = TourPreview(
+      setup: setup,
+      origin: RoutePoint(position.latitude, position.longitude),
+      locations: _locations,
+      quests: _mapQuests,
+    );
+    final center = _map?.getCenter();
+    _tourCenterBefore = center == null ? null : RoutePoint(center.lat, center.lng);
+    _tourZoomBefore = _map?.getZoom();
+    preview.addListener(_onTourChanged);
+    _is3D = false;
+    _syncPlayer();
+    setState(() {
+      _tour = preview;
+      _tourFitted = -1;
+      _tourPanelHeight = 0;
+      _locationNotice = null;
+    });
+    _syncPins();
+    unawaited(preview.start());
+  }
+
+  /// Leaves the tour preview. [cancelled]: back to the map as it was
+  /// (otherwise navigation takes over the camera).
+  void _closeTour({bool cancelled = false}) {
+    final preview = _tour;
+    if (preview == null) return;
+    preview.removeListener(_onTourChanged);
+    preview.dispose();
+    _tourFitTimer?.cancel();
+    setState(() {
+      _tour = null;
+      _tourPanelHeight = 0;
+    });
+    _syncTour();
+    _syncPins();
+    if (cancelled) {
+      final center = _tourCenterBefore;
+      _map?.easeCamera({
+        if (center != null) 'center': [center.lng, center.lat],
+        if (_tourZoomBefore != null) 'zoom': _tourZoomBefore,
+        'pitch': 0,
+        'bearing': 0,
+        'padding': _noPadding,
+        'duration': 700,
+      });
+    }
+  }
+
+  /// "Start tour", straight from the tap (so the screen can be kept on):
+  /// heads for the tour's first stop (or its start) with the tour's travel
+  /// mode, using the usual navigation.
+  void _startTour() {
+    final preview = _tour;
+    if (preview == null || preview.plan == null || preview.firstDestination == null) return;
+    final old = _run;
+    if (old != null) {
+      old.abandon();
+      _dropRun();
+    }
+    final run = TourRun.fromPreview(preview, id: TourRunStore.newId(), userId: context.read<AuthService>().currentUser?.uid);
+    _closeTour();
+    TravelModePrefs.saveStarted(run.mode);
+    _setRun(run);
+    run.resume();
+    _goToTourTarget();
+  }
+
+  // ---------------------------------------------------------------------
+  // Campus Tours: playing a tour
+  // ---------------------------------------------------------------------
+
+  List<CampusLocation> get _tourLocations => _locations;
+
+  RoutePoint? get _here {
+    final p = _position;
+    return p == null ? null : RoutePoint(p.latitude, p.longitude);
+  }
+
+  void _setRun(TourRun run) {
+    _run?.removeListener(_onRunChanged);
+    run.addListener(_onRunChanged);
+    setState(() => _run = run);
+  }
+
+  void _dropRun() {
+    _run?.removeListener(_onRunChanged);
+    _run = null;
+    _tourNav = null;
+    _tourBusy = false;
+    if (mounted) setState(() {});
+  }
+
+  void _onRunChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// A tour left unfinished (paused, or cut short by closing the page).
+  Future<void> _loadSavedTour() async {
+    final run = await TourRunStore.load(context.read<AuthService>().currentUser?.uid);
+    if (run == null || !mounted || _run != null) return;
+    _setRun(run);
+  }
+
+  /// Where navigation goes for a tour target: its place (with its quests),
+  /// or a point (back where the tour started).
+  WebNavTarget _tourTarget(TourTarget target) {
+    final location = TourRun.locationOf(target, _tourLocations);
+    if (location != null) return WebNavTarget.forLocation(location, questsAtLocation(location, _mapQuests));
+    return WebNavTarget(
+      id: 'tour_${target.kind.name}',
+      name: tourTargetName(target, _tourLocations),
+      lat: target.lat,
+      lng: target.lng,
+      category: tr('Campus tour', 'Lawatan kampus'),
+      icon: tourTargetIcon(target),
+      description: '',
+    );
+  }
+
+  /// Navigation to where the tour heads now; the finish once nothing's left.
+  void _goToTourTarget() {
+    final run = _run;
+    if (run == null) return;
+    final target = run.current;
+    if (target == null || run.ended) {
+      _finishTour();
+      return;
+    }
+    final nav = _tourTarget(target);
+    _tourNav = nav;
+    _startNavigation(nav, mode: run.mode);
+  }
+
+  /// [step] (Next stop, Skip, or nothing on Resume), then the stops ahead
+  /// in the quickest order from here (asking first when more than one
+  /// moves), then on to the next one.
+  Future<void> _tourHeadOn(void Function(TourRun run) step) async {
+    final run = _run;
+    if (run == null || _tourBusy) return;
+    step(run);
+    // The old leg no longer counts: reaching it now isn't reaching a stop.
+    _tourNav = null;
+    if (run.ended) {
+      await _finishTour();
+      return;
+    }
+    setState(() => _tourBusy = true);
+    try {
+      await reorderTourIfQuicker(context, run, _here, _tourLocations);
+    } finally {
+      if (mounted) setState(() => _tourBusy = false);
+    }
+    if (mounted && _run == run) _goToTourTarget();
+  }
+
+  /// The paused tour's sheet: Resume, or End.
+  Future<void> _resumeTour() async {
+    final run = _run;
+    if (run == null) return;
+    final choice = await showTourPausedSheet(context, run, _tourLocations);
+    if (!mounted || _run != run || choice == null) return;
+    if (choice == TourPausedChoice.end) {
+      run.abandon();
+      _dropRun();
+      return;
+    }
+    _continueTour();
+  }
+
+  /// Back on tour: at a stop, its card; otherwise on to the next target.
+  void _continueTour() {
+    final run = _run;
+    if (run == null) return;
+    run.resume();
+    if (!run.atStop) _tourHeadOn((_) {});
+  }
+
+  void _pauseTour() {
+    _run?.pause();
+    _tourNav = null;
+    _endNavigation();
+  }
+
+  /// The tour is over: its reward moment and any badge it unlocked.
+  Future<void> _finishTour() async {
+    final run = _run;
+    if (run == null) return;
+    _dropRun();
+    _endNavigation();
+    if (!mounted) return;
+    await celebrateTourEnd(context, run, isStudent: context.read<AuthService>().userProfile?.userType == UserType.student);
+  }
+
+  /// "Do quest" at a stop: the quest (or the place's quests to pick from),
+  /// then the stop card again, knowing what's done.
+  Future<void> _doTourQuest() async {
+    final location = TourRun.locationOf(_run?.current, _tourLocations);
+    if (location == null) return;
+    final fresh = await playTourStopQuests(
+      context,
+      location: location,
+      quests: questsAtLocation(location, _mapQuests),
+      userId: context.read<AuthService>().currentUser?.uid,
+      locationsService: _locationsService,
+    );
+    if (fresh == null || !mounted) return;
+    setState(() => _mapQuests = withFreshQuests(_mapQuests, fresh));
+  }
+
+  /// The tour whose stop [discovery] is, while its celebration shows.
+  TourRun? _tourStopOf(WebDiscovery discovery) {
+    final run = _run;
+    return run != null && run.atStop && identical(discovery.target, _tourNav) ? run : null;
+  }
+
+  void _onTourChanged() {
+    if (_tour == null || !mounted) return;
+    _syncTour();
+    _scheduleTourFit();
+  }
+
+  void _scheduleTourFit() {
+    final preview = _tour;
+    if (preview == null || preview.loading || _tourPanelHeight == 0) return;
+    if (preview.fitVersion == _tourFitted && (_tourPanelHeight - _tourFittedPanel).abs() < 8) return;
+    _tourFitTimer?.cancel();
+    _tourFitTimer = Timer(const Duration(milliseconds: 120), _fitTour);
+  }
+
+  /// North up, no tilt: the player, every stop and the path between the
+  /// top of the screen and the panel.
+  void _fitTour() {
+    final preview = _tour;
+    final map = _map;
+    if (preview == null || map == null || !mounted || !_styleReady) return;
+    _tourFitted = preview.fitVersion;
+    _tourFittedPanel = _tourPanelHeight;
+    final (southWest, northEast) = preview.bounds;
+    try {
+      map.fitBounds(
+        [
+          [southWest.lng, southWest.lat],
+          [northEast.lng, northEast.lat],
+        ].jsify()!,
+        {
+          'padding': {'top': MediaQuery.viewPaddingOf(context).top + 40, 'bottom': _tourPanelHeight + 24, 'left': 40, 'right': 40},
+          'maxZoom': 18,
+          'bearing': 0,
+          'pitch': 0,
+          'duration': 700,
+        }.jsify()! as JSObject,
+      );
+    } catch (_) {
+      // Not enough room (a tiny window): the map stays where it is.
+    }
+  }
+
+  /// Draws the tour: its path as the trail (see [_trailPoints]) and a
+  /// numbered coin on each stop.
+  Future<void> _syncTour() async {
+    final map = _map;
+    if (map == null || !_styleReady) return;
+    final run = ++_tourDrawRun;
+    final preview = _tour;
+    try {
+      final features = <Map<String, Object?>>[];
+      for (final m in preview?.markers ?? const <TourMarker>[]) {
+        final icon = tourMarkerIcon(m.kind);
+        final image = 'umsq-tour-stop-${m.kind.name}-${m.label}';
+        final ready = await _ensureImage(
+          map,
+          image,
+          () async => (await createTourStopImage(text: icon == null ? m.label : null, icon: icon, pixelRatio: _pixelRatio)).bytes,
+        );
+        // A newer change (or the style swapping) meanwhile: that run draws.
+        if (!ready || run != _tourDrawRun) return;
+        features.add({
+          'type': 'Feature',
+          'properties': {'image': image, 'sort': -(m.number ?? 0)},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [m.at.lng, m.at.lat],
+          },
+        });
+      }
+      map.setGeoJson(_tourStopSource, {'type': 'FeatureCollection', 'features': features});
+    } catch (_) {
+      // The map was closed or its style swapped; the next change redraws.
+    }
+    await _syncTrail();
+    if (preview != null && preview.path.length >= 2 && _trailTimer == null) _startTrailAnimation();
+  }
+
   /// Starts navigating to [target] with [route] (from the preview), or
   /// fetches a route for [mode]. With [thenBikeTo], [target] is a bike
   /// rental place and arriving there offers to cycle on to [thenBikeTo].
@@ -1502,6 +1912,12 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     geo.Position? position,
     WebNavTarget? thenBikeTo,
   }) async {
+    // Heading somewhere else pauses the tour.
+    final run = _run;
+    if (run != null && !run.paused && !identical(target, _tourNav)) {
+      run.pause();
+      _tourNav = null;
+    }
     _endNavigation(resetView: false);
     // Asked for straight from the tap (Start in the route preview): some
     // browsers only keep the screen on when the request comes from the user.
@@ -1645,6 +2061,18 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   Future<void> _arrive() async {
     final nav = _nav;
     if (nav == null || _arrived) return;
+    // On tour: the tour's start passes straight on, its end finishes it, a
+    // stop counts as visited (its card follows the celebration).
+    final run = _run;
+    if (run != null && !run.paused && identical(nav, _tourNav)) {
+      if (run.current?.kind != TourTargetKind.stop) {
+        _arrived = true;
+        run.arrived();
+        run.ended ? _finishTour() : _goToTourTarget();
+        return;
+      }
+      run.arrived();
+    }
     _arrived = true;
     final userId = context.read<AuthService>().currentUser?.uid;
     final firstTime = await _discoveries.markDiscovered(userId, nav.id);
@@ -1696,6 +2124,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
   List<RoutePoint> _trailPoints() {
     final choice = _choice;
     if (choice != null) return choice.selection.selected?.points ?? const [];
+    final tour = _tour;
+    if (tour != null) return tour.path;
     final route = _route;
     if (_nav == null || route == null) return const [];
     return _progress?.remainingPath ?? route.points;
@@ -1803,7 +2233,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     _trailTimer?.cancel();
     _trailTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       final map = _map;
-      if (map == null || (_nav == null && _choice == null)) {
+      if (map == null || (_nav == null && _choice == null && _tour == null)) {
         timer.cancel();
         if (identical(_trailTimer, timer)) _trailTimer = null;
         return;
@@ -1811,7 +2241,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       if (!_styleReady || !_animationsAllowed) return;
       // Moving exactly one spacing then wrapping looks like an endless flow.
       // Faster on a bike and in a car.
-      final mode = _choice?.selection.mode ?? _travelMode;
+      final mode = _choice?.selection.mode ?? _tour?.mode ?? _travelMode;
       _trailOffset = (_trailOffset + 2.4 * 50 / 70 * mode.arrowSpeed) % _trailSpacing;
       _trailTick++;
       try {
@@ -1964,7 +2394,13 @@ class _GlCampusMapState extends State<_GlCampusMap> {
     // Bottom buttons sit above the home bar / gesture bar on phones that have one.
     final bottomGap = math.max(32.0, MediaQuery.viewPaddingOf(context).bottom + 16);
     final choice = _choice;
-    final choosing = choice != null;
+    final tour = _tour;
+    // Choosing a route or looking at a tour: only the map and its panel.
+    final choosing = choice != null || tour != null;
+    final run = _run;
+    final onTour = run != null && navigating && identical(nav, _tourNav);
+    // At a tour stop, after the celebration: the stop card.
+    final tourCard = run != null && run.atStop && !run.paused && !navigating && _discovery == null;
     final notice = _contentLoadError ??
         (_contentSlow ? tr('Still loading the campus places. Check your internet connection.', 'Tempat kampus masih dimuatkan. Semak sambungan internet anda.') : _locationNotice);
 
@@ -1996,32 +2432,55 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Only when the map was pushed on top of another screen.
-                        if (Navigator.of(context).canPop())
-                          WebPointerShield(
-                            child: FloatingActionButton(
-                              heroTag: 'umsquest_map_back',
-                              mini: true,
-                              backgroundColor: colors.cardBackground,
-                              foregroundColor: AppColors.brandGreen,
-                              onPressed: () => Navigator.of(context).pop(),
-                              child: const AppIcon(Icons.arrow_back),
-                            ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Only when the map was pushed on top of another screen.
+                            if (Navigator.of(context).canPop()) ...[
+                              WebPointerShield(
+                                child: FloatingActionButton(
+                                  heroTag: 'umsquest_map_back',
+                                  mini: true,
+                                  backgroundColor: colors.cardBackground,
+                                  foregroundColor: AppColors.brandGreen,
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  child: const AppIcon(Icons.arrow_back),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            if (run == null)
+                              WebPointerShield(child: MapToursButton(onPressed: _openTours))
+                            else if (run.paused)
+                              WebPointerShield(child: MapResumeTourButton(run: run, onPressed: _resumeTour)),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        // Shrinks rather than overflows on a 320 px phone with large text.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topRight,
+                            child: _mapQuests.isEmpty
+                                ? null
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.topRight,
+                                    child: WebPointerShield(
+                                      child: ExplorationProgressCard(
+                                        colors: colors,
+                                        completed: completed.length,
+                                        total: _mapQuests.length,
+                                        xp: completedXp,
+                                      ),
+                                    ),
+                                  ),
                           ),
-                        const Spacer(),
-                        if (_mapQuests.isNotEmpty)
-                          WebPointerShield(
-                            child: ExplorationProgressCard(
-                              colors: colors,
-                              completed: completed.length,
-                              total: _mapQuests.length,
-                              xp: completedXp,
-                            ),
-                          ),
+                        ),
                       ],
                     ),
                     if (notice != null) ...[
-                      if (Navigator.of(context).canPop() || _mapQuests.isNotEmpty) const SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       WebPointerShield(child: MapInfoBanner(colors: colors, message: notice)),
                     ],
                   ],
@@ -2035,7 +2494,24 @@ class _GlCampusMapState extends State<_GlCampusMap> {
               top: 12,
               left: 12,
               right: 12,
-              child: SafeArea(child: WebPointerShield(child: _buildBanner(nav))),
+              child: SafeArea(
+                child: WebPointerShield(child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildBanner(nav),
+                    if (onTour) ...[
+                      const SizedBox(height: 8),
+                      TourBar(
+                        run: run,
+                        locations: _tourLocations,
+                        onSkip: () => _tourHeadOn((r) => r.skip()),
+                        onPause: _pauseTour,
+                      ),
+                    ],
+                  ],
+                )),
+              ),
             ),
 
           // Bottom-left: distance left while walking, else "You · Near ...".
@@ -2056,7 +2532,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
                 ),
               ),
             )
-          else if (!navigating && !choosing && _nearPlace != null && profile != null)
+          else if (!navigating && !choosing && !tourCard && _nearPlace != null && profile != null)
             Positioned(
               left: 16,
               // Stops before the My-location button on narrow phones.
@@ -2077,7 +2553,7 @@ class _GlCampusMapState extends State<_GlCampusMap> {
 
           // Bottom-right: compass (when turned), 3D / route overview, and
           // my location / follow me.
-          if (!showCard && !choosing)
+          if (!showCard && !choosing && !tourCard)
             Positioned(
               right: 16,
               bottom: bottomGap,
@@ -2138,6 +2614,35 @@ class _GlCampusMapState extends State<_GlCampusMap> {
               ),
             ),
 
+          // At a tour stop: its quests, then on.
+          if (tourCard)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: WebPointerShield(child: TourStopCard(
+                      run: run,
+                      locations: _tourLocations,
+                      quests: switch (TourRun.locationOf(run.current, _tourLocations)) {
+                        final location? => questsAtLocation(location, _mapQuests),
+                        null => const [],
+                      },
+                      busy: _tourBusy,
+                      onDoQuest: _doTourQuest,
+                      onNext: () => _tourHeadOn((r) => r.next()),
+                      onPause: _pauseTour,
+                    )),
+                  ),
+                ),
+              ),
+            ),
+
           // Close to the place: what's here and a button to play it.
           if (nav != null && showNearbyCard)
             Positioned(
@@ -2170,14 +2675,43 @@ class _GlCampusMapState extends State<_GlCampusMap> {
               ),
             ),
 
-          // Back while choosing a route: cancel, back to the map.
+          // Back while choosing a route or a tour: cancel, back to the map.
           PopScope(
             canPop: !choosing,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && _choice != null) _closeRouteChoice(cancelled: true);
+              if (didPop) return;
+              if (_choice != null) _closeRouteChoice(cancelled: true);
+              if (_tour != null) _closeTour(cancelled: true);
             },
             child: const SizedBox.shrink(),
           ),
+
+          // A tour: its stops, totals and Start under the map.
+          if (tour != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: WebPointerShield(
+                    child: TourPreviewPanel(
+                      key: ObjectKey(tour),
+                      preview: tour,
+                      onStart: _startTour,
+                      onCancel: () => _closeTour(cancelled: true),
+                      onHeightChanged: (height) {
+                        if (_tour != tour) return;
+                        _tourPanelHeight = height;
+                        _scheduleTourFit();
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Choosing a route: the options under the map.
           if (choice != null)
@@ -2193,6 +2727,11 @@ class _GlCampusMapState extends State<_GlCampusMap> {
             Positioned.fill(
               child: buildWebDiscoveryOverlay(
                 _discovery!,
+                tourRun: _tourStopOf(_discovery!),
+                onDoQuest: () {
+                  _endNavigation();
+                  _doTourQuest();
+                },
                 onPrimary: () {
                   final target = _discovery!.target;
                   _endNavigation();
@@ -2281,7 +2820,8 @@ class _GlCampusMapState extends State<_GlCampusMap> {
       arrowDegrees: arrow,
       nearby: _nearby || _parkAndWalk,
       loading: _routing,
-      onClose: _endNavigation,
+      // On tour, closing navigation pauses the tour.
+      onClose: _run != null && identical(nav, _tourNav) ? _pauseTour : _endNavigation,
       menuActions: [
         NavigationBannerAction(
           icon: Icons.open_in_new_rounded,
